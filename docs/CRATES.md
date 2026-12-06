@@ -19,6 +19,9 @@ flowchart TD
         waysip[waysip: the command line]
         libwaysip[libwaysip: the selection overlay]
     end
+    subgraph l1 [Platform]
+        waysip_wayland[waysip-wayland]
+    end
     subgraph l2 [Design system]
         waysip_gui_ui[waysip-gui-ui]
     end
@@ -28,6 +31,7 @@ flowchart TD
 
     waysip --> libwaysip
     waysip_gui_ui --> waysip_core
+    waysip_wayland --> waysip_core
 ```
 
 ## The rules
@@ -37,6 +41,7 @@ flowchart TD
 | ----- | ---------- | -------------- | ----------------------- |
 | `waysip-core` |  |  |  |
 | `waysip-gui-ui` | `waysip-core` |  | `cairo-rs`, `pango`, `pangocairo` |
+| `waysip-wayland` | `waysip-core` | `waysip-wayland` | `wayland-client`, `wayland-cursor`, `wayland-protocols`, `wayland-protocols-misc`, `wayland-protocols-wlr` |
 | `libwaysip` |  | `wayland-protocols-misc` | `cairo-rs`, `pango`, `pangocairo`, `wayland-client`, `wayland-cursor`, `wayland-protocols`, `wayland-protocols-wlr` |
 | `waysip` | `libwaysip` | `wayland-protocols-misc`, `wayland-protocols-wlr` | `cairo-rs`, `clap`, `clap_complete`, `clap_complete_nushell`, `image`, `libwayshot`, `tracing-subscriber`, `wayland-client` |
 <!-- crates:end -->
@@ -60,6 +65,7 @@ flowchart TD
 | ----- | ----- | ---- | ----- |
 | `waysip-core` | Domain | Geometry, colours and the style, outputs as plain values, the selection's state machine | IO, Wayland, drawing |
 | `waysip-gui-ui` | Design system | How the overlay looks, drawn on a cairo canvas from plain values: the backdrop, boxes, the selection, handles, the label, the output panel | Wayland, the selection's rules |
+| `waysip-wayland` | Platform | The Wayland connection, outputs, overlay surfaces and their shared-memory buffers, the cursor, input as plain events; with `testing`, the fake compositor live tests use | drawing, the selection's rules |
 | `libwaysip` | Frontend (library) | The selection overlay: the Wayland connection, the selection's state, drawing it; `WaySip` | the command line |
 | `waysip` | Frontend (binary) | The command line: flags, output formatting, completions, logging, `--freeze` | Wayland protocol code, drawing |
 

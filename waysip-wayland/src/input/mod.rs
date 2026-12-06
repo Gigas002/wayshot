@@ -1,0 +1,206 @@
+//! Input as plain events: the seat's pointer and keyboard, and the compositor's frame
+//! callbacks.
+
+use wayland_client::protocol::{wl_buffer, wl_callback, wl_keyboard, wl_pointer, wl_seat};
+use wayland_client::{Connection, Dispatch, Proxy, QueueHandle, WEnum};
+use wayland_protocols_wlr::layer_shell::v1::client::zwlr_layer_surface_v1;
+
+use crate::connection::{Raw, State};
+
+/// What happened, in the order it happened. Positions are surface-local logical pixels.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum Event {
+    /// The pointer entered output `output`'s surface at `(x, y)`.
+    Entered {
+        /// The output's index in [`crate::Overlay::outputs`].
+        output: usize,
+        /// Across its surface.
+        x: f64,
+        /// Down its surface.
+        y: f64,
+    },
+    /// The pointer moved to `(x, y)` on the surface it entered last.
+    Moved {
+        /// Across.
+        x: f64,
+        /// Down.
+        y: f64,
+    },
+    /// A pointer button was pressed or released at `time` (ms, the compositor's clock).
+    Button {
+        /// Pressed, or released.
+        pressed: bool,
+        /// When.
+        time: u32,
+    },
+    /// A key (evdev code) was pressed or released.
+    Key {
+        /// The evdev code.
+        code: u32,
+        /// Pressed, or released.
+        pressed: bool,
+    },
+    /// The frame asked for ([`crate::Overlay::request_frame`]) is due: time to draw. `time`
+    /// is the compositor's.
+    Frame {
+        /// When.
+        time: u32,
+    },
+}
+
+impl Dispatch<wl_seat::WlSeat, ()> for State {
+    fn event(
+        state: &mut Self,
+        seat: &wl_seat::WlSeat,
+        event: wl_seat::Event,
+        _: &(),
+        _: &Connection,
+        qh: &QueueHandle<Self>,
+    ) {
+        if let wl_seat::Event::Capabilities {
+            capabilities: WEnum::Value(capabilities),
+        } = event
+        {
+            // Capabilities are re-sent whenever a device comes or goes: get a pointer and a
+            // keyboard once, and release them when the capability goes.
+            let has_keyboard = capabilities.contains(wl_seat::Capability::Keyboard);
+            if has_keyboard && state.keyboard.is_none() {
+                state.keyboard = Some(seat.get_keyboard(qh, ()));
+            } else if !has_keyboard
+                && let Some(keyboard) = state.keyboard.take()
+                && keyboard.version() >= 3
+            {
+                keyboard.release();
+            }
+            let has_pointer = capabilities.contains(wl_seat::Capability::Pointer);
+            if has_pointer && state.pointer.is_none() {
+                state.pointer = Some(seat.get_pointer(qh, ()));
+            } else if !has_pointer
+                && let Some(pointer) = state.pointer.take()
+                && pointer.version() >= 3
+            {
+                pointer.release();
+            }
+        }
+    }
+}
+
+impl Dispatch<wl_keyboard::WlKeyboard, ()> for State {
+    fn event(
+        state: &mut Self,
+        _: &wl_keyboard::WlKeyboard,
+        event: wl_keyboard::Event,
+        _: &(),
+        _: &Connection,
+        _: &QueueHandle<Self>,
+    ) {
+        if let wl_keyboard::Event::Key {
+            key,
+            state: key_state,
+            ..
+        } = event
+        {
+            let pressed = matches!(key_state, WEnum::Value(wl_keyboard::KeyState::Pressed));
+            state.raw.push_back(Raw::Key { code: key, pressed });
+        }
+    }
+}
+
+impl Dispatch<wl_pointer::WlPointer, ()> for State {
+    fn event(
+        state: &mut Self,
+        _: &wl_pointer::WlPointer,
+        event: wl_pointer::Event,
+        _: &(),
+        _: &Connection,
+        _: &QueueHandle<Self>,
+    ) {
+        let raw = match event {
+            wl_pointer::Event::Enter {
+                serial,
+                surface,
+                surface_x,
+                surface_y,
+            } => Raw::Enter {
+                surface,
+                serial,
+                at: (surface_x, surface_y),
+            },
+            wl_pointer::Event::Motion {
+                surface_x,
+                surface_y,
+                ..
+            } => Raw::Motion {
+                at: (surface_x, surface_y),
+            },
+            wl_pointer::Event::Button {
+                serial,
+                time,
+                state: button_state,
+                ..
+            } => Raw::Button {
+                serial,
+                time,
+                state: button_state,
+            },
+            _ => return,
+        };
+        state.raw.push_back(raw);
+    }
+}
+
+impl Dispatch<wl_callback::WlCallback, usize> for State {
+    fn event(
+        state: &mut Self,
+        _: &wl_callback::WlCallback,
+        event: wl_callback::Event,
+        _: &usize,
+        _: &Connection,
+        _: &QueueHandle<Self>,
+    ) {
+        if let wl_callback::Event::Done { callback_data } = event {
+            state.raw.push_back(Raw::Done {
+                time: callback_data,
+            });
+        }
+    }
+}
+
+impl Dispatch<wl_buffer::WlBuffer, ()> for State {
+    fn event(
+        state: &mut Self,
+        buffer: &wl_buffer::WlBuffer,
+        event: wl_buffer::Event,
+        _: &(),
+        _: &Connection,
+        _: &QueueHandle<Self>,
+    ) {
+        if let wl_buffer::Event::Release = event {
+            state.raw.push_back(Raw::Release(buffer.clone()));
+        }
+    }
+}
+
+impl Dispatch<zwlr_layer_surface_v1::ZwlrLayerSurfaceV1, ()> for State {
+    fn event(
+        state: &mut Self,
+        layer: &zwlr_layer_surface_v1::ZwlrLayerSurfaceV1,
+        event: zwlr_layer_surface_v1::Event,
+        _: &(),
+        _: &Connection,
+        _: &QueueHandle<Self>,
+    ) {
+        if let zwlr_layer_surface_v1::Event::Configure {
+            serial,
+            width,
+            height,
+        } = event
+        {
+            state.raw.push_back(Raw::Configure {
+                layer: layer.clone(),
+                serial,
+                size: (width, height),
+            });
+        }
+    }
+}

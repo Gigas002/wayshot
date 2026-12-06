@@ -1074,6 +1074,23 @@ dependencies = [
 ]
 
 [[package]]
+name = "waysip-wayland"
+version = "0.8.0"
+dependencies = [
+ "memmap2",
+ "rustix",
+ "tempfile",
+ "thiserror",
+ "wayland-client",
+ "wayland-cursor",
+ "wayland-protocols",
+ "wayland-protocols-misc",
+ "wayland-protocols-wlr",
+ "waysip-core",
+ "waysip-wayland",
+]
+
+[[package]]
 name = "windows-link"
 version = "0.2.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"

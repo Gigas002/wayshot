@@ -1,0 +1,171 @@
+//! The overlay on a private headless sway (the `testing` feature): its outputs, surfaces
+//! that show what is drawn, input as events, and nothing left after closing.
+
+use waysip_wayland::testing::{Input, KEY_ESC, ONE, Sway, TWO};
+use waysip_wayland::{Buffer, Event, Overlay, sway_or_skip};
+
+/// A canvas that fills its buffer with one opaque colour.
+struct Fill;
+
+fn fill(rgb: u32) -> impl FnMut(usize, Buffer, (i32, i32), i32) -> Result<Fill, String> {
+    move |_, mut buffer, _, _| {
+        for px in buffer.as_mut().as_chunks_mut::<4>().0 {
+            *px = (0xff00_0000 | rgb).to_ne_bytes();
+        }
+        Ok(Fill)
+    }
+}
+
+/// Shows the overlay, and on another thread waits for it on screen and runs `drive`, while
+/// this one takes events until `until` says stop. Returns them, and the overlay.
+fn run(
+    sway: &Sway,
+    layout: (u32, u32),
+    rgb: u32,
+    drive: impl FnOnce(&mut Input) + Send,
+    until: impl Fn(&Event) -> bool,
+) -> (Vec<Event>, Overlay<Fill>) {
+    let mut input = sway.input(layout);
+    input.move_to(5, 5);
+    let desktop = sway.screenshot();
+    let mut overlay = Overlay::connect(Some(sway.connect())).unwrap();
+    overlay.show(fill(rgb)).unwrap();
+    std::thread::scope(|scope| {
+        scope.spawn(|| {
+            sway.wait_for_change(&desktop);
+            drive(&mut input);
+        });
+        let mut events = Vec::new();
+        loop {
+            let event = overlay.next_event().unwrap();
+            let stop = until(&event);
+            events.push(event);
+            if stop {
+                break;
+            }
+        }
+        (events, overlay)
+    })
+}
+
+#[test]
+fn the_outputs_are_read_with_their_place_and_scale() {
+    let sway = sway_or_skip!(TWO);
+    let overlay = Overlay::<Fill>::connect(Some(sway.connect())).unwrap();
+    let outputs = overlay.outputs();
+    let mut names: Vec<_> = outputs.iter().map(|o| o.screen.get_name()).collect();
+    names.sort_unstable();
+    assert_eq!(
+        names,
+        ["HEADLESS-1", "HEADLESS-2"],
+        "in the registry's order"
+    );
+    let second = outputs
+        .iter()
+        .find(|o| o.screen.get_name() == "HEADLESS-2")
+        .unwrap();
+    assert_eq!(second.scale, 2);
+    assert_eq!(
+        (
+            second.screen.get_position().x,
+            second.screen.get_position().y
+        ),
+        (1280, 0)
+    );
+    let size = second.screen.get_size();
+    assert_eq!((size.width, size.height), (640, 360));
+    let mode = second.screen.get_wloutput_size();
+    assert_eq!((mode.width, mode.height), (1280, 720));
+    assert_eq!(second.logical_name, "HEADLESS-2");
+    overlay.close();
+}
+
+#[test]
+fn the_overlay_shows_its_buffers_and_takes_input_until_closed() {
+    let sway = sway_or_skip!(ONE);
+    let desktop = sway.screenshot();
+    let (events, overlay) = run(
+        &sway,
+        (1280, 720),
+        0x00ff00,
+        |input| {
+            input.move_to(100, 200);
+            input.move_to(150, 250);
+            input.click();
+            input.key(KEY_ESC);
+        },
+        |event| matches!(event, Event::Key { pressed: false, .. }),
+    );
+    assert_eq!(
+        sway.screenshot().pixel(640, 360),
+        [0, 255, 0],
+        "the canvas shows"
+    );
+
+    let entered = events.iter().find_map(|e| match e {
+        Event::Entered { output, x, y } => Some((*output, *x, *y)),
+        _ => None,
+    });
+    assert_eq!(entered, Some((0, 100.0, 200.0)), "the move onto it");
+    assert!(
+        events.contains(&Event::Moved { x: 150.0, y: 250.0 }),
+        "{events:?}"
+    );
+    let buttons: Vec<_> = events
+        .iter()
+        .filter_map(|e| match e {
+            Event::Button { pressed, time } => Some((*pressed, *time)),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(buttons.len(), 2, "{events:?}");
+    assert!(buttons[0].0 && !buttons[1].0);
+    assert_eq!(buttons[1].1 - buttons[0].1, 16, "the compositor's times");
+    let keys: Vec<_> = events
+        .iter()
+        .filter(|e| matches!(e, Event::Key { .. }))
+        .collect();
+    assert_eq!(
+        keys,
+        [
+            &Event::Key {
+                code: KEY_ESC,
+                pressed: true
+            },
+            &Event::Key {
+                code: KEY_ESC,
+                pressed: false
+            }
+        ]
+    );
+
+    // Closing on a connection kept open still takes the overlay off the screen.
+    let kept = overlay.connection().clone();
+    overlay.close();
+    waysip_wayland::testing::wait_for("the overlay to go", || {
+        (sway.screenshot() == desktop).then_some(())
+    });
+    drop(kept);
+}
+
+#[test]
+fn a_frame_comes_once_per_request_and_presents_draw() {
+    let sway = sway_or_skip!(ONE);
+    // A move once it shows, to take the first event after the configure.
+    let (_, mut overlay) = run(
+        &sway,
+        (1280, 720),
+        0x0000ff,
+        |input| input.move_to(50, 50),
+        |event| matches!(event, Event::Moved { .. } | Event::Entered { .. }),
+    );
+    assert!(overlay.is_inited(0));
+    assert!(overlay.request_frame());
+    assert!(!overlay.request_frame(), "one at a time");
+    while !matches!(overlay.next_event().unwrap(), Event::Frame { .. }) {}
+    assert!(overlay.request_frame(), "again after it came");
+    overlay.present(0, [0, 0, 10, 10]);
+    overlay.connection().flush().unwrap();
+    assert_eq!(sway.screenshot().pixel(640, 360), [0, 0, 255]);
+    overlay.close();
+}

@@ -95,12 +95,14 @@ Each step is one commit that leaves `scripts/gates.sh` green.
 - [x] 1.3 `waysip-core`: geometry, style, the selection's state machine, outputs as plain
       values.
 - [x] 1.4 `waysip-gui-ui`: the drawing on a canvas from plain values.
-- [ ] 1.5 `waysip-wayland`: the connection, outputs, overlay surfaces, buffers, cursor
+- [x] 1.5 `waysip-wayland`: the connection, outputs, overlay surfaces, buffers, cursor
       and input as events; a live test.
 - [ ] 1.6 libwaysip on the three crates: `ui/` over the `Overlay` port,
       `screens/selector` as state + view model + view, `WaySip`; fakes; its public items
       documented; the old `state`, `dispatch` and `render` go. Done when the sessions are
       identical.
+- [ ] 1.6.1 Fix: in output mode each output's panel shows its own name and description,
+      and each surface is drawn once a frame; a regression test.
 - [ ] 1.7 waysip: slim `main`, `cli/`, `settings/`, `logger/`, `app/` writing to a
       `Write`, exit codes; integration tests with a temp `HOME`.
 - [ ] 1.8 Docs: §0's Migration pending emptied, crate READMEs, CHANGELOG (with the
@@ -126,10 +128,22 @@ Each step is one commit that leaves `scripts/gates.sh` green.
   entered, moved, button pressed or released at a time, key), returning whether a redraw
   is due where the old code asked for a frame. `ScreenInfo` no longer holds the
   `WlOutput`. Not used by libwaysip yet.
-- 1.4: `Canvas` draws a `Frame` (the repaint area, boxes, the selection's corners, handles,
+- 1.4 (09efbda): `Canvas` draws a `Frame` (the repaint area, boxes, the selection's corners, handles,
   the label and where it goes) or a `Panel`, with the same cairo calls in the same order as
   `render.rs`: the context's operator and line width carry from one call to the next, and
   the look depends on it (the selection replaces the backdrop's pixels; a box's outline
   takes the line width the last frame left). The label's measure and the margins come from
   it, for the view model's repaint area. `waysip_core::Image` carries `--freeze`'s pixels.
   Not used by libwaysip yet.
+- 1.5: `Overlay` holds what `lib.rs`, `state.rs` and `dispatch.rs` did with Wayland:
+  binding the globals in the same order, outputs with xdg-output, a layer surface per
+  output, buffers (`make` builds the caller's canvas over each, as `draw_ui` painted the
+  backdrop), configures, buffer releases, frame callbacks, the cursor, teardown. Dispatch
+  only queues events; their requests are made when the caller takes them
+  (`next_event`), so the frame-pending flag, the cursor's serial and its cache change in
+  the order the old dispatch changed them. The live tests' sway becomes its `testing`
+  feature (ARCHITECTURE.md §7.7: a fake other crates need is public in the crate that owns
+  the port). Found on the way: in output mode, `redraw()` draws every surface once per
+  output, each pass with that output's name, so the panel shows the last output's name and
+  description, not its own; 1.6 keeps that (the sessions must match), the step after fixes
+  it with a regression test.
