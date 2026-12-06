@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["./waysip", "./libwaysip"]
+members = ["./waysip", "./libwaysip", "./waysip-core"]
 
 [workspace.package]
 authors = [

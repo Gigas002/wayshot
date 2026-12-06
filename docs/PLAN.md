@@ -91,15 +91,15 @@ Each step is one commit that leaves `scripts/gates.sh` green.
 - [x] 1.1 The template's rules, docs, scripts, gates and CI (609f49d).
 - [x] 1.2 Live tests in a private headless sway, never the environment's compositor; CI
       no longer starts one.
-- [ ] 1.3 `waysip-core`: geometry, style, the selection's state machine, outputs as plain
-      values; libwaysip's state keeps only Wayland objects and delegates.
-- [ ] 1.4 `waysip-gui-ui`: the drawing on a canvas from plain values; libwaysip's render
-      calls it. Done when the sessions are identical.
+- [x] 1.3 `waysip-core`: geometry, style, the selection's state machine, outputs as plain
+      values.
+- [ ] 1.4 `waysip-gui-ui`: the drawing on a canvas from plain values.
 - [ ] 1.5 `waysip-wayland`: the connection, outputs, overlay surfaces, buffers, cursor
-      and input as events. Done when the sessions are identical.
-- [ ] 1.6 libwaysip: `ui/` over the `Overlay` port, `screens/selector` as state + view
-      model + view, `WaySip`; fakes; its public items documented. Done when the sessions
-      are identical.
+      and input as events; a live test.
+- [ ] 1.6 libwaysip on the three crates: `ui/` over the `Overlay` port,
+      `screens/selector` as state + view model + view, `WaySip`; fakes; its public items
+      documented; the old `state`, `dispatch` and `render` go. Done when the sessions are
+      identical.
 - [ ] 1.7 waysip: slim `main`, `cli/`, `settings/`, `logger/`, `app/` writing to a
       `Write`, exit codes; integration tests with a temp `HOME`.
 - [ ] 1.8 Docs: §0's Migration pending emptied, crate READMEs, CHANGELOG (with the
@@ -113,8 +113,15 @@ Each step is one commit that leaves `scripts/gates.sh` green.
 ## Progress
 
 - 1.1 609f49d.
-- 1.2: libwaysip's live tests run seven real selections through `WaySip` (a drag, Esc, an
+- 1.2 (4ed4921): libwaysip's live tests run seven real selections through `WaySip` (a drag, Esc, an
   output, a point, a predefined box, an edited selection, a drag across two outputs) and
   check the overlay leaves the screen while the caller keeps the connection; waysip's run
   the binary (a drag, Esc, `-i`, `--freeze`). They replace five tests that used
   `WAYLAND_DISPLAY` and one `--freeze` capture test.
+- Plan change before 1.3: the three crates are built first, each with its own tests, and
+  libwaysip moves onto them in one step (1.6), instead of each step rewiring libwaysip and
+  its 1,200 lines of dispatch tests only for the next step to replace them.
+- 1.3: `Selection` takes the rules of `state.rs` and `dispatch.rs` as plain events (pointer
+  entered, moved, button pressed or released at a time, key), returning whether a redraw
+  is due where the old code asked for a frame. `ScreenInfo` no longer holds the
+  `WlOutput`. Not used by libwaysip yet.

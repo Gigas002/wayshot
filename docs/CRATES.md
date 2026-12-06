@@ -19,6 +19,9 @@ flowchart TD
         waysip[waysip: the command line]
         libwaysip[libwaysip: the selection overlay]
     end
+    subgraph l3 [Domain]
+        waysip_core[waysip-core]
+    end
 
     waysip --> libwaysip
 ```
@@ -28,6 +31,7 @@ flowchart TD
 <!-- crates:begin -->
 | Crate | Depends on | Tests also use | Restricted dependencies |
 | ----- | ---------- | -------------- | ----------------------- |
+| `waysip-core` |  |  |  |
 | `libwaysip` |  | `wayland-protocols-misc` | `cairo-rs`, `pango`, `pangocairo`, `wayland-client`, `wayland-cursor`, `wayland-protocols`, `wayland-protocols-wlr` |
 | `waysip` | `libwaysip` | `wayland-protocols-misc`, `wayland-protocols-wlr` | `cairo-rs`, `clap`, `clap_complete`, `clap_complete_nushell`, `image`, `libwayshot`, `tracing-subscriber`, `wayland-client` |
 <!-- crates:end -->
@@ -49,6 +53,7 @@ flowchart TD
 
 | Crate | Layer | Owns | Never |
 | ----- | ----- | ---- | ----- |
+| `waysip-core` | Domain | Geometry, colours and the style, outputs as plain values, the selection's state machine | IO, Wayland, drawing |
 | `libwaysip` | Frontend (library) | The selection overlay: the Wayland connection, the selection's state, drawing it; `WaySip` | the command line |
 | `waysip` | Frontend (binary) | The command line: flags, output formatting, completions, logging, `--freeze` | Wayland protocol code, drawing |
 

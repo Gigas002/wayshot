@@ -1,0 +1,21 @@
+[package]
+name = "waysip-core"
+description = "waysip's domain: geometry, colours, outputs and the selection's state machine, without IO"
+version = "0.8.0"
+authors.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+keywords.workspace = true
+readme = "README.md"
+
+[features]
+default = []
+# Records the compositor's frame times during a selection (`AreaInfo::timestamps_total`).
+benchmark = []
+
+[dependencies]
+thiserror = "2.0"
+
+[lints]
+workspace = true
