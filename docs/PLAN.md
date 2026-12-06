@@ -45,6 +45,7 @@ Unchanged ([README.md](../README.md)), except the exit code of bad flag values (
 | waysip-core | `style/` | `Color` (with its hex parser) and `Style` |
 | waysip-core | `selection/` | The selection's state machine: modes, the drag, the aspect ratio, predefined boxes, editing the corners, click or drag; what is selected (`AreaInfo`) |
 | waysip-core | `output/` | An output as plain values: name, description, logical position and size, mode size, scale |
+| waysip-core | `image/` | `--freeze`'s screenshot as plain premultiplied ARGB pixels |
 | waysip-wayland | `connection/`, `outputs/`, `overlay/`, `buffer/`, `cursor/`, `input/` | The connection and its globals, outputs with xdg-output, one layer surface per output, shm buffers (the one `unsafe` map), the cursor shape or theme, pointer and keyboard as plain events |
 | waysip-gui-ui | `tokens/`, `atoms/`, `molecules/` | The look on a cairo canvas from plain values: the backdrop, the selection, handles, label, boxes, the output panel |
 | libwaysip | `ui/` | The loop over the `Overlay` port (events, outputs, canvases, frames, cursor) |
@@ -93,7 +94,7 @@ Each step is one commit that leaves `scripts/gates.sh` green.
       no longer starts one.
 - [x] 1.3 `waysip-core`: geometry, style, the selection's state machine, outputs as plain
       values.
-- [ ] 1.4 `waysip-gui-ui`: the drawing on a canvas from plain values.
+- [x] 1.4 `waysip-gui-ui`: the drawing on a canvas from plain values.
 - [ ] 1.5 `waysip-wayland`: the connection, outputs, overlay surfaces, buffers, cursor
       and input as events; a live test.
 - [ ] 1.6 libwaysip on the three crates: `ui/` over the `Overlay` port,
@@ -121,7 +122,14 @@ Each step is one commit that leaves `scripts/gates.sh` green.
 - Plan change before 1.3: the three crates are built first, each with its own tests, and
   libwaysip moves onto them in one step (1.6), instead of each step rewiring libwaysip and
   its 1,200 lines of dispatch tests only for the next step to replace them.
-- 1.3: `Selection` takes the rules of `state.rs` and `dispatch.rs` as plain events (pointer
+- 1.3 (ec4ca66): `Selection` takes the rules of `state.rs` and `dispatch.rs` as plain events (pointer
   entered, moved, button pressed or released at a time, key), returning whether a redraw
   is due where the old code asked for a frame. `ScreenInfo` no longer holds the
   `WlOutput`. Not used by libwaysip yet.
+- 1.4: `Canvas` draws a `Frame` (the repaint area, boxes, the selection's corners, handles,
+  the label and where it goes) or a `Panel`, with the same cairo calls in the same order as
+  `render.rs`: the context's operator and line width carry from one call to the next, and
+  the look depends on it (the selection replaces the backdrop's pixels; a box's outline
+  takes the line width the last frame left). The label's measure and the margins come from
+  it, for the view model's repaint area. `waysip_core::Image` carries `--freeze`'s pixels.
+  Not used by libwaysip yet.

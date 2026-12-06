@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["./waysip", "./libwaysip", "./waysip-core"]
+members = ["./waysip", "./libwaysip", "./waysip-core", "./waysip-gui-ui"]
 
 [workspace.package]
 authors = [
@@ -15,6 +15,7 @@ readme = "README.md"
 
 [workspace.dependencies]
 libwaysip = { version = "0.7.1", path = "./libwaysip", default-features = false }
+waysip-core = { version = "0.8.0", path = "./waysip-core" }
 tracing = "0.1"
 cairo-rs = "0.22"
 wayland-client = "0.31"

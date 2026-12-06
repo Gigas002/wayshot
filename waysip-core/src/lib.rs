@@ -4,11 +4,13 @@
 
 pub mod error;
 pub mod geometry;
+pub mod image;
 pub mod output;
 pub mod selection;
 pub mod style;
 
 pub use geometry::{BoxInfo, Position, Size};
+pub use image::Image;
 pub use output::ScreenInfo;
 pub use selection::{AreaInfo, Selection, SelectionType};
 pub use style::{Color, Style};
