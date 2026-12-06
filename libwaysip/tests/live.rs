@@ -1,15 +1,14 @@
 //! `WaySip` end to end on a private headless sway, driven by a virtual pointer and keyboard
-//! (tests/common): what each mode returns, and that the overlay is gone afterwards even
-//! when the caller keeps the connection.
+//! (`waysip_wayland::testing`): what each mode returns, and that the overlay is gone
+//! afterwards even when the caller keeps the connection.
 
-mod common;
-
-use common::{Input, KEY_ENTER, KEY_ESC, ONE, Sway, TWO};
 use libwaysip::{AreaInfo, BoxInfo, SelectionType, WaySip};
+use waysip_wayland::sway_or_skip;
+use waysip_wayland::testing::{self, Input, KEY_ENTER, KEY_ESC, ONE, Sway, TWO};
 
-/// Builds and runs `waysip` on its own thread over a connection to `sway`, waits for the overlay,
-/// lets `drive` act, and returns the result once the selection ends, after checking the
-/// overlay is gone while the connection is still open.
+/// Builds and runs `waysip` on its own thread over a connection to `sway`, waits for the
+/// overlay, lets `drive` act, and returns the result once the selection ends, after
+/// checking the overlay is gone while the connection is still open.
 fn select(
     sway: &Sway,
     layout: (u32, u32),
@@ -25,7 +24,7 @@ fn select(
     sway.wait_for_change(&desktop);
     drive(&mut input);
     let info = selection.join().unwrap().expect("the selection ran");
-    common::wait_for("the overlay to go", || {
+    testing::wait_for("the overlay to go", || {
         (sway.screenshot() == desktop).then_some(())
     });
     drop(kept);

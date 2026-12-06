@@ -71,3 +71,15 @@ real selections, Esc and the overlay leaving the screen are only proven against 
 compositor. **Alternatives**: keeping the tests on `WAYLAND_DISPLAY` (they would draw on
 and screenshot the user's desktop); `#[ignore]` (CI would never run them). **Cost**: sway
 and grim to run them; skipped without.
+
+## 2026-12-07 The live tests' fake compositor is `waysip-wayland`'s `testing` feature
+
+**Decision**: the private headless sway, the virtual pointer and keyboard and `grim`
+(the tests' copies of `tests/common` in libwaysip and waysip) move to
+`waysip_wayland::testing`, behind a `testing` feature that the crates' tests enable;
+`wayland-protocols-misc` and `tempfile` become its optional dependencies.
+**Why**: it is the fake for the platform's port, and a fake other crates' tests need is
+public in the crate that owns the port (ARCHITECTURE.md §7.7); two copies of 360 lines
+would drift. **Alternatives**: a separate test-support crate (one more crate for one
+module); the copies. **Cost**: a feature that only tests use.
+

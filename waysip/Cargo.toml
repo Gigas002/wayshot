@@ -39,11 +39,8 @@ wayland-client = { workspace = true, optional = true }
 [dev-dependencies]
 wayland-backend = "0.3"
 wayland-client.workspace = true
-# The live tests (tests/common): a private sway, a virtual pointer and keyboard.
-rustix = { version = "1.1", features = ["fs"] }
-tempfile = "3.27"
-wayland-protocols-misc = { version = "0.3", features = ["client"] }
-wayland-protocols-wlr = { version = "0.3", features = ["client"] }
+# The live tests' fake compositor.
+waysip-wayland = { workspace = true, features = ["testing"] }
 
 [lints]
 workspace = true

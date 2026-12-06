@@ -4,9 +4,10 @@
 //!
 //! Each test starts its own sway in a private runtime directory, so tests run in parallel
 //! and never touch the session they are started from (`WAYLAND_DISPLAY` is ignored). At
-//! most one sway per two CPUs runs at once, across every test process (a slot, a lock file), so the
-//! waits below time a compositor, not a saturated machine. Without `sway` or `grim` the
-//! tests are skipped, unless `WAYSIP_LIVE_TESTS=1` (as in CI), where that is a failure.
+//! most one sway per two CPUs runs at once, across every test process (a slot, a lock
+//! file), so the waits below time a compositor, not a saturated machine. Without `sway` or
+//! `grim` the tests are skipped, unless `WAYSIP_LIVE_TESTS=1` (as in CI), where that is a
+//! failure.
 
 use std::io::Write as _;
 use std::os::fd::AsFd;

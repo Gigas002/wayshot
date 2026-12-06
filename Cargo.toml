@@ -16,6 +16,7 @@ readme = "README.md"
 [workspace.dependencies]
 libwaysip = { version = "0.7.1", path = "./libwaysip", default-features = false }
 waysip-core = { version = "0.8.0", path = "./waysip-core" }
+waysip-wayland = { version = "0.8.0", path = "./waysip-wayland" }
 tracing = "0.1"
 cairo-rs = "0.22"
 wayland-client = "0.31"

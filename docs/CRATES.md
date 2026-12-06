@@ -42,8 +42,8 @@ flowchart TD
 | `waysip-core` |  |  |  |
 | `waysip-gui-ui` | `waysip-core` |  | `cairo-rs`, `pango`, `pangocairo` |
 | `waysip-wayland` | `waysip-core` | `waysip-wayland` | `wayland-client`, `wayland-cursor`, `wayland-protocols`, `wayland-protocols-misc`, `wayland-protocols-wlr` |
-| `libwaysip` |  | `wayland-protocols-misc` | `cairo-rs`, `pango`, `pangocairo`, `wayland-client`, `wayland-cursor`, `wayland-protocols`, `wayland-protocols-wlr` |
-| `waysip` | `libwaysip` | `wayland-protocols-misc`, `wayland-protocols-wlr` | `cairo-rs`, `clap`, `clap_complete`, `clap_complete_nushell`, `image`, `libwayshot`, `tracing-subscriber`, `wayland-client` |
+| `libwaysip` |  | `waysip-wayland` | `cairo-rs`, `pango`, `pangocairo`, `wayland-client`, `wayland-cursor`, `wayland-protocols`, `wayland-protocols-wlr` |
+| `waysip` | `libwaysip` | `waysip-wayland` | `cairo-rs`, `clap`, `clap_complete`, `clap_complete_nushell`, `image`, `libwayshot`, `tracing-subscriber`, `wayland-client` |
 <!-- crates:end -->
 
 - **Depends on**: the workspace crates a crate may use; **Tests also use**: the workspace

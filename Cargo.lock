@@ -483,8 +483,8 @@ dependencies = [
  "wayland-client",
  "wayland-cursor",
  "wayland-protocols",
- "wayland-protocols-misc",
  "wayland-protocols-wlr",
+ "waysip-wayland",
 ]
 
 [[package]]
@@ -1045,14 +1045,11 @@ dependencies = [
  "image",
  "libwayshot",
  "libwaysip",
- "rustix",
- "tempfile",
  "tracing",
  "tracing-subscriber",
  "wayland-backend",
  "wayland-client",
- "wayland-protocols-misc",
- "wayland-protocols-wlr",
+ "waysip-wayland",
 ]
 
 [[package]]

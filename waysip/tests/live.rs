@@ -1,16 +1,15 @@
-//! The waysip binary end to end on a private headless sway, driven by a virtual pointer
-//! and keyboard (tests/common): what it prints and how it exits.
-
-mod common;
+//! The waysip binary end to end on a private headless sway, driven by a virtual pointer and
+//! keyboard (`waysip_wayland::testing`): what it prints and how it exits.
 
 use std::process::{Output, Stdio};
 
-use common::{Input, KEY_ESC, ONE, Sway};
+use waysip_wayland::sway_or_skip;
+use waysip_wayland::testing::{self, Input, KEY_ESC, ONE, Sway};
 
 /// Runs waysip with `args` on `sway`, waits for its overlay, lets `drive` act, and returns
 /// how it ended.
 fn waysip(sway: &Sway, args: &[&str], drive: impl FnOnce(&mut Input)) -> Output {
-    let (_home, home) = common::temp_home();
+    let (_home, home) = testing::temp_home();
     let mut input = sway.input((1280, 720));
     input.move_to(5, 5);
     let desktop = sway.screenshot();
