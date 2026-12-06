@@ -1,0 +1,115 @@
+# Plan: waysip
+
+## Goal
+
+Bring waysip onto the layered architecture of [ARCHITECTURE.md](ARCHITECTURE.md) (§0,
+"Migration pending"): the domain, the Wayland connection and the look in crates of their
+own, the overlay as a library over ports, the binary in the template's modules. What a user
+sees stays the same: the overlay pixel for pixel, the printed geometry, the flags. Done when
+§0 lists no pending item and `scripts/gates.sh`, with the `crates` gate, passes.
+
+## Decisions
+
+Asked (the user, 2026-12-07, QA selector): the full layering, with libwaysip's public API
+free to change (a minor version bump); libwaysip stays the overlay library that wayshot's
+selector runs, over three new crates (`waysip-core`, `waysip-gui-ui`, `waysip-wayland`); the
+template's changelog and versioning rules; the template's CI, keeping the deploy workflows
+and the Nix flake.
+
+Chosen (details in [DECISIONS.md](DECISIONS.md)), each open to the owner's veto:
+
+- **No config file**: waysip has none (slurp has none either); `settings/` resolves the
+  flags over the defaults. Adding one would be a feature, not part of this refactor.
+- **Exit code 2 for bad usage**: a bad colour, size or aspect ratio exits 2, as clap's own
+  usage errors already do (ARCHITECTURE.md §4.3); today they exit 1. A failed or canceled
+  selection still exits 1.
+- **Click or drag by the compositor's timestamps**: `-d -o` tells a click from a drag by
+  the time between press and release as the compositor stamped them, not by waysip's own
+  clock when it reads them. The same 250 ms and 5 px; no clock in the domain, and a busy
+  waysip can't turn a click into a drag.
+- **`BackgroundProvider` takes plain pixels**: `--freeze`'s backdrops reach libwaysip as an
+  ARGB image of its own type, keyed by the output's name, so callers don't need cairo or
+  wayland-client.
+- **One version for every crate**: today libwaysip (0.7.1) and waysip (0.7.0) differ; the
+  five crates share the workspace's version from 0.8.0 (ARCHITECTURE.md §13).
+
+## Interface
+
+Unchanged ([README.md](../README.md)), except the exit code of bad flag values (above).
+
+## Architecture
+
+| Crate | Module | Responsibility |
+| ----- | ------ | -------------- |
+| waysip-core | `geometry/` | `Position`, `Size`, `BoxInfo` and its parser |
+| waysip-core | `style/` | `Color` (with its hex parser) and `Style` |
+| waysip-core | `selection/` | The selection's state machine: modes, the drag, the aspect ratio, predefined boxes, editing the corners, click or drag; what is selected (`AreaInfo`) |
+| waysip-core | `output/` | An output as plain values: name, description, logical position and size, mode size, scale |
+| waysip-wayland | `connection/`, `outputs/`, `overlay/`, `buffer/`, `cursor/`, `input/` | The connection and its globals, outputs with xdg-output, one layer surface per output, shm buffers (the one `unsafe` map), the cursor shape or theme, pointer and keyboard as plain events |
+| waysip-gui-ui | `tokens/`, `atoms/`, `molecules/` | The look on a cairo canvas from plain values: the backdrop, the selection, handles, label, boxes, the output panel |
+| libwaysip | `ui/` | The loop over the `Overlay` port (events, outputs, canvases, frames, cursor) |
+| libwaysip | `screens/selector/` | State and what input does; `view_model/` (per output: backdrop, boxes, selection, handles, label, panel, damage); `view/` (the design system) |
+| libwaysip | `waysip/` | `WaySip`, the builder, and running a selection |
+| waysip | `cli/`, `settings/`, `logger/`, `app/`, `format/`, `boxes/`, `freeze/`, `completions/` | The command line in the template's modules; `app::run` writes to a `Write` and returns an exit code |
+
+**Crate rules**: [CRATES.md](CRATES.md) grows the three crates as each lands.
+
+**Screens**: one, the selector.
+
+```text
+selector: from start to a selection or Esc, on every output at once
+┌ output ───────────────────────────────┐
+│ ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░ │   ░ the backdrop (-b), or the frozen screenshot
+│ ░░░┌──────────────┐░░░░░░░░░░░░░░░░░░ │   the selection (-s fill, -c border)
+│ ░░░│              │░░░░░░░░░░░░░░░░░░ │
+│ ░░░└──────────────┘ 100,100, 300x200░ │   the label (-c, -F, -S), below-right
+│ ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░ │
+└───────────────────────────────────────┘
+view model: per output a backdrop, boxes, the selection rectangle and its handles, the
+label's text and place, or the output panel (-o, -i); the area to repaint
+design system: atoms backdrop, rect, handle, label; molecules selection, output panel
+```
+
+**Features**: as today (`logger`, `completions`, `freeze`, `frame-limit`, `benchmark`).
+
+**Dependencies**: no new ones.
+
+## Risks and unknowns
+
+| Risk | Check | Decides |
+| ---- | ----- | ------- |
+| The split changes what is drawn or printed | 25 scripted sessions (every mode, predefined boxes, aspect ratios, editing, Esc, styles, two outputs with one at scale 2, `--freeze`, bad flags) in a private headless sway driven by a virtual pointer and keyboard: every frame captured with `grim` (133), stdout, stderr, exit code, and the overlay gone afterwards; before and after. The baseline repeats exactly over two runs | Nothing lands until they're identical (bar the exit code of bad flags) |
+| Partial redraws depend on timing | The frames are captured 150 ms after each input, after the frame callback | Same |
+| The live tests reach the desktop's compositor | They start a private headless sway (step 1.2) | Never run them against `WAYLAND_DISPLAY` |
+
+## Milestones and steps
+
+Each step is one commit that leaves `scripts/gates.sh` green.
+
+### 1. The layered architecture
+
+- [x] 1.1 The template's rules, docs, scripts, gates and CI (609f49d).
+- [ ] 1.2 Live tests in a private headless sway, never the environment's compositor; CI
+      no longer starts one.
+- [ ] 1.3 `waysip-core`: geometry, style, the selection's state machine, outputs as plain
+      values; libwaysip's state keeps only Wayland objects and delegates.
+- [ ] 1.4 `waysip-gui-ui`: the drawing on a canvas from plain values; libwaysip's render
+      calls it. Done when the sessions are identical.
+- [ ] 1.5 `waysip-wayland`: the connection, outputs, overlay surfaces, buffers, cursor
+      and input as events. Done when the sessions are identical.
+- [ ] 1.6 libwaysip: `ui/` over the `Overlay` port, `screens/selector` as state + view
+      model + view, `WaySip`; fakes; its public items documented. Done when the sessions
+      are identical.
+- [ ] 1.7 waysip: slim `main`, `cli/`, `settings/`, `logger/`, `app/` writing to a
+      `Write`, exit codes; integration tests with a temp `HOME`.
+- [ ] 1.8 Docs: §0's Migration pending emptied, crate READMEs, CHANGELOG (with the
+      November audit's fixes), the deploy workflows publish the new crates in order, one
+      version, 0.8.0.
+
+### 2. Audit
+
+- [ ] 2.1 Audit (docs/agents/AUDIT.md) → docs/AUDIT.md, a new section.
+
+## Progress
+
+- 1.1 609f49d.
