@@ -1,3 +1,6 @@
+//! waysip: select an area, a point or an output on a Wayland desktop and print it, like
+//! slurp.
+
 mod cli;
 #[cfg(feature = "freeze")]
 mod freeze;

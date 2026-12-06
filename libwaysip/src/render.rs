@@ -360,6 +360,9 @@ pub fn draw_ui(
     let cairo_fmt = Format::ARgb32;
     let stride = cairo_fmt.stride_for_width(width as u32).unwrap();
     tmp.set_len((stride * height) as u64).unwrap();
+    // SAFETY: `tmp` is the memfd this process just created and sized; only this mapping
+    // and the compositor's read-only view of the shm pool use it.
+    #[allow(unsafe_code)]
     let mmmap: MmapMut = unsafe { MmapMut::map_mut(&*tmp).unwrap() };
 
     let surface =

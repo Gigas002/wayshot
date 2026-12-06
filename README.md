@@ -163,6 +163,13 @@ For non-drag options less frames-better.
 
 To test frametime stability try lowering your cpu freq to 0.8 GHz before testing.
 
+# Development
+
+The rules, the crate structure and the tooling come from the rust template: start with
+[AGENTS.md](AGENTS.md), then [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) and
+[docs/CRATES.md](docs/CRATES.md). `scripts/gates.sh` runs every check CI runs (formatting,
+typos, the crate rules, cargo-deny, clippy and tests at three feature levels, docs).
+
 # Support:
 
 1. https://matrix.to/#/#waycrate-tools:matrix.org

@@ -1,3 +1,5 @@
+//! Runs an area selection with a few style options and prints the result.
+
 use libwaysip::{Color, SelectionType, WaySip};
 use wayland_client::Connection;
 

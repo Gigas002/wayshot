@@ -1,0 +1,215 @@
+name: Test and coverage
+
+on:
+  push:
+  pull_request:
+
+env:
+  CARGO_TERM_COLOR: always
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: default
+            cargo_args: --workspace --verbose
+          - name: all-features
+            cargo_args: --workspace --all-features --verbose
+          - name: no-default-features
+            cargo_args: --workspace --no-default-features --verbose
+
+    name: test (${{ matrix.name }})
+    runs-on: ubuntu-latest
+    container:
+      image: archlinux:latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: llvm-tools-preview
+
+      - name: Build cache
+        uses: Swatinem/rust-cache@v2
+        with:
+          key: test-${{ matrix.name }}
+
+      - name: Install build and test dependencies
+        run: pacman -Syu --noconfirm base-devel wayland cairo pango sway
+
+      # Starts a real wlroots compositor using wlroots' headless backend,
+      # so tests that connect to a real Wayland server (registry/
+      # xdg_output round trips, freeze/screenshot capture) can run
+      # instead of being skipped.
+      # This job's container has no GPU, so:
+      #   - WLR_BACKENDS=headless: no DRM/KMS, no libseat/seatd session needed
+      #   - WLR_RENDERER=pixman: pure CPU rendering, sidesteps EGL/GBM/Mesa
+      #     software-GL fallback entirely instead of hoping llvmpipe works
+      #   - WLR_LIBINPUT_NO_DEVICES=1: don't fail just because the container
+      #     has no /dev/input/event* nodes
+      #   - WLR_HEADLESS_OUTPUTS=1: create one virtual output so
+      #     the tests have something to enumerate/capture
+      # sway picks its own server socket name; WAYLAND_DISPLAY is
+      # discovered afterwards from XDG_RUNTIME_DIR and exported for
+      # later steps rather than assumed in advance.
+      - name: Start headless Wayland compositor
+        run: |
+            export XDG_RUNTIME_DIR=/tmp/xdg-runtime
+            mkdir -p "$XDG_RUNTIME_DIR"
+            chmod 0700 "$XDG_RUNTIME_DIR"
+            echo "XDG_RUNTIME_DIR=$XDG_RUNTIME_DIR" >> "$GITHUB_ENV"
+
+            printf 'xwayland disable\n' > /tmp/ci-sway-config
+
+            XDG_RUNTIME_DIR="$XDG_RUNTIME_DIR" \
+            WLR_BACKENDS=headless \
+            WLR_RENDERER=pixman \
+            WLR_LIBINPUT_NO_DEVICES=1 \
+            WLR_HEADLESS_OUTPUTS=1 \
+            sway -c /tmp/ci-sway-config > /tmp/sway.log 2>&1 &
+            echo $! > /tmp/sway.pid
+
+            sock=""
+            for i in $(seq 1 60); do
+                sock=$(find "$XDG_RUNTIME_DIR" -maxdepth 1 -type s -name 'wayland-*' 2>/dev/null | head -n1)
+                if [ -n "$sock" ]; then
+                    break
+                fi
+                if ! kill -0 "$(cat /tmp/sway.pid)" 2>/dev/null; then
+                    echo "::error::sway process exited during startup"
+                    cat /tmp/sway.log
+                    exit 1
+                fi
+                if [ $((i % 10)) -eq 0 ]; then
+                    echo "still waiting for compositor socket (${i}s elapsed, sway still running)"
+                fi
+                sleep 1
+            done
+
+            if [ -z "$sock" ]; then
+                echo "::error::compositor failed to start within timeout"
+                echo "sway (pid $(cat /tmp/sway.pid)) is still running - looks like a genuine hang, not a crash"
+                echo "--- full sway.log ---"
+                cat /tmp/sway.log
+                echo "--- contents of XDG_RUNTIME_DIR ---"
+                ls -la "$XDG_RUNTIME_DIR"
+                exit 1
+            fi
+
+            display_name=$(basename "$sock")
+            echo "compositor socket is up at $sock"
+            echo "WAYLAND_DISPLAY=$display_name" >> "$GITHUB_ENV"
+
+      - name: Run tests (${{ matrix.name }})
+        run: cargo test ${{ matrix.cargo_args }}
+
+  codecov:
+    needs: test
+    strategy:
+      fail-fast: false
+      matrix:
+        package: [libwaysip, waysip]
+
+    name: codecov (${{ matrix.package }})
+    runs-on: ubuntu-latest
+    container:
+      image: archlinux:latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: llvm-tools-preview
+
+      - name: Build cache
+        uses: Swatinem/rust-cache@v2
+        with:
+          key: codecov-${{ matrix.package }}
+
+      - name: Install build and test dependencies
+        run: pacman -Syu --noconfirm base-devel wayland cairo pango sway
+
+      # Starts a real wlroots compositor using wlroots' headless backend,
+      # so tests that connect to a real Wayland server (registry/
+      # xdg_output round trips, freeze/screenshot capture) can run
+      # instead of being skipped.
+      # This job's container has no GPU, so:
+      #   - WLR_BACKENDS=headless: no DRM/KMS, no libseat/seatd session needed
+      #   - WLR_RENDERER=pixman: pure CPU rendering, sidesteps EGL/GBM/Mesa
+      #     software-GL fallback entirely instead of hoping llvmpipe works
+      #   - WLR_LIBINPUT_NO_DEVICES=1: don't fail just because the container
+      #     has no /dev/input/event* nodes
+      #   - WLR_HEADLESS_OUTPUTS=1: create one virtual output so
+      #     the tests have something to enumerate/capture
+      # sway picks its own server socket name; WAYLAND_DISPLAY is
+      # discovered afterwards from XDG_RUNTIME_DIR and exported for
+      # later steps rather than assumed in advance.
+      - name: Start headless Wayland compositor
+        run: |
+            export XDG_RUNTIME_DIR=/tmp/xdg-runtime
+            mkdir -p "$XDG_RUNTIME_DIR"
+            chmod 0700 "$XDG_RUNTIME_DIR"
+            echo "XDG_RUNTIME_DIR=$XDG_RUNTIME_DIR" >> "$GITHUB_ENV"
+
+            printf 'xwayland disable\n' > /tmp/ci-sway-config
+
+            XDG_RUNTIME_DIR="$XDG_RUNTIME_DIR" \
+            WLR_BACKENDS=headless \
+            WLR_RENDERER=pixman \
+            WLR_LIBINPUT_NO_DEVICES=1 \
+            WLR_HEADLESS_OUTPUTS=1 \
+            sway -c /tmp/ci-sway-config > /tmp/sway.log 2>&1 &
+            echo $! > /tmp/sway.pid
+
+            sock=""
+            for i in $(seq 1 60); do
+                sock=$(find "$XDG_RUNTIME_DIR" -maxdepth 1 -type s -name 'wayland-*' 2>/dev/null | head -n1)
+                if [ -n "$sock" ]; then
+                    break
+                fi
+                if ! kill -0 "$(cat /tmp/sway.pid)" 2>/dev/null; then
+                    echo "::error::sway process exited during startup"
+                    cat /tmp/sway.log
+                    exit 1
+                fi
+                if [ $((i % 10)) -eq 0 ]; then
+                    echo "still waiting for compositor socket (${i}s elapsed, sway still running)"
+                fi
+                sleep 1
+            done
+
+            if [ -z "$sock" ]; then
+                echo "::error::compositor failed to start within timeout"
+                echo "sway (pid $(cat /tmp/sway.pid)) is still running - looks like a genuine hang, not a crash"
+                echo "--- full sway.log ---"
+                cat /tmp/sway.log
+                echo "--- contents of XDG_RUNTIME_DIR ---"
+                ls -la "$XDG_RUNTIME_DIR"
+                exit 1
+            fi
+
+            display_name=$(basename "$sock")
+            echo "compositor socket is up at $sock"
+            echo "WAYLAND_DISPLAY=$display_name" >> "$GITHUB_ENV"
+
+      - name: Install cargo-llvm-cov
+        uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-llvm-cov
+
+      - name: Generate coverage report
+        run: cargo llvm-cov --all-features -p ${{ matrix.package }} --lcov --output-path lcov-${{ matrix.package }}.info
+
+      - name: Upload coverage to Codecov
+        uses: codecov/codecov-action@v7
+        with:
+          files: ./lcov-${{ matrix.package }}.info
+          flags: ${{ matrix.package }}
+          name: ${{ matrix.package }}
+          fail_ci_if_error: false
+          verbose: true
+        env:
+          CODECOV_TOKEN: ${{ secrets.CODECOV_TOKEN }}

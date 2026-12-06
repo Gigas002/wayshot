@@ -1,3 +1,9 @@
+//! A Wayland area selection overlay, like slurp: [`WaySip`] shows a layer-shell surface on
+//! every output and returns the area, point or output the user picks.
+
+// The public items are documented as the crate is split up (docs/PLAN.md).
+#![allow(missing_docs)]
+
 mod dispatch;
 mod render;
 

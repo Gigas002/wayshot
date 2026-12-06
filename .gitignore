@@ -4,3 +4,8 @@
 flamegraph*
 perf.data*
 NOTES*.md
+
+# Coverage and profiling output
+*.profraw
+*.profdata
+lcov*.info

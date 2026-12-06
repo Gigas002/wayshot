@@ -18,3 +18,12 @@ libwaysip = { version = "0.7.1", path = "./libwaysip", default-features = false 
 tracing = "0.1"
 cairo-rs = "0.22"
 wayland-client = "0.31"
+
+[workspace.lints.rust]
+missing_docs = "warn"
+# Denied, not forbidden: mapping the overlay's shared memory needs one `unsafe` block,
+# allowed where it is (docs/DECISIONS.md).
+unsafe_code = "deny"
+
+[profile.release]
+strip = true
