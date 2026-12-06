@@ -2,7 +2,6 @@
 
 mod dispatch;
 mod lib;
-mod live_connection;
 mod render;
 mod state;
 mod utils;

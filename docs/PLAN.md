@@ -89,7 +89,7 @@ Each step is one commit that leaves `scripts/gates.sh` green.
 ### 1. The layered architecture
 
 - [x] 1.1 The template's rules, docs, scripts, gates and CI (609f49d).
-- [ ] 1.2 Live tests in a private headless sway, never the environment's compositor; CI
+- [x] 1.2 Live tests in a private headless sway, never the environment's compositor; CI
       no longer starts one.
 - [ ] 1.3 `waysip-core`: geometry, style, the selection's state machine, outputs as plain
       values; libwaysip's state keeps only Wayland objects and delegates.
@@ -113,3 +113,8 @@ Each step is one commit that leaves `scripts/gates.sh` green.
 ## Progress
 
 - 1.1 609f49d.
+- 1.2: libwaysip's live tests run seven real selections through `WaySip` (a drag, Esc, an
+  output, a point, a predefined box, an edited selection, a drag across two outputs) and
+  check the overlay leaves the screen while the caller keeps the connection; waysip's run
+  the binary (a drag, Esc, `-i`, `--freeze`). They replace five tests that used
+  `WAYLAND_DISPLAY` and one `--freeze` capture test.

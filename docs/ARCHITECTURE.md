@@ -22,9 +22,8 @@ repository root, not in `crates/` (§2).
 **Migration pending** (docs/PLAN.md): libwaysip still holds the domain, the Wayland
 connection and the drawing in one crate (`state.rs`, `dispatch.rs`, `render.rs`); modules
 are files with tests under `src/tests/`, not folders with sibling `tests.rs`; waysip's
-`main` and `settings` exit the process from inside; the live tests use the compositor the
-environment names instead of starting their own; libwaysip allows `missing_docs` until its public
-items are rewritten.
+`main` and `settings` exit the process from inside; libwaysip allows `missing_docs` until
+its public items are rewritten.
 
 ---
 

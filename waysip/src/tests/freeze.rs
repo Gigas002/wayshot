@@ -38,38 +38,6 @@ fn premultiplies_alpha() {
     assert_eq!(b, 50u32 * 128 / 255);
 }
 
-// --- live-compositor test ---
-//
-// `capture_backgrounds` needs a real `libwayshot::WayshotConnection` to talk
-// wlr_screencopy to an actual compositor, so unlike everything else in this
-// file, it can't be exercised with a fake/inert proxy. CI starts a headless
-// wlroots compositor (see `.github/workflows/test-coverage.yml`) and points
-// `WAYLAND_DISPLAY` at it before running tests; locally or in any other CI
-// job there's no compositor, so this skips itself at runtime instead of
-// failing.
-
-#[test]
-fn capture_backgrounds_returns_image_for_a_real_output() {
-    if std::env::var_os("WAYLAND_DISPLAY").is_none() {
-        eprintln!("skipping: no WAYLAND_DISPLAY set (requires a live compositor)");
-        return;
-    }
-
-    let conn = libwayshot::WayshotConnection::new().expect("should connect to the CI compositor");
-    let output = conn.get_all_outputs()[0].clone();
-
-    let provider =
-        crate::freeze::capture_backgrounds().expect("should init the screenshot backend");
-    let surface = provider(&output.wl_output, &output.name)
-        .expect("should capture a background for a real output");
-
-    assert!(surface.width() > 0);
-    assert!(surface.height() > 0);
-}
-
-/// The conversion walks rows and pixels by slices now, with a fast path
-/// for opaque pixels (4-5x faster: 9.4 -> 2.2 ms at 1080p): every pixel
-/// must still land in its place, from RGB input too.
 #[test]
 fn converts_every_pixel_in_place() {
     let mut img = image::RgbImage::new(3, 2);

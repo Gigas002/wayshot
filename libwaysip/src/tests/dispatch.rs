@@ -6,9 +6,8 @@
 //! (bind, commit, attach, ...) succeed locally without ever needing a reply.
 //! This mirrors the technique used by `libwayshot`'s own dispatch tests.
 //!
-//! Tests that need a real compositor round-trip (registry/xdg_output info
-//! actually being filled in by a server) live in `live_connection.rs`
-//! instead.
+//! Selections against a real compositor (a private headless sway) are in
+//! `tests/live.rs`.
 
 use std::os::unix::net::UnixStream;
 

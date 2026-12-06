@@ -55,3 +55,19 @@ keeping the old workflows and adding the crates gate (CI and the gates would dri
 safety reason. **Why**: the compositor reads the overlay from that memory, and mapping a
 file is `unsafe` in Rust. **Alternatives**: `forbid` (impossible with the mapping);
 `std::fs::File` writes instead of a mapping (a copy of every frame).
+
+## 2026-12-07 Live tests start their own headless sway
+
+**Decision**: the tests that need a compositor are integration tests
+(`libwaysip/tests/live.rs`, `waysip/tests/live.rs`) that start a private headless sway
+each (pixman, their own runtime directory, at most one per two CPUs across test
+processes) and drive it with a virtual pointer (`wayland-protocols-wlr`) and a virtual
+keyboard (`wayland-protocols-misc`, a new test-only dependency from the same Smithay
+project as `wayland-protocols`). They replace tests that connected to whatever compositor
+`WAYLAND_DISPLAY` named, which on a desktop is the user's session; CI starts no
+compositor of its own now and sets `WAYSIP_LIVE_TESTS=1` so missing tools fail instead of
+skipping. **Why**: tests must never touch the user's session (ARCHITECTURE.md §7.3), and
+real selections, Esc and the overlay leaving the screen are only proven against a real
+compositor. **Alternatives**: keeping the tests on `WAYLAND_DISPLAY` (they would draw on
+and screenshot the user's desktop); `#[ignore]` (CI would never run them). **Cost**: sway
+and grim to run them; skipped without.
