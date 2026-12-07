@@ -58,8 +58,12 @@ jobs:
         uses: rust-lang/crates-io-auth-action@3268eb413133e2960fa4ae0e963ca76380c54cd9 # v1.0.6
         id: auth
 
+      # Dependencies first (docs/CRATES.md): libwaysip needs the other three on crates.io.
       - name: Publish to crates.io
         run: |
+          cargo publish -p waysip-core
+          cargo publish -p waysip-gui-ui
+          cargo publish -p waysip-wayland
           cargo publish -p libwaysip
         env:
           CARGO_REGISTRY_TOKEN: ${{ steps.auth.outputs.token }}

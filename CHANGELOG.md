@@ -77,6 +77,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   "cannot read the boxes from stdin: ...".
 - A closed stdout (`waysip | head -c0`) panicked; it is ignored.
 
+### All crates
+
+#### Changed
+
+- One version for all five crates, `[workspace.package]`'s, from 0.8.0 (libwaysip was
+  0.7.1, waysip 0.7.0). A `v*-libwaysip` tag publishes waysip-core, waysip-gui-ui,
+  waysip-wayland and libwaysip, in that order.
+
+#### Fixed
+
+- The Nix package read its version from `[workspace.package]`, which had none after the deploy split (#133).
+
 ## [0.7.1-libwaysip] - 2026-11-07
 
 ### libwaysip

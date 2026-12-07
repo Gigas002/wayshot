@@ -1,6 +1,7 @@
 # Releasing
 
-Releases are cut by pushing a version tag; `.github/workflows/deploy.yml` does the rest.
+Releases are cut by pushing two version tags: `.github/workflows/deploy_libwaysip.yml` and
+`deploy_waysip.yml` do the rest.
 An agent prepares a release (steps 1–3) on its own, but tags and pushes only when the user
 asks for that.
 
@@ -18,10 +19,13 @@ The version appears in `[workspace.package]` and in each workspace crate's entry
 version = "0.4.0"
 
 [workspace.dependencies]
-<name>-core = { path = "crates/<name>-core", version = "0.4.0" }
-<name>-app = { path = "crates/<name>-app", version = "0.4.0" }
-# ... every crate listed there
+libwaysip = { version = "0.4.0", path = "./libwaysip", default-features = false }
+waysip-core = { version = "0.4.0", path = "./waysip-core" }
+waysip-gui-ui = { version = "0.4.0", path = "./waysip-gui-ui" }
+waysip-wayland = { version = "0.4.0", path = "./waysip-wayland" }
 ```
+
+The Nix package (`nix/package.nix`) reads the same `[workspace.package]` version.
 
 Then `cargo build` (which updates `Cargo.lock`), `scripts/gates.sh`, and commit
 `chore: bump crates to 0.4.0` with `Cargo.toml` and `Cargo.lock`.
@@ -33,8 +37,9 @@ already added its line under `## [Unreleased]`. Before a release, read the secti
 user would: one line per change, grouped (Added, Changed, Deprecated, Removed, Fixed,
 Security), breaking changes stated as such.
 
-The heading stays `## [Unreleased]` with no date: the maintainer renames it to
-`## [0.4.0] - YYYY-MM-DD` when they tag.
+The heading stays `## [Unreleased]` with no date: the maintainer renames it when they
+tag. Each deploy workflow takes its GitHub release's notes from the section headed with its
+tag without the `v` (`## [0.4.0-libwaysip] - YYYY-MM-DD`, `## [0.4.0-waysip] - ...`).
 
 ## 3. Check the build
 
@@ -44,26 +49,30 @@ cargo build --release --locked
 cargo publish --workspace --locked --dry-run   # crates.io packaging, nothing uploaded
 ```
 
+The dry run needs the maintainer's go-ahead like any publish step.
+
 ## 4. Tag (the maintainer, or an agent asked to)
 
 ```sh
-git tag v0.4.0
-git push origin v0.4.0
+git tag v0.4.0-libwaysip
+git push origin v0.4.0-libwaysip
+# once deploy_libwaysip.yml has published libwaysip:
+git tag v0.4.0-waysip
+git push origin v0.4.0-waysip
 ```
 
-`deploy.yml` then:
+Each workflow builds the workspace in an Arch container, publishes to crates.io with a
+token from crates.io's trusted publishing (`rust-lang/crates-io-auth-action`), and turns
+the tag into a GitHub release with that version's CHANGELOG section:
 
-1. Builds, strips and archives each crate in `BINARY_CRATES` (x86_64 Linux).
-2. Creates the GitHub release with the archives and generated release notes.
-3. Publishes each crate in `PUBLISH_CRATES`, in that order (dependencies first:
-   [`docs/CRATES.md`](../CRATES.md)'s graph from the bottom up), to crates.io
-   (`CARGO_REGISTRY_TOKEN`). A crate with `publish = false` is left out of the list.
-
-`workflow_dispatch` builds the archives without releasing, to try the pipeline.
+- `v*-libwaysip` (`deploy_libwaysip.yml`): `waysip-core`, `waysip-gui-ui`,
+  `waysip-wayland`, then `libwaysip`, in that order (dependencies first:
+  [`docs/CRATES.md`](../CRATES.md)'s graph from the bottom up).
+- `v*-waysip` (`deploy_waysip.yml`): `waysip`, which needs that `libwaysip` on crates.io.
 
 ## Repository settings
 
-| Secret | Used for | Without it |
-| ------ | -------- | ---------- |
-| `CARGO_REGISTRY_TOKEN` | publishing to crates.io (`deploy.yml`) | the publish jobs fail after the GitHub release |
-| `CODECOV_TOKEN` | uploading coverage (`test.yml`) | the upload step fails, the job doesn't |
+| Setting | Used for | Without it |
+| ------- | -------- | ---------- |
+| crates.io trusted publishing for each of the five crates, from this repository's deploy workflows | publishing (`deploy_*.yml`) | the publish job fails before the GitHub release |
+| `CODECOV_TOKEN` secret | uploading coverage (`test.yml`) | the upload step fails, the job doesn't |

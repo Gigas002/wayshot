@@ -105,7 +105,7 @@ Each step is one commit that leaves `scripts/gates.sh` green.
       and each surface is drawn once a frame; a regression test.
 - [x] 1.7 waysip: slim `main`, `cli/`, `settings/`, `logger/`, `app/` writing to a
       `Write`, exit codes; integration tests with a temp `HOME`.
-- [ ] 1.8 Docs: crate READMEs, CHANGELOG (with the
+- [x] 1.8 Docs: crate READMEs, CHANGELOG (with the
       November audit's fixes), the deploy workflows publish the new crates in order, one
       version, 0.8.0.
 
@@ -172,3 +172,10 @@ Each step is one commit that leaves `scripts/gates.sh` green.
   1.6.1 only in `bad-aspect` and `bad-color`, exit 1 to 2, messages unchanged. Found on the
   way and fixed with regression tests: unreadable stdin with `-r` (not UTF-8) panicked,
   exit 101; a closed stdout panicked in `print!`. §0's Migration pending is empty.
+- 1.8: the November audit's fixes have changelog lines; the five crates take
+  `[workspace.package]`'s version, 0.8.0; `deploy_libwaysip.yml` publishes the three new
+  crates before libwaysip; RELEASE.md describes the two tags. libwaysip and waysip keep the
+  root README (crates.io shows it for both); the three new crates have their own. Found on
+  the way: `nix/package.nix` read the version from `[workspace.package]`, which upstream
+  emptied in ef3d3b8; one workspace version restores it (Nix isn't installed here, so the
+  flake wasn't evaluated).

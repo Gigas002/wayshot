@@ -545,8 +545,8 @@ Docs are part of the change that makes them true:
 - Semantic versioning. Before 1.0, a breaking change bumps the minor version.
 - One version for the workspace, in `[workspace.package]` and in each workspace crate's
   `[workspace.dependencies]` entry.
-- The version is bumped in its own commit before tagging; pushing a `v*` tag runs
-  `.github/workflows/deploy.yml`.
+- The version is bumped in its own commit before tagging; pushing the tags runs the deploy
+  workflows ([agents/RELEASE.md](agents/RELEASE.md)).
 
 ---
 
