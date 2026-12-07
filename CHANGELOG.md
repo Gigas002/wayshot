@@ -9,6 +9,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### libwaysip
 
+#### Changed
+
+- Split into `waysip-core` (the selection's rules, geometry, colours), `waysip-gui-ui`
+  (the drawing) and `waysip-wayland` (the compositor); libwaysip runs the overlay on them
+  and re-exports their types. It no longer depends on cairo, pango or the wayland crates.
+- Breaking: `WaySip::with_background_provider` takes `Fn(&str) -> Option<Image>` (an
+  output's name to premultiplied ARGB pixels), not a `WlOutput` and a cairo surface.
+- Breaking: `ScreenInfo` no longer holds the `WlOutput`; the `state` module is gone.
+- Breaking: `WaySipError` is `Wayland(..)` or `Draw(..)`, and its messages name the cause
+  ("cannot connect to the compositor: ..."), not "Failed to initialize app state".
+- `-d -o` tells a click from a drag by the compositor's event times, so a busy waysip no
+  longer turns a click into a drag.
+
 #### Fixed
 
 - With several outputs, the output panel (`-o`, `-i`) named the last output instead of the
