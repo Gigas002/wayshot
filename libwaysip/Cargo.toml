@@ -21,7 +21,7 @@ benchmark = ["waysip-core/benchmark"]
 waysip-core.workspace = true
 waysip-gui-ui.workspace = true
 waysip-wayland.workspace = true
-thiserror = "2.0"
+thiserror.workspace = true
 
 [dev-dependencies]
 # The live tests' fake compositor.

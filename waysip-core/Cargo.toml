@@ -15,7 +15,7 @@ default = []
 benchmark = []
 
 [dependencies]
-thiserror = "2.0"
+thiserror.workspace = true
 
 [lints]
 workspace = true

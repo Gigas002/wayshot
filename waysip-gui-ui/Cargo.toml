@@ -12,9 +12,9 @@ readme = "README.md"
 [dependencies]
 waysip-core.workspace = true
 cairo-rs.workspace = true
-pango = "0.22"
-pangocairo = "0.22"
-thiserror = "2.0"
+pango.workspace = true
+pangocairo.workspace = true
+thiserror.workspace = true
 
 [lints]
 workspace = true

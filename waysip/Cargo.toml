@@ -25,15 +25,15 @@ benchmark = ["libwaysip/benchmark"]
 freeze = ["dep:libwayshot", "dep:image"]
 
 [dependencies]
-clap = { version = "4.6", features = ["derive"] }
-clap_complete = { version = "4.6", optional = true }
-clap_complete_nushell = { version = "4.6", optional = true }
-thiserror = "2.0"
-image = { version = "0.25", optional = true, default-features = false }
+clap.workspace = true
+clap_complete = { workspace = true, optional = true }
+clap_complete_nushell = { workspace = true, optional = true }
+thiserror.workspace = true
+image = { workspace = true, optional = true }
 libwaysip.workspace = true
-libwayshot = { version = "0.10", optional = true, default-features = false }
+libwayshot = { workspace = true, optional = true }
 tracing = { workspace = true, optional = true }
-tracing-subscriber = { version = "0.3", optional = true }
+tracing-subscriber = { workspace = true, optional = true }
 
 [dev-dependencies]
 # The live tests' fake compositor.
