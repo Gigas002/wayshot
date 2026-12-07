@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### waysip-core, waysip-gui-ui, waysip-wayland
+
+#### Added
+
+- Three new crates, split out of libwaysip: `waysip-core` (geometry, colours, outputs as
+  plain values, the selection's state machine; no IO), `waysip-gui-ui` (the overlay drawn
+  on a cairo canvas from plain values) and `waysip-wayland` (the connection, outputs,
+  overlay surfaces, buffers, the cursor and input as plain events; with `testing`, a
+  private headless sway for live tests).
+
 ### libwaysip
 
 #### Changed
@@ -21,22 +31,48 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   ("cannot connect to the compositor: ..."), not "Failed to initialize app state".
 - `-d -o` tells a click from a drag by the compositor's event times, so a busy waysip no
   longer turns a click into a drag.
+- Redraws follow the display: at most one frame callback is outstanding and it draws the
+  latest state (a 1 s drag of 1,000 motions: 1,002 redraws before, 68 at 60 Hz).
+  `frame-limit` has no effect and is kept so builds that enable it keep working.
+- The cursor theme is loaded only when the compositor lacks cursor-shape.
 
 #### Fixed
 
 - With several outputs, the output panel (`-o`, `-i`) named the last output instead of the
   one under the pointer.
+- `-a W:H` held only while dragging: the result was the raw drag (a 100x100 drag with
+  `-a 16:9` printed 100x100), and dragging left or up flipped the box.
+- Predefined boxes were drawn at the wrong size (height from `end_x`; off on an output
+  not at 0,0).
+- With `-r`, a click without moving the pointer first canceled instead of picking the box
+  under it.
+- `AreaInfo::size_f` swapped the width and height.
+- The size label showed the drag's start corner and a signed size, and was drawn off the
+  surface near its bottom-right edge; it shows what waysip prints and stays on screen.
+- A selection left its pools, outputs, pointer and keyboard on the connection, and the
+  overlay mapped until the caller's next flush when the caller kept the connection.
+- On a scaled (HiDPI) output the overlay was drawn at half resolution and stretched.
 
 ### waysip
 
 #### Changed
 
 - Release binaries are stripped of debug symbols (smaller).
+- `--freeze` converts the screenshot 4-5x faster (9.4 -> 2.2 ms at 1080p), byte for byte
+  the same.
 - A bad flag value (a colour, `-w`, `-a`) exits 2, like an unknown flag, not 1; the
   messages are unchanged.
 
 #### Fixed
 
+- Plain `waysip` (and `-a`, `-e` or `-f` without a mode) did nothing and exited 0; it
+  selects an area, as with `-d` and as slurp does.
+- `-c` (border and text) and `-s` (selection fill) set each other's colour.
+- Esc exited 0, so `waysip && grim -g ...` went on with an empty geometry; it exits 1, as
+  slurp does.
+- `-a` with a zero, negative or infinite side divided by zero; it is rejected.
+- `-r` failed on slurp's box format: a label after the size, or a blank line.
+- `-i`'s output didn't end with a newline.
 - `-r` with stdin that isn't UTF-8 panicked (exit 101); it exits 1 with
   "cannot read the boxes from stdin: ...".
 - A closed stdout (`waysip | head -c0`) panicked; it is ignored.
