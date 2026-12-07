@@ -11,6 +11,8 @@ pub mod canvas;
 pub mod molecules;
 pub mod tokens;
 
+/// Why drawing failed: cairo's error, named here so callers needn't depend on cairo.
+pub use cairo::Error as DrawError;
 pub use canvas::{Canvas, CanvasError};
 pub use molecules::panel::Panel;
 pub use molecules::selection::{Frame, Label, label_origin};

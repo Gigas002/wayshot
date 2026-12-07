@@ -2,18 +2,18 @@
 //! used as the static backdrop for the selection overlay, giving the effect
 //! of a frozen screen while selecting.
 
+use std::cell::RefCell;
 use std::collections::HashMap;
 
-use wayland_client::protocol::wl_output::WlOutput;
+use libwaysip::Image;
 
 /// Takes a screenshot of every output up front and returns a
-/// [`libwaysip::BackgroundProvider`]-compatible closure that looks up the
-/// pre-captured image for a given output by name.
+/// [`libwaysip::BackgroundProvider`]-compatible closure that hands out the
+/// image captured for an output, by name (once each).
 ///
 /// Returns `None` (falling back to the normal, non-frozen overlay) if the
 /// screenshot backend itself couldn't be initialised.
-pub fn capture_backgrounds()
--> Option<impl Fn(&WlOutput, &str) -> Option<cairo::ImageSurface> + 'static> {
+pub fn capture_backgrounds() -> Option<impl Fn(&str) -> Option<Image> + 'static> {
     let wayshot_conn = match libwayshot::WayshotConnection::new() {
         Ok(conn) => conn,
         Err(e) => {
@@ -22,7 +22,7 @@ pub fn capture_backgrounds()
         }
     };
 
-    let mut backgrounds: HashMap<String, cairo::ImageSurface> = HashMap::new();
+    let mut backgrounds: HashMap<String, Image> = HashMap::new();
     for output_info in wayshot_conn.get_all_outputs() {
         let image = match wayshot_conn.screenshot_single_output(output_info, false) {
             Ok(image) => image,
@@ -34,9 +34,9 @@ pub fn capture_backgrounds()
                 continue;
             }
         };
-        match image_to_argb_surface(image) {
-            Some(surface) => {
-                backgrounds.insert(output_info.name.clone(), surface);
+        match to_image(image) {
+            Some(image) => {
+                backgrounds.insert(output_info.name.clone(), image);
             }
             None => {
                 eprintln!(
@@ -47,45 +47,13 @@ pub fn capture_backgrounds()
         }
     }
 
-    Some(move |_wl_output: &WlOutput, name: &str| backgrounds.get(name).cloned())
+    let backgrounds = RefCell::new(backgrounds);
+    Some(move |name: &str| backgrounds.borrow_mut().remove(name))
 }
 
-/// Converts an [`image::DynamicImage`] into a premultiplied-alpha
-/// `cairo::ImageSurface` (`ARgb32`) suitable for use as a paint source.
-pub(crate) fn image_to_argb_surface(image: image::DynamicImage) -> Option<cairo::ImageSurface> {
+/// The screenshot as libwaysip's image: premultiplied ARGB, `None` when empty.
+pub(crate) fn to_image(image: image::DynamicImage) -> Option<Image> {
     // `into_rgba8` takes the buffer as is when it already is RGBA8.
     let rgba = image.into_rgba8();
-    let (width, height) = (rgba.width() as usize, rgba.height() as usize);
-    if width == 0 || height == 0 {
-        return None;
-    }
-    let stride = cairo::Format::ARgb32.stride_for_width(width as u32).ok()? as usize;
-    let mut data = vec![0u8; stride * height];
-    for (src_row, dst_row) in rgba
-        .as_raw()
-        .chunks_exact(width * 4)
-        .zip(data.chunks_exact_mut(stride))
-    {
-        let (src_px, _) = src_row.as_chunks::<4>();
-        let (dst_px, _) = dst_row.as_chunks_mut::<4>();
-        for (s, d) in src_px.iter().zip(dst_px) {
-            let [r, g, b, a] = s.map(u32::from);
-            // cairo's ARgb32 stores premultiplied-alpha pixels; screenshots
-            // are opaque, which needs no multiplying.
-            let (r, g, b) = if a == 255 {
-                (r, g, b)
-            } else {
-                (r * a / 255, g * a / 255, b * a / 255)
-            };
-            *d = ((a << 24) | (r << 16) | (g << 8) | b).to_ne_bytes();
-        }
-    }
-    cairo::ImageSurface::create_for_data(
-        data,
-        cairo::Format::ARgb32,
-        width as i32,
-        height as i32,
-        stride as i32,
-    )
-    .ok()
+    Image::from_rgba(rgba.width(), rgba.height(), rgba.as_raw())
 }

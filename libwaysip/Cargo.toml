@@ -14,33 +14,16 @@ default = ["frame-limit"]
 # No effect: redraws are paced by the compositor's frame callbacks. Kept so
 # builds that enable it keep working.
 frame-limit = []
-benchmark = []
+# Records the compositor's frame times during a selection (`AreaInfo::timestamps_total`).
+benchmark = ["waysip-core/benchmark"]
 
 [dependencies]
-rustix = { version = "1.1", features = ["fs"] }
-wayland-client.workspace = true
-wayland-cursor = "0.31"
-
-wayland-protocols = { version = "0.32", default-features = false, features = [
-	"unstable",
-	"staging",
-	"client",
-] }
-
-wayland-protocols-wlr = { version = "0.3", default-features = false, features = [
-	"client",
-] }
-
-cairo-rs.workspace = true
-pango = "0.22"
-pangocairo = "0.22"
-
-memmap2 = "0.9"
+waysip-core.workspace = true
+waysip-gui-ui.workspace = true
+waysip-wayland.workspace = true
 thiserror = "2.0"
 
 [dev-dependencies]
-tempfile = "3.27"
-wayland-backend = "0.3"
 # The live tests' fake compositor.
 waysip-wayland = { workspace = true, features = ["testing"] }
 

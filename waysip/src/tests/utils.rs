@@ -1,30 +1,11 @@
-//! `apply_format` is pure string formatting over an `AreaInfo`, but
-//! `AreaInfo::screen_info` embeds a real `WlOutput` proxy. We don't need a
-//! live compositor to get one though: an "inert" proxy backed by a locally
-//! paired `UnixStream` (same technique as libwaysip's own dispatch tests)
-//! is enough, since `apply_format` never actually sends it any protocol
-//! requests.
+//! `apply_format`: string formatting over an `AreaInfo`.
 
-use std::os::unix::net::UnixStream;
-
-use libwaysip::state::ScreenInfo;
-use libwaysip::{AreaInfo, BoxInfo, Position, Size};
-use wayland_backend::client::Backend;
-use wayland_client::protocol::wl_output::WlOutput;
-use wayland_client::{Connection, Proxy};
+use libwaysip::{AreaInfo, BoxInfo, Position, ScreenInfo, Size};
 
 use crate::utils::apply_format;
 
-fn dummy_conn() -> Connection {
-    let (client, server) = UnixStream::pair().expect("unix stream");
-    Box::leak(Box::new(server));
-    let backend = Backend::connect(client).expect("backend");
-    Connection::from_backend(backend)
-}
-
 #[allow(clippy::too_many_arguments)]
 fn area_info(
-    conn: &Connection,
     box_info: BoxInfo,
     screen_pos: (i32, i32),
     screen_size: (i32, i32),
@@ -43,7 +24,6 @@ fn area_info(
                 width: screen_size.0,
                 height: screen_size.1,
             },
-            wl_output: WlOutput::inert(conn.backend().downgrade()),
             output_size: Size {
                 width: output_size.0,
                 height: output_size.1,
@@ -68,9 +48,7 @@ fn box_info(start_x: f64, start_y: f64, end_x: f64, end_y: f64) -> BoxInfo {
 
 #[test]
 fn basic_placeholders_use_selection_bounds() {
-    let conn = dummy_conn();
     let info = area_info(
-        &conn,
         box_info(10.0, 20.0, 110.0, 170.0),
         (0, 0),
         (1920, 1080),
@@ -84,11 +62,9 @@ fn basic_placeholders_use_selection_bounds() {
 
 #[test]
 fn relative_placeholders_are_clamped_to_screen_bounds() {
-    let conn = dummy_conn();
     // Screen starts at (100,100), sized 200x200; selection spills past the
     // screen's right/bottom edge.
     let info = area_info(
-        &conn,
         box_info(250.0, 250.0, 400.0, 400.0),
         (100, 100),
         (200, 200),
@@ -102,9 +78,7 @@ fn relative_placeholders_are_clamped_to_screen_bounds() {
 
 #[test]
 fn output_name_and_description_placeholders() {
-    let conn = dummy_conn();
     let info = area_info(
-        &conn,
         box_info(0.0, 0.0, 10.0, 10.0),
         (0, 0),
         (100, 100),
@@ -118,9 +92,7 @@ fn output_name_and_description_placeholders() {
 
 #[test]
 fn wloutput_size_placeholders() {
-    let conn = dummy_conn();
     let info = area_info(
-        &conn,
         box_info(0.0, 0.0, 10.0, 10.0),
         (0, 0),
         (1920, 1080),
@@ -134,9 +106,7 @@ fn wloutput_size_placeholders() {
 
 #[test]
 fn screen_mode_uses_screen_bounds_instead_of_selection() {
-    let conn = dummy_conn();
     let info = area_info(
-        &conn,
         box_info(999.0, 999.0, 1000.0, 1000.0),
         (5, 5),
         (800, 600),
@@ -150,9 +120,7 @@ fn screen_mode_uses_screen_bounds_instead_of_selection() {
 
 #[test]
 fn literal_percent_and_escapes() {
-    let conn = dummy_conn();
     let info = area_info(
-        &conn,
         box_info(0.0, 0.0, 1.0, 1.0),
         (0, 0),
         (10, 10),
@@ -166,9 +134,7 @@ fn literal_percent_and_escapes() {
 
 #[test]
 fn unknown_percent_specifier_passes_through() {
-    let conn = dummy_conn();
     let info = area_info(
-        &conn,
         box_info(0.0, 0.0, 1.0, 1.0),
         (0, 0),
         (10, 10),
@@ -182,9 +148,7 @@ fn unknown_percent_specifier_passes_through() {
 
 #[test]
 fn zero_size_selection_clamps_to_one_pixel() {
-    let conn = dummy_conn();
     let info = area_info(
-        &conn,
         box_info(5.0, 5.0, 5.0, 5.0),
         (0, 0),
         (100, 100),

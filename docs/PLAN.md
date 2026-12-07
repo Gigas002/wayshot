@@ -97,7 +97,7 @@ Each step is one commit that leaves `scripts/gates.sh` green.
 - [x] 1.4 `waysip-gui-ui`: the drawing on a canvas from plain values.
 - [x] 1.5 `waysip-wayland`: the connection, outputs, overlay surfaces, buffers, cursor
       and input as events; a live test.
-- [ ] 1.6 libwaysip on the three crates: `ui/` over the `Overlay` port,
+- [x] 1.6 libwaysip on the three crates: `ui/` over the `Overlay` port,
       `screens/selector` as state + view model + view, `WaySip`; fakes; its public items
       documented; the old `state`, `dispatch` and `render` go. Done when the sessions are
       identical.
@@ -135,7 +135,7 @@ Each step is one commit that leaves `scripts/gates.sh` green.
   takes the line width the last frame left). The label's measure and the margins come from
   it, for the view model's repaint area. `waysip_core::Image` carries `--freeze`'s pixels.
   Not used by libwaysip yet.
-- 1.5: `Overlay` holds what `lib.rs`, `state.rs` and `dispatch.rs` did with Wayland:
+- 1.5 (fd1f656, the tests' move eae6073): `Overlay` holds what `lib.rs`, `state.rs` and `dispatch.rs` did with Wayland:
   binding the globals in the same order, outputs with xdg-output, a layer surface per
   output, buffers (`make` builds the caller's canvas over each, as `draw_ui` painted the
   backdrop), configures, buffer releases, frame callbacks, the cursor, teardown. Dispatch
@@ -147,3 +147,14 @@ Each step is one commit that leaves `scripts/gates.sh` green.
   output, each pass with that output's name, so the panel shows the last output's name and
   description, not its own; 1.6 keeps that (the sessions must match), the step after fixes
   it with a regression test.
+- 1.6: libwaysip is `waysip/` (the builder), `ui/` (the loop over the `Port`, a fake in
+  `testing.rs`) and `screens/selector/` (`Selector` with the selection and what each
+  output last painted; `view_model` computes the panel or the frame with its repaint area
+  exactly as `render.rs` did; `view` draws it with waysip-gui-ui). The 25 sessions are
+  identical: 133 frames, stdout, stderr, exit codes, the overlay gone afterwards. Two
+  things the old code did that the split nearly lost, both kept and tested: the loop
+  handles the rest of the batch the last event came in (a drag across outputs only enters
+  the second output with the release, so the selection's output comes from that enter);
+  the cursor is chosen at the new pointer position against the rectangle before the move.
+  Connection errors now name their cause ("cannot connect to the compositor: ..."
+  instead of "Failed to initialize app state").

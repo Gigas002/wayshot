@@ -8,7 +8,11 @@ use wayland_protocols::wp::cursor_shape::v1::client::{
     wp_cursor_shape_device_v1, wp_cursor_shape_manager_v1::WpCursorShapeManagerV1,
 };
 
+use crate::WaylandError;
 use crate::connection::State;
+
+#[cfg(test)]
+mod tests;
 
 /// The theme's size, in pixels.
 const THEME_SIZE: u32 = 23;
@@ -21,6 +25,18 @@ pub(crate) fn theme_image(conn: &Connection, shm: &WlShm) -> Option<CursorImageB
         cursor = theme.get_cursor("left_ptr");
     }
     Some(cursor?[0].clone())
+}
+
+/// The cursor-shape protocol when the compositor has it; else the theme `load` gives,
+/// loaded only then (it reads the theme from disk).
+pub(crate) fn choose(
+    shape: Option<WpCursorShapeManagerV1>,
+    load: impl FnOnce() -> Option<CursorImageBuffer>,
+) -> Result<Cursor, WaylandError> {
+    match shape {
+        Some(manager) => Ok(Cursor::Shape(manager)),
+        None => load().map(Cursor::Theme).ok_or(WaylandError::Cursor),
+    }
 }
 
 /// How the cursor is set.

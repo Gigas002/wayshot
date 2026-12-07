@@ -472,18 +472,9 @@ dependencies = [
 name = "libwaysip"
 version = "0.7.1"
 dependencies = [
- "cairo-rs",
- "memmap2",
- "pango",
- "pangocairo",
- "rustix",
- "tempfile",
  "thiserror",
- "wayland-backend",
- "wayland-client",
- "wayland-cursor",
- "wayland-protocols",
- "wayland-protocols-wlr",
+ "waysip-core",
+ "waysip-gui-ui",
  "waysip-wayland",
 ]
 
@@ -1038,7 +1029,6 @@ dependencies = [
 name = "waysip"
 version = "0.7.0"
 dependencies = [
- "cairo-rs",
  "clap",
  "clap_complete",
  "clap_complete_nushell",
@@ -1047,8 +1037,6 @@ dependencies = [
  "libwaysip",
  "tracing",
  "tracing-subscriber",
- "wayland-backend",
- "wayland-client",
  "waysip-wayland",
 ]
 

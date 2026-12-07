@@ -83,3 +83,25 @@ public in the crate that owns the port (ARCHITECTURE.md §7.7); two copies of 36
 would drift. **Alternatives**: a separate test-support crate (one more crate for one
 module); the copies. **Cost**: a feature that only tests use.
 
+## 2026-12-07 Click or drag by the compositor's event times
+
+**Decision**: with `-d -o` (`DimensionsOrOutput`), a press and release less than 250 ms
+apart (and less than 5 px) is a click and selects the output; the time between them is
+taken from the compositor's event timestamps (`waysip_core::Selection::button_released`),
+not from waysip's clock when it reads the events. **Why**: the domain has no clock
+(ARCHITECTURE.md §1.1), tests drive it with exact times, and a waysip busy drawing can no
+longer turn a click into a drag; the golden sessions had to replace a press and release
+with a single click for exactly that reason. **Alternatives**: an injected clock port
+(still measures when waysip reads, not when the user clicked). **Cost**: none seen; the
+thresholds are unchanged.
+
+## 2026-12-07 `BackgroundProvider` takes plain pixels by output name
+
+**Decision**: `WaySip::with_background_provider` takes `Fn(&str) -> Option<Image>`: an
+output's name to a `waysip_core::Image` of premultiplied ARGB pixels. It took
+`Fn(&WlOutput, &str) -> Option<cairo::ImageSurface>`. **Why**: callers (waysip's
+`--freeze`, wayshot) shouldn't need cairo or wayland-client to hand over a screenshot, and
+libwaysip no longer depends on either; the `WlOutput` was unused. **Alternatives**:
+re-exporting cairo's surface type (ties the public API to cairo's version). **Cost**: a
+breaking change of libwaysip's API, in the minor version bump planned (docs/PLAN.md).
+

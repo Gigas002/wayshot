@@ -361,6 +361,18 @@ fn the_crosshair_shows_except_while_editing_away_from_the_rectangle() {
 }
 
 #[test]
+fn the_crosshair_at_a_point_uses_the_rectangle_before_the_move() {
+    let mut s = edited();
+    s.pointer_moved(at(300.0, 300.0));
+    assert!(!s.wants_crosshair_at(at(300.0, 300.0)));
+    assert!(s.wants_crosshair_at(at(50.0, 50.0)));
+    // Dragging: the crosshair everywhere.
+    s.pointer_moved(at(50.0, 50.0));
+    s.button_pressed(100);
+    assert!(s.wants_crosshair_at(at(300.0, 300.0)));
+}
+
+#[test]
 fn the_effective_mode_falls_back_to_the_mode_asked_for() {
     let s = selection(SelectionType::Point);
     assert_eq!(s.kind(), SelectionType::Point);

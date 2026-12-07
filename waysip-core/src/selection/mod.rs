@@ -275,7 +275,13 @@ impl Selection {
     /// Whether the pointer should be a crosshair: while selecting, and while editing over
     /// a handle or the rectangle, or dragging one.
     pub fn wants_crosshair(&self) -> bool {
-        !self.editing || self.active.is_some() || self.hit_test(self.current).is_some()
+        self.wants_crosshair_at(self.current)
+    }
+
+    /// Whether the pointer should be a crosshair at `pos`, over the rectangle as it is now
+    /// (the cursor changes before a move drags the rectangle along).
+    pub fn wants_crosshair_at(&self, pos: Position<f64>) -> bool {
+        !self.editing || self.active.is_some() || self.hit_test(pos).is_some()
     }
 
     fn is(&self, kind: SelectionType) -> bool {

@@ -30,6 +30,9 @@ flowchart TD
     end
 
     waysip --> libwaysip
+    libwaysip --> waysip_core
+    libwaysip --> waysip_gui_ui
+    libwaysip --> waysip_wayland
     waysip_gui_ui --> waysip_core
     waysip_wayland --> waysip_core
 ```
@@ -42,8 +45,8 @@ flowchart TD
 | `waysip-core` |  |  |  |
 | `waysip-gui-ui` | `waysip-core` |  | `cairo-rs`, `pango`, `pangocairo` |
 | `waysip-wayland` | `waysip-core` | `waysip-wayland` | `wayland-client`, `wayland-cursor`, `wayland-protocols`, `wayland-protocols-misc`, `wayland-protocols-wlr` |
-| `libwaysip` |  | `waysip-wayland` | `cairo-rs`, `pango`, `pangocairo`, `wayland-client`, `wayland-cursor`, `wayland-protocols`, `wayland-protocols-wlr` |
-| `waysip` | `libwaysip` | `waysip-wayland` | `cairo-rs`, `clap`, `clap_complete`, `clap_complete_nushell`, `image`, `libwayshot`, `tracing-subscriber`, `wayland-client` |
+| `libwaysip` | `waysip-core`, `waysip-gui-ui`, `waysip-wayland` | `waysip-wayland` |  |
+| `waysip` | `libwaysip` | `waysip-wayland` | `clap`, `clap_complete`, `clap_complete_nushell`, `image`, `libwayshot`, `tracing-subscriber` |
 <!-- crates:end -->
 
 - **Depends on**: the workspace crates a crate may use; **Tests also use**: the workspace
@@ -66,7 +69,7 @@ flowchart TD
 | `waysip-core` | Domain | Geometry, colours and the style, outputs as plain values, the selection's state machine | IO, Wayland, drawing |
 | `waysip-gui-ui` | Design system | How the overlay looks, drawn on a cairo canvas from plain values: the backdrop, boxes, the selection, handles, the label, the output panel | Wayland, the selection's rules |
 | `waysip-wayland` | Platform | The Wayland connection, outputs, overlay surfaces and their shared-memory buffers, the cursor, input as plain events; with `testing`, the fake compositor live tests use | drawing, the selection's rules |
-| `libwaysip` | Frontend (library) | The selection overlay: the Wayland connection, the selection's state, drawing it; `WaySip` | the command line |
+| `libwaysip` | Frontend (library) | The selection overlay as a library (`WaySip`): the loop over the compositor (a port), the selector screen (state, view model, view) | Wayland protocol code, cairo, the selection's rules |
 | `waysip` | Frontend (binary) | The command line: flags, output formatting, completions, logging, `--freeze` | Wayland protocol code, drawing |
 
 The target, where the domain, the platform and the look are crates of their own, is in

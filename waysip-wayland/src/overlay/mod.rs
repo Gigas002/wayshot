@@ -97,12 +97,7 @@ impl<C> Overlay<C> {
             .bind::<WpCursorShapeManagerV1, _, _>(&qh, 1..=1, ())
             .ok();
         let shm = globals.bind::<WlShm, _, _>(&qh, 1..=1, ())?;
-        // The theme is only a fallback for compositors without cursor-shape; loading it
-        // reads it from disk.
-        let cursor = match shape {
-            Some(manager) => Cursor::Shape(manager),
-            None => Cursor::Theme(cursor::theme_image(&conn, &shm).ok_or(WaylandError::Cursor)?),
-        };
+        let cursor = cursor::choose(shape, || cursor::theme_image(&conn, &shm))?;
         // Version 3 is needed to release the pointer and keyboard again.
         globals.bind::<WlSeat, _, _>(&qh, 1..=5, ())?;
         // Outputs come as registry events on this queue.
@@ -232,13 +227,27 @@ impl<C> Overlay<C> {
     /// [`WaylandError::Dispatch`] when the connection fails; a new buffer's errors.
     pub fn next_event(&mut self) -> Result<Event, WaylandError> {
         loop {
-            while let Some(raw) = self.state.raw.pop_front() {
-                if let Some(event) = self.apply(raw)? {
-                    return Ok(event);
-                }
+            if let Some(event) = self.next_queued()? {
+                return Ok(event);
             }
             self.queue.blocking_dispatch(&mut self.state)?;
         }
+    }
+
+    /// The next event of those already read from the compositor, without waiting: `None`
+    /// once they are all taken. Events come in batches (all the compositor sent at once);
+    /// this takes the rest of the current one.
+    ///
+    /// # Errors
+    ///
+    /// A new buffer's errors.
+    pub fn next_queued(&mut self) -> Result<Option<Event>, WaylandError> {
+        while let Some(raw) = self.state.raw.pop_front() {
+            if let Some(event) = self.apply(raw)? {
+                return Ok(Some(event));
+            }
+        }
+        Ok(None)
     }
 
     fn apply(&mut self, raw: Raw) -> Result<Option<Event>, WaylandError> {
