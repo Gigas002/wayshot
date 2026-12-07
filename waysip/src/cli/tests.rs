@@ -1,6 +1,6 @@
-use crate::cli::Cli;
+use super::*;
 #[cfg(feature = "completions")]
-use crate::cli::Shell;
+use crate::completions::Shell;
 use clap::Parser;
 #[cfg(feature = "logger")]
 use tracing::Level;

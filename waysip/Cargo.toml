@@ -28,6 +28,7 @@ freeze = ["dep:libwayshot", "dep:image"]
 clap = { version = "4.6", features = ["derive"] }
 clap_complete = { version = "4.6", optional = true }
 clap_complete_nushell = { version = "4.6", optional = true }
+thiserror = "2.0"
 image = { version = "0.25", optional = true, default-features = false }
 libwaysip.workspace = true
 libwayshot = { version = "0.10", optional = true, default-features = false }

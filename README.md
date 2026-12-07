@@ -84,6 +84,14 @@ then press Enter (or the key set with `--edit-selection-key <keycode>`) to confi
 waysip -d -e
 ```
 
+# Exit codes
+
+| Code | Meaning |
+| ---- | ------- |
+| 0 | Selected; the selection is on stdout |
+| 1 | Canceled (Esc, or a click outside every box), or failed (no compositor, bad boxes on stdin) |
+| 2 | Bad usage: an unknown or conflicting flag, or a bad value (a colour, `-w`, `-a`) |
+
 # Optional features
 
 All features except `benchmark` and `freeze` are enabled in the default build. To reduce binary size or compile-time dependencies, features can be selectively disabled, or `freeze` can be opted into:

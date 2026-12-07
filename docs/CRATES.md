@@ -72,8 +72,7 @@ flowchart TD
 | `libwaysip` | Frontend (library) | The selection overlay as a library (`WaySip`): the loop over the compositor (a port), the selector screen (state, view model, view) | Wayland protocol code, cairo, the selection's rules |
 | `waysip` | Frontend (binary) | The command line: flags, output formatting, completions, logging, `--freeze` | Wayland protocol code, drawing |
 
-The target, where the domain, the platform and the look are crates of their own, is in
-[ARCHITECTURE.md](ARCHITECTURE.md) §0 and docs/PLAN.md.
+How these crates map onto the template's layers: [ARCHITECTURE.md](ARCHITECTURE.md) §0.
 
 **Headless first**: everything waysip does runs without a UI, so every frontend and the
 tests share it and behave the same; a frontend only reads input and draws.

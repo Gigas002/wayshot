@@ -1,8 +1,5 @@
-//! `apply_format`: string formatting over an `AreaInfo`.
-
-use libwaysip::{AreaInfo, BoxInfo, Position, ScreenInfo, Size};
-
-use crate::utils::apply_format;
+use super::*;
+use libwaysip::{BoxInfo, ScreenInfo};
 
 #[allow(clippy::too_many_arguments)]
 fn area_info(
@@ -56,7 +53,7 @@ fn basic_placeholders_use_selection_bounds() {
         "DP-1",
         "Some Monitor",
     );
-    let out = apply_format(&info, "%x,%y %wx%h", false);
+    let out = apply(&info, "%x,%y %wx%h", false);
     assert_eq!(out, "10,20 100x150");
 }
 
@@ -72,7 +69,7 @@ fn relative_placeholders_are_clamped_to_screen_bounds() {
         "DP-1",
         "",
     );
-    let out = apply_format(&info, "%X,%Y %Wx%H", false);
+    let out = apply(&info, "%X,%Y %Wx%H", false);
     assert_eq!(out, "150,150 50x50");
 }
 
@@ -86,7 +83,7 @@ fn output_name_and_description_placeholders() {
         "DP-1",
         "My Monitor",
     );
-    let out = apply_format(&info, "%o|%l|%d", false);
+    let out = apply(&info, "%o|%l|%d", false);
     assert_eq!(out, "DP-1|DP-1|My Monitor");
 }
 
@@ -100,7 +97,7 @@ fn wloutput_size_placeholders() {
         "DP-1",
         "",
     );
-    let out = apply_format(&info, "%Lx%T", false);
+    let out = apply(&info, "%Lx%T", false);
     assert_eq!(out, "3840x2160");
 }
 
@@ -114,7 +111,7 @@ fn screen_mode_uses_screen_bounds_instead_of_selection() {
         "DP-1",
         "",
     );
-    let out = apply_format(&info, "%x,%y %wx%h", true);
+    let out = apply(&info, "%x,%y %wx%h", true);
     assert_eq!(out, "5,5 800x600");
 }
 
@@ -128,7 +125,7 @@ fn literal_percent_and_escapes() {
         "DP-1",
         "",
     );
-    let out = apply_format(&info, r"100%%\n\\end", false);
+    let out = apply(&info, r"100%%\n\\end", false);
     assert_eq!(out, "100%\n\\end");
 }
 
@@ -142,7 +139,7 @@ fn unknown_percent_specifier_passes_through() {
         "DP-1",
         "",
     );
-    let out = apply_format(&info, "%z", false);
+    let out = apply(&info, "%z", false);
     assert_eq!(out, "z");
 }
 
@@ -156,6 +153,6 @@ fn zero_size_selection_clamps_to_one_pixel() {
         "DP-1",
         "",
     );
-    let out = apply_format(&info, "%wx%h", false);
+    let out = apply(&info, "%wx%h", false);
     assert_eq!(out, "1x1");
 }

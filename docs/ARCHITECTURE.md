@@ -19,10 +19,6 @@ onto this repository.
 What each may depend on, and who owns what: [CRATES.md](CRATES.md). The crates sit at the
 repository root, not in `crates/` (§2).
 
-**Migration pending** (docs/PLAN.md): waysip's modules are files with tests under
-`src/tests/`, not folders with sibling `tests.rs`, and its `main` and `settings` exit the
-process from inside.
-
 ---
 
 ## 1. Principles

@@ -1,5 +1,6 @@
-#[cfg(feature = "completions")]
-use clap::ValueEnum;
+//! The command line: flags and their help. Parsed only in `main`; nothing below
+//! `settings::resolve` sees it.
+
 #[cfg(feature = "logger")]
 use tracing::Level;
 
@@ -11,17 +12,11 @@ use clap::{
     },
 };
 
-/// Shell variants for completion generation.
 #[cfg(feature = "completions")]
-#[derive(Clone, Copy, Debug, ValueEnum)]
-pub enum Shell {
-    Bash,
-    Elvish,
-    Fish,
-    Pwsh,
-    Zsh,
-    Nushell,
-}
+use crate::completions::Shell;
+
+#[cfg(test)]
+mod tests;
 
 fn get_styles() -> Styles {
     Styles::styled()
@@ -31,6 +26,7 @@ fn get_styles() -> Styles {
         .placeholder(AnsiColor::Green.on_default())
 }
 
+/// waysip's flags.
 #[derive(Parser)]
 #[command(version, about, styles=get_styles())]
 pub struct Cli {
@@ -73,7 +69,7 @@ pub struct Cli {
 
     // ─── Output format ───────────────────────────────────────────────────────
     /// Set output format.
-    #[arg(short = 'f', value_name = "string", default_value = "%x,%y %wx%h\n")]
+    #[arg(short = 'f', value_name = "string", default_value = crate::format::DEFAULT)]
     pub format: String,
 
     // ─── Selection mode ──────────────────────────────────────────────────────

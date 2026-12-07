@@ -103,9 +103,9 @@ Each step is one commit that leaves `scripts/gates.sh` green.
       identical.
 - [x] 1.6.1 Fix: in output mode each output's panel shows its own name and description,
       and each surface is drawn once a frame; a regression test.
-- [ ] 1.7 waysip: slim `main`, `cli/`, `settings/`, `logger/`, `app/` writing to a
+- [x] 1.7 waysip: slim `main`, `cli/`, `settings/`, `logger/`, `app/` writing to a
       `Write`, exit codes; integration tests with a temp `HOME`.
-- [ ] 1.8 Docs: §0's Migration pending emptied, crate READMEs, CHANGELOG (with the
+- [ ] 1.8 Docs: crate READMEs, CHANGELOG (with the
       November audit's fixes), the deploy workflows publish the new crates in order, one
       version, 0.8.0.
 
@@ -162,3 +162,13 @@ Each step is one commit that leaves `scripts/gates.sh` green.
   HEADLESS-2) showed "HEADLESS-1" over the position 1280, 0 and now shows "HEADLESS-2";
   every other session and frame is unchanged. Those sessions are the reference for the
   steps after.
+- 1.7: `main` parses, resolves `Settings` (bad values are `UsageError`s, exit 2), starts
+  the logger and calls `app::run`, which takes stdin, the compositor (a port, `Compositor`,
+  faked in its tests) and the two writers; the outcome becomes the exit code in `main`
+  only. Modules `cli/`, `settings/`, `logger/`, `app/`, `format/`, `boxes/`, `bench/`,
+  `freeze/`, `completions/`, each with a sibling `tests.rs`. `tests/cli.rs` runs the binary
+  with an empty environment, a temp `HOME` and runtime directory, and replaces
+  `cli_integration.rs` (which only removed `WAYLAND_DISPLAY`). The sessions differ from
+  1.6.1 only in `bad-aspect` and `bad-color`, exit 1 to 2, messages unchanged. Found on the
+  way and fixed with regression tests: unreadable stdin with `-r` (not UTF-8) panicked,
+  exit 101; a closed stdout panicked in `print!`. §0's Migration pending is empty.

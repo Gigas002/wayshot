@@ -1,6 +1,6 @@
 use image::{DynamicImage, Rgba, RgbaImage};
 
-use crate::freeze::to_image;
+use super::*;
 
 fn solid_image(width: u32, height: u32, pixel: [u8; 4]) -> DynamicImage {
     let buf = RgbaImage::from_fn(width, height, |_, _| Rgba(pixel));

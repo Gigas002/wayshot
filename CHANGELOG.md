@@ -32,6 +32,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 #### Changed
 
 - Release binaries are stripped of debug symbols (smaller).
+- A bad flag value (a colour, `-w`, `-a`) exits 2, like an unknown flag, not 1; the
+  messages are unchanged.
+
+#### Fixed
+
+- `-r` with stdin that isn't UTF-8 panicked (exit 101); it exits 1 with
+  "cannot read the boxes from stdin: ...".
+- A closed stdout (`waysip | head -c0`) panicked; it is ignored.
 
 ## [0.7.1-libwaysip] - 2026-11-07
 

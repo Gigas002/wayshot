@@ -7,6 +7,9 @@ use std::collections::HashMap;
 
 use libwaysip::Image;
 
+#[cfg(test)]
+mod tests;
+
 /// Takes a screenshot of every output up front and returns a
 /// [`libwaysip::BackgroundProvider`]-compatible closure that hands out the
 /// image captured for an output, by name (once each).

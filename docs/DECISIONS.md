@@ -105,3 +105,18 @@ libwaysip no longer depends on either; the `WlOutput` was unused. **Alternatives
 re-exporting cairo's surface type (ties the public API to cairo's version). **Cost**: a
 breaking change of libwaysip's API, in the minor version bump planned (docs/PLAN.md).
 
+## 2026-12-07 waysip has no config file
+
+**Decision**: waysip's `settings/` resolves the flags over the built-in defaults; there is
+no config file. **Why**: waysip never had one, slurp has none, and a selection tool is
+called from scripts and keybindings that pass the flags they want; adding one is a
+feature, not part of the refactor (docs/PLAN.md). **Alternatives**: the template's TOML
+config. **Cost**: a user who wants other colours everywhere sets them in each binding.
+
+## 2026-12-07 Bad flag values exit 2
+
+**Decision**: a colour that isn't `#rrggbbaa`, a `-w` that isn't a number and a bad `-a`
+exit 2, with the same messages; a canceled or failed selection still exits 1. **Why**:
+they are usage errors, which exit 2 (ARCHITECTURE.md §4.3), as clap's own (an unknown or
+conflicting flag) already did; a script can tell a typo from an Esc. **Alternatives**:
+keeping 1. **Cost**: a script that compared the code to 1 for a bad value sees 2.
