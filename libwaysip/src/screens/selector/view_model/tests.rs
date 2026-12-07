@@ -155,17 +155,16 @@ fn handles_widen_what_is_repainted() {
 }
 
 #[test]
-fn a_panel_is_its_output_with_a_name() {
-    let a = output("A", (0, 0), (1280, 720), 1);
+fn a_panel_is_its_output() {
     let b = output("B", (1280, 0), (640, 360), 2);
-    let view = panel(&b, true, &a);
+    let view = panel(&b, true);
     assert_eq!(
         view,
         OutputView::Panel {
             size: (640, 360),
             selected: true,
-            name: "A".to_string(),
-            description: "A monitor".to_string(),
+            name: "B".to_string(),
+            description: "B monitor".to_string(),
             position: (1280, 0),
         }
     );

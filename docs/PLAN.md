@@ -101,7 +101,7 @@ Each step is one commit that leaves `scripts/gates.sh` green.
       `screens/selector` as state + view model + view, `WaySip`; fakes; its public items
       documented; the old `state`, `dispatch` and `render` go. Done when the sessions are
       identical.
-- [ ] 1.6.1 Fix: in output mode each output's panel shows its own name and description,
+- [x] 1.6.1 Fix: in output mode each output's panel shows its own name and description,
       and each surface is drawn once a frame; a regression test.
 - [ ] 1.7 waysip: slim `main`, `cli/`, `settings/`, `logger/`, `app/` writing to a
       `Write`, exit codes; integration tests with a temp `HOME`.
@@ -147,7 +147,7 @@ Each step is one commit that leaves `scripts/gates.sh` green.
   output, each pass with that output's name, so the panel shows the last output's name and
   description, not its own; 1.6 keeps that (the sessions must match), the step after fixes
   it with a regression test.
-- 1.6: libwaysip is `waysip/` (the builder), `ui/` (the loop over the `Port`, a fake in
+- 1.6 (cb1eb46): libwaysip is `waysip/` (the builder), `ui/` (the loop over the `Port`, a fake in
   `testing.rs`) and `screens/selector/` (`Selector` with the selection and what each
   output last painted; `view_model` computes the panel or the frame with its repaint area
   exactly as `render.rs` did; `view` draws it with waysip-gui-ui). The 25 sessions are
@@ -158,3 +158,7 @@ Each step is one commit that leaves `scripts/gates.sh` green.
   the cursor is chosen at the new pointer position against the rectangle before the move.
   Connection errors now name their cause ("cannot connect to the compositor: ..."
   instead of "Failed to initialize app state").
+- 1.6.1: the sessions differ only where intended: `output` (two outputs, the pointer on
+  HEADLESS-2) showed "HEADLESS-1" over the position 1280, 0 and now shows "HEADLESS-2";
+  every other session and frame is unchanged. Those sessions are the reference for the
+  steps after.

@@ -12,7 +12,7 @@ mod tests;
 /// One output's view.
 #[derive(Debug, Clone, PartialEq)]
 pub(crate) enum OutputView {
-    /// The output panel: this output, selected or not, with an output's name.
+    /// The output panel: this output, selected or not.
     Panel {
         size: (i32, i32),
         selected: bool,
@@ -48,15 +48,15 @@ impl OutputView {
     }
 }
 
-/// `output`'s panel, selected or not, saying `named`'s name and description.
-pub(crate) fn panel(output: &OutputInfo, selected: bool, named: &OutputInfo) -> OutputView {
+/// `output`'s panel, selected or not.
+pub(crate) fn panel(output: &OutputInfo, selected: bool) -> OutputView {
     let size = output.screen.screen_size;
     let position = output.screen.position;
     OutputView::Panel {
         size: (size.width, size.height),
         selected,
-        name: named.logical_name.clone(),
-        description: named.logical_description.clone(),
+        name: output.logical_name.clone(),
+        description: output.logical_description.clone(),
         position: (position.x, position.y),
     }
 }

@@ -73,3 +73,30 @@ fn dimensions_or_output_shows_panels_until_a_press() {
     let views = s.frame(|_| true, measure);
     assert!(matches!(views[0].1, OutputView::Frame { .. }));
 }
+
+/// With two outputs every panel said the last output's name and description (each output
+/// was drawn once per output, the last pass winning), so pointing at the first output
+/// showed the second's name.
+#[test]
+fn each_panel_names_its_own_output() {
+    let mut s = selector(SelectionType::Screen);
+    s.selection
+        .pointer_entered(0, Position { x: 10.0, y: 10.0 });
+    let names: Vec<_> = s
+        .frame(|_| true, measure)
+        .into_iter()
+        .map(|(i, v)| match v {
+            OutputView::Panel {
+                name, description, ..
+            } => (i, name, description),
+            OutputView::Frame { .. } => panic!("{v:?}"),
+        })
+        .collect();
+    assert_eq!(
+        names,
+        [
+            (0, "A".to_string(), "A monitor".to_string()),
+            (1, "B".to_string(), "B monitor".to_string()),
+        ]
+    );
+}

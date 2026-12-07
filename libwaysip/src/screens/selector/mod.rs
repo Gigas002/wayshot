@@ -70,14 +70,9 @@ impl Selector {
             || sel.effective_kind() == SelectionType::Screen
             || (sel.kind() == SelectionType::DimensionsOrOutput && sel.start().is_none());
         if panels {
-            // Every panel says the last output's name and description: the drawing before
-            // this crate's split did (docs/PLAN.md, 1.6.1).
-            if let Some(named) = self.outputs.last() {
-                for (index, output) in self.outputs.iter().enumerate() {
-                    if inited(index) {
-                        let selected = index == sel.output();
-                        views.push((index, view_model::panel(output, selected, named)));
-                    }
+            for (index, output) in self.outputs.iter().enumerate() {
+                if inited(index) {
+                    views.push((index, view_model::panel(output, index == sel.output())));
                 }
             }
         } else if let Some(start) = sel.start() {

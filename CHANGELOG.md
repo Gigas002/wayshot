@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### libwaysip
+
+#### Fixed
+
+- With several outputs, the output panel (`-o`, `-i`) named the last output instead of the
+  one under the pointer.
+
 ### waysip
 
 #### Changed
