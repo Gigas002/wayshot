@@ -42,6 +42,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   one under the pointer.
 - `-a W:H` held only while dragging: the result was the raw drag (a 100x100 drag with
   `-a 16:9` printed 100x100), and dragging left or up flipped the box.
+- With `-a` and `-e`, dragging a corner handle while editing now keeps the aspect ratio.
 - Predefined boxes were drawn at the wrong size (height from `end_x`; off on an output
   not at 0,0).
 - With `-r`, a click without moving the pointer first canceled instead of picking the box

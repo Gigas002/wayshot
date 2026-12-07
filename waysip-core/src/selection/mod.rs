@@ -503,9 +503,31 @@ impl Selection {
         let pos = self.current;
         match self.active {
             None => {}
-            Some(DragTarget::Corner(Corner::Start)) => self.start = Some(pos),
-            Some(DragTarget::Corner(Corner::End)) => self.end = Some(pos),
+            Some(DragTarget::Corner(Corner::Start)) => {
+                let pos = match self.end {
+                    Some(anchor) => self.constrain_from(anchor, pos),
+                    None => pos,
+                };
+                self.start = Some(pos);
+            }
+            Some(DragTarget::Corner(Corner::End)) => {
+                let pos = match self.start {
+                    Some(anchor) => self.constrain_from(anchor, pos),
+                    None => pos,
+                };
+                self.end = Some(pos);
+            }
             Some(DragTarget::Corner(Corner::EndXStartY)) => {
+                let pos = match (self.start, self.end) {
+                    (Some(start), Some(end)) => self.constrain_from(
+                        Position {
+                            x: start.x,
+                            y: end.y,
+                        },
+                        pos,
+                    ),
+                    _ => pos,
+                };
                 if let Some(end) = self.end.as_mut() {
                     end.x = pos.x;
                 }
@@ -514,6 +536,16 @@ impl Selection {
                 }
             }
             Some(DragTarget::Corner(Corner::StartXEndY)) => {
+                let pos = match (self.start, self.end) {
+                    (Some(start), Some(end)) => self.constrain_from(
+                        Position {
+                            x: end.x,
+                            y: start.y,
+                        },
+                        pos,
+                    ),
+                    _ => pos,
+                };
                 if let Some(start) = self.start.as_mut() {
                     start.x = pos.x;
                 }
@@ -538,15 +570,11 @@ impl Selection {
         }
     }
 
-    /// Where the end corner of an area goes for a pointer at `pos`: `pos` itself, or, with
-    /// an aspect ratio, the smallest box of that ratio from the start corner that reaches
-    /// the pointer, growing in the direction of the drag.
-    pub fn area_end_for(&self, pos: Position<f64>) -> Position<f64> {
+    fn constrain_from(&self, anchor: Position<f64>, pos: Position<f64>) -> Position<f64> {
         let Some((ratio_w, ratio_h)) = self.aspect_ratio else {
             return pos;
         };
-        let start = self.start.unwrap_or(pos);
-        let (dx, dy) = (pos.x - start.x, pos.y - start.y);
+        let (dx, dy) = (pos.x - anchor.x, pos.y - anchor.y);
         let (w, h) = (dx.abs(), dy.abs());
         let (w, h) = if ratio_w * h > w * ratio_h {
             (h * ratio_w / ratio_h, h)
@@ -554,9 +582,17 @@ impl Selection {
             (w, w * ratio_h / ratio_w)
         };
         Position {
-            x: start.x + w.copysign(dx),
-            y: start.y + h.copysign(dy),
+            x: anchor.x + w.copysign(dx),
+            y: anchor.y + h.copysign(dy),
         }
+    }
+
+    /// Where the end corner of an area goes for a pointer at `pos`: `pos` itself, or, with
+    /// an aspect ratio, the smallest box of that ratio from the start corner that reaches
+    /// the pointer, growing in the direction of the drag.
+    pub fn area_end_for(&self, pos: Position<f64>) -> Position<f64> {
+        let start = self.start.unwrap_or(pos);
+        self.constrain_from(start, pos)
     }
 
     /// Selects the predefined box under the pointer, or clears the end corner when there

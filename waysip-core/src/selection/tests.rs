@@ -324,6 +324,34 @@ fn a_handle_drag_moves_its_corner_coordinates() {
     }
 }
 
+/// With `-a` and `-e`, dragging a corner handle used to ignore the aspect ratio.
+#[test]
+fn a_handle_drag_keeps_the_aspect_ratio() {
+    // Start with a 200x100 (2:1) box at (100, 100)..(300, 200).
+    let cases = [
+        // Drag End right to (400, 220): dx=300, dy=120 -> 300x150 from (100, 100).
+        (at(300.0, 200.0), at(400.0, 220.0), (100, 100, 300, 150)),
+        // Drag Start up-left to (0, 80): anchor End (300, 200), dx=-300, dy=-120 -> 300x150 at (0, 50).
+        (at(100.0, 100.0), at(0.0, 80.0), (0, 50, 300, 150)),
+        // Drag EndXStartY to (400, 80): anchor StartXEndY (100, 200), dx=300, dy=-120 -> 300x150 at (100, 50).
+        (at(300.0, 100.0), at(400.0, 80.0), (100, 50, 300, 150)),
+        // Drag StartXEndY to (0, 220): anchor EndXStartY (300, 100), dx=-300, dy=120 -> 300x150 at (0, 100).
+        (at(100.0, 200.0), at(0.0, 220.0), (0, 100, 300, 150)),
+    ];
+    for (grab, to, want) in cases {
+        let mut s = selection(SelectionType::Area)
+            .with_aspect_ratio(Some((2.0, 1.0)))
+            .with_editing(true, None);
+        drag(&mut s, at(100.0, 100.0), at(300.0, 200.0), 0);
+        assert_eq!(geometry(&s.area_info().unwrap()), (100, 100, 200, 100));
+        s.pointer_moved(grab);
+        s.button_pressed(100);
+        assert!(s.pointer_moved(to));
+        s.button_released(116);
+        assert_eq!(geometry(&s.area_info().unwrap()), want, "{grab:?}");
+    }
+}
+
 #[test]
 fn a_body_drag_moves_the_whole_rectangle() {
     let mut s = edited();
