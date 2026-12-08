@@ -20,8 +20,6 @@ wayshot-core = { version = "1.8.0", path = "./wayshot-core" }
 libwayshot = { version = "1.8.0", path = "./libwayshot", default-features = false }
 ```
 
-The Nix package (`nix/package.nix`) reads the same `[workspace.package]` version.
-
 Then `cargo build` (which updates `Cargo.lock`), `scripts/gates.sh`, and commit
 `chore: bump crates to X.Y.Z` with `Cargo.toml` and `Cargo.lock`.
 

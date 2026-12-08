@@ -135,11 +135,6 @@ Exit codes: `0` on success (or `BrokenPipe` on stdout), `1` on runtime/Wayland/I
 
 `wayshot-git` & `wayshot-bin` have been packaged.
 
-## Nix:
-
-Release builds available in nixpkgs.
-For git version and module [follow instructions](./nix/INSTALL.md)
-
 ## Compile time dependencies:
 
 - scdoc (If present, man-pages will be generated.)

@@ -50,6 +50,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Removed the `waymirror-egl` demo crate and the `libwayshot` `waymirror` example (along
   with its `gl_loader` / `CECILL-2.1` dependency).
+- Removed the in-repo Nix flake (`flake.nix`, `flake.lock`), `nix/` packaging/module files,
+  and `.github/workflows/nix.yml`.
 
 ## [0.10.0-libwayshot] - 2026-11-07
 

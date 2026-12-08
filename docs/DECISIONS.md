@@ -48,7 +48,7 @@ frame lifecycles); keeping only two crates (no compiler-enforced domain boundary
 lint (fmt, crates, clippy ×3), test (×3 + codecov), doc, typos and deny workflows running
 in `archlinux:latest` where compilation is needed; keep `deploy_libwayshot.yml` (publishing
 `wayshot-core` before `libwayshot`), `deploy_wayshot.yml`, `nix.yml`, the Nix flake and the
-Makefile. **Why**: strict compliance with ARCHITECTURE.md §13 and 1-to-1 parity between
+Makefile (Nix files and `nix.yml` were dropped on 2026-12-08; see below). **Why**: strict compliance with ARCHITECTURE.md §13 and 1-to-1 parity between
 `scripts/gates.sh` and CI. **Alternatives**: separate 0.x/1.x versions for `libwayshot` and
 `wayshot`. **Cost**: bumps `libwayshot` from `0.10.0` to `1.8.0`.
 
@@ -109,3 +109,11 @@ skipping. **Why**: tests must never touch the user's desktop session (ARCHITECTU
 and `libwayshot` owns the compositor port so its test harness lives behind `testing` (§7.7).
 **Alternatives**: keeping tests on `WAYLAND_DISPLAY` (screenshots the user's desktop);
 `#[ignore]` (CI never runs them). **Cost**: `sway` to run live tests; skipped without.
+
+## 2026-12-08 Drop Nix flake, packaging, and CI workflow
+
+**Decision** (the user): remove `flake.nix`, `flake.lock`, `nix/` (`package.nix`,
+`shell.nix`, `module.nix`, `INSTALL.md`), and `.github/workflows/nix.yml`. **Why**: avoids
+maintaining Nix packaging, modules, and CI checks in-repo alongside upstream nixpkgs.
+**Alternatives**: keeping `nix/` and `nix.yml` in-repo. **Cost**: Nix users build from
+nixpkgs or Cargo directly.
