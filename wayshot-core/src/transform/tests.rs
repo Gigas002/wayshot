@@ -72,3 +72,29 @@ fn all_eight_transforms_map_every_pixel_bijectively() {
         assert!(seen.into_iter().all(|s| s), "missed pixel for {t:?}");
     }
 }
+
+/// Regression: direct callers passing degenerate zero sizes or out-of-bounds coordinates
+/// previously panicked with arithmetic underflow.
+#[test]
+fn map_pixel_does_not_underflow_on_degenerate_size() {
+    for t in [
+        Transform::Normal,
+        Transform::Rotate90,
+        Transform::Rotate180,
+        Transform::Rotate270,
+        Transform::Flipped,
+        Transform::Flipped90,
+        Transform::Flipped180,
+        Transform::Flipped270,
+    ] {
+        let _ = t.map_pixel(0, 0, Size::default());
+        let _ = t.map_pixel(
+            10,
+            10,
+            Size {
+                width: 2,
+                height: 2,
+            },
+        );
+    }
+}

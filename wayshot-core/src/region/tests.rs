@@ -37,6 +37,11 @@ fn bounding_box_spans_multiple_outputs_and_rejects_empty() {
     assert_eq!(bounding_box(&[]), Err(CoreError::NoOutputs));
     let bb = bounding_box(&[logical(-1920, 100, 1920, 1080), logical(0, 0, 1280, 720)]).unwrap();
     assert_eq!(bb, logical(-1920, 0, 3200, 1180));
+
+    // Regression: extreme spans exceeding u32::MAX previously truncated via `as u32`.
+    let extreme =
+        bounding_box(&[logical(i32::MIN, 0, 100, 10), logical(i32::MAX, 0, 100, 10)]).unwrap();
+    assert_eq!(extreme.inner.size.width, u32::MAX);
 }
 
 #[test]

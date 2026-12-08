@@ -32,6 +32,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- `wayshot-core::bounding_box` saturates extreme coordinate spans instead of truncating to
+  `u32`, and `Transform::map_pixel` uses saturating subtraction to avoid underflow on
+  degenerate sizes.
 - `wayshot --color` now conflicts with `--toplevel` and `--choose-toplevel` (exit code 2),
   and `config.toml` rejects out-of-range or non-finite `[encoding.jxl]` `distance` (`0.0..=25.0`)
   and `effort` (`1..=10`) values at load time.

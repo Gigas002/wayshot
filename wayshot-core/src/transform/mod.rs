@@ -54,13 +54,19 @@ impl Transform {
         let Size { width, height } = size;
         match self {
             Self::Normal => (u, v),
-            Self::Rotate90 => (height - v - 1, u),
-            Self::Rotate180 => (width - u - 1, height - v - 1),
-            Self::Rotate270 => (v, width - u - 1),
-            Self::Flipped => (width - u - 1, v),
+            Self::Rotate90 => (height.saturating_sub(v).saturating_sub(1), u),
+            Self::Rotate180 => (
+                width.saturating_sub(u).saturating_sub(1),
+                height.saturating_sub(v).saturating_sub(1),
+            ),
+            Self::Rotate270 => (v, width.saturating_sub(u).saturating_sub(1)),
+            Self::Flipped => (width.saturating_sub(u).saturating_sub(1), v),
             Self::Flipped90 => (v, u),
-            Self::Flipped180 => (u, height - v - 1),
-            Self::Flipped270 => (height - v - 1, width - u - 1),
+            Self::Flipped180 => (u, height.saturating_sub(v).saturating_sub(1)),
+            Self::Flipped270 => (
+                height.saturating_sub(v).saturating_sub(1),
+                width.saturating_sub(u).saturating_sub(1),
+            ),
         }
     }
 

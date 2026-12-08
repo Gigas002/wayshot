@@ -154,8 +154,8 @@ pub fn bounding_box(regions: &[LogicalRegion]) -> Result<LogicalRegion, CoreErro
                 y: y1 as i32,
             },
             size: Size {
-                width: (x2 - x1).max(0) as u32,
-                height: (y2 - y1).max(0) as u32,
+                width: u32::try_from(x2 - x1).unwrap_or(u32::MAX),
+                height: u32::try_from(y2 - y1).unwrap_or(u32::MAX),
             },
         },
     })
