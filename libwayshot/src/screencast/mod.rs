@@ -1,3 +1,5 @@
+//! Continuous screencast capture support (available with the `screencast` feature).
+
 use std::{os::fd::AsFd, sync::atomic::Ordering};
 
 use gbm::{BufferObject, BufferObjectFlags};
@@ -66,6 +68,7 @@ impl Drop for WayshotScreenCast {
 }
 
 impl WayshotScreenCast {
+    /// Returns the active output transform reported for this screencast stream.
     pub fn transform(&self) -> wl_output::Transform {
         self.transform
     }

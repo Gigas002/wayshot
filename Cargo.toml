@@ -12,6 +12,7 @@ version = "1.7.1"
 edition = "2024"
 
 [workspace.dependencies]
+wayshot-core = { version = "1.7.1", path = "./wayshot-core" }
 libwayshot = { version = "0.10.0", path = "./libwayshot", default-features = false }
 clap = { version = "4.6", features = ["derive"] }
 clap_complete = "4.6"
@@ -45,6 +46,12 @@ wayland-client = "0.31"
 wayland-protocols = "0.32"
 wayland-protocols-wlr = { version = "0.3", features = ["client"] }
 wl-clipboard-rs = "0.9"
+
+[workspace.lints.rust]
+missing_docs = "warn"
+# Denied, not forbidden: mapping SHM frames, EGL/GL FFI, and fork/exec for clipboard
+# and notification daemons need localized `unsafe` blocks allowed at their call sites.
+unsafe_code = "deny"
 
 [profile.release]
 strip = true

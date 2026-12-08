@@ -1,32 +1,56 @@
+//! Wayland output metadata and transform conversion.
+
 use std::fmt::Display;
 
 use wayland_client::protocol::{wl_output, wl_output::WlOutput};
+use wayshot_core::{LogicalRegion, Position, Size, Transform};
 
-use crate::region::{LogicalRegion, Position, Size};
+#[cfg(all(test, unix))]
+mod tests;
 
-/// Represents an accessible wayland output.
+/// Converts a Wayland `wl_output::Transform` to [`wayshot_core::Transform`].
+pub(crate) fn wl_transform_to_core(transform: wl_output::Transform) -> Transform {
+    match transform {
+        wl_output::Transform::Normal => Transform::Normal,
+        wl_output::Transform::_90 => Transform::Rotate90,
+        wl_output::Transform::_180 => Transform::Rotate180,
+        wl_output::Transform::_270 => Transform::Rotate270,
+        wl_output::Transform::Flipped => Transform::Flipped,
+        wl_output::Transform::Flipped90 => Transform::Flipped90,
+        wl_output::Transform::Flipped180 => Transform::Flipped180,
+        wl_output::Transform::Flipped270 => Transform::Flipped270,
+        _ => Transform::Normal,
+    }
+}
+
+/// Represents an accessible Wayland output.
 ///
-/// Do not instantiate, instead use [`crate::WayshotConnection::get_all_outputs`].
+/// Do not instantiate directly; obtain instances from [`crate::WayshotConnection::get_all_outputs`].
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct OutputInfo {
+    /// Underlying Wayland `wl_output` proxy.
     pub wl_output: WlOutput,
+    /// Connector name (e.g. `"DP-1"`).
     pub name: String,
+    /// Human-readable output description from the compositor.
     pub description: String,
+    /// Active output transform (rotation / flip).
     pub transform: wl_output::Transform,
+    /// Unrotated physical mode size in pixels.
     pub physical_size: Size,
+    /// Logical position and size in the compositor layout.
     pub logical_region: LogicalRegion,
 }
 
-/// When using [crate::WayshotConnection::screenshot_single_output],
-/// We only need a [WlOutput] and [wl_output::Transform]
-/// So we added this structure
+/// Lightweight output descriptor carrying only a [`WlOutput`] and [`wl_output::Transform`]
+/// for [`crate::WayshotConnection::screenshot_single_output`].
 pub struct SingleOutputInfo {
     wl_output: WlOutput,
     transform: wl_output::Transform,
 }
 
 impl SingleOutputInfo {
-    /// Create a new SingleOutputInfo
+    /// Creates a new [`SingleOutputInfo`] with [`wl_output::Transform::Normal`].
     pub fn new(wl_output: WlOutput) -> Self {
         Self {
             wl_output,
@@ -34,13 +58,13 @@ impl SingleOutputInfo {
         }
     }
 
-    /// Change the [wl_output::Transform] in [SingleOutputInfo]
+    /// Sets the [`wl_output::Transform`] on this output descriptor.
     pub fn transform(mut self, transform: wl_output::Transform) -> Self {
         self.transform = transform;
         self
     }
 
-    /// return the [WlOutput] of the [SingleOutputInfo]
+    /// Returns a cloned handle to the underlying [`WlOutput`].
     pub fn wl_output(&self) -> WlOutput {
         self.wl_output.clone()
     }
@@ -52,7 +76,9 @@ impl AsRef<WlOutput> for OutputInfo {
     }
 }
 
+/// Conversion into an [`OutputInfo`] for single-output capture helpers.
 pub trait ToOutputInfo {
+    /// Converts `self` into an [`OutputInfo`].
     fn output_info(self) -> OutputInfo;
 }
 
@@ -60,8 +86,8 @@ impl ToOutputInfo for WlOutput {
     fn output_info(self) -> OutputInfo {
         OutputInfo {
             wl_output: self,
-            name: "".to_owned(),
-            description: "".to_owned(),
+            name: String::new(),
+            description: String::new(),
             transform: wl_output::Transform::Normal,
             physical_size: Size::default(),
             logical_region: LogicalRegion::default(),
@@ -71,14 +97,7 @@ impl ToOutputInfo for WlOutput {
 
 impl ToOutputInfo for &WlOutput {
     fn output_info(self) -> OutputInfo {
-        OutputInfo {
-            wl_output: self.clone(),
-            name: "".to_owned(),
-            description: "".to_owned(),
-            transform: wl_output::Transform::Normal,
-            physical_size: Size::default(),
-            logical_region: LogicalRegion::default(),
-        }
+        self.clone().output_info()
     }
 }
 
@@ -86,8 +105,8 @@ impl ToOutputInfo for &SingleOutputInfo {
     fn output_info(self) -> OutputInfo {
         OutputInfo {
             wl_output: self.wl_output.clone(),
-            name: "".to_owned(),
-            description: "".to_owned(),
+            name: String::new(),
+            description: String::new(),
             transform: self.transform,
             physical_size: Size::default(),
             logical_region: LogicalRegion::default(),
@@ -119,31 +138,23 @@ impl Display for OutputInfo {
 }
 
 impl OutputInfo {
-    /// Physical pixels per logical pixel. `physical_size` is the mode, which
-    /// is never rotated, while the logical size is: for a 90° or 270°
-    /// transform the mode's width is the logical height.
+    /// Physical pixels per logical pixel, accounting for 90°/270° transforms.
     pub(crate) fn scale(&self) -> f64 {
-        let physical_height = match self.transform {
-            wl_output::Transform::_90
-            | wl_output::Transform::_270
-            | wl_output::Transform::Flipped90
-            | wl_output::Transform::Flipped270 => self.physical_size.width,
-            _ => self.physical_size.height,
-        };
-        physical_height as f64 / self.logical_region.inner.size.height as f64
+        wl_transform_to_core(self.transform)
+            .output_scale(self.physical_size, self.logical_region.inner.size)
     }
 
-    /// return the physical_size
+    /// Returns the unrotated physical mode size.
     pub fn physical_size(&self) -> Size {
         self.physical_size
     }
 
-    /// return the logical_size
+    /// Returns the logical size in compositor layout coordinates.
     pub fn logical_size(&self) -> Size {
         self.logical_region.inner.size
     }
 
-    /// return the position of screen
+    /// Returns the logical top-left position in compositor layout coordinates.
     pub fn logical_position(&self) -> Position {
         self.logical_region.inner.position
     }

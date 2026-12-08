@@ -119,3 +119,5 @@ tempfile.workspace = true
 [[bin]]
 name = "wayshot"
 path = "src/wayshot.rs"
+
+[lints]

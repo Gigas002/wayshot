@@ -46,7 +46,7 @@ Each step is one commit that leaves `scripts/gates.sh` green.
 - [x] 1.2 Adopt template docs, scripts, gates, `docs/CRATES.md`, `deny.toml`, `examples/config.toml` and CI workflows; centralize `[workspace.dependencies]`.
 - [x] 1.3 Live tests in a private headless sway (`libwayshot`'s `testing` feature), never touching `WAYLAND_DISPLAY`.
 - [x] 1.4 `wayshot-core`: extract headless domain (regions, crop/scale, transforms, pixel conversion, resize filter, slurp geometry parser, color formatting) with sibling unit tests.
-- [ ] 1.5 Refactor `libwayshot` onto `wayshot-core` in directory modules with sibling `tests.rs`, workspace lints (`missing_docs`, `unsafe_code = "deny"`), documented public API.
+- [x] 1.5 Refactor `libwayshot` onto `wayshot-core` in directory modules with sibling `tests.rs`, workspace lints (`missing_docs`, `unsafe_code = "deny"`), documented public API.
 - [ ] 1.6 Refactor `wayshot` binary into template modules (`cli/`, `config/` with `--no-config`, `settings/`, `logger/`, `error/` without `eyre`, `app/` over ports + `Write`, exit codes `0`/`1`/`2`), tested `examples/config.toml`, isolated `tests/cli.rs` and `tests/live.rs`.
 - [ ] 1.7 Unify workspace version to `1.8.0`, update READMEs, man pages, CHANGELOG, and `deploy_libwayshot.yml` (`wayshot-core` then `libwayshot`).
 
@@ -57,3 +57,7 @@ Each step is one commit that leaves `scripts/gates.sh` green.
 ## Progress
 
 - 1.1 (`8303288`): removed `waymirror-egl`, `libwayshot/examples/waymirror.rs`, `gl_loader` / `CECILL-2.1` exception, and updated `Cargo.lock` (dropping yanked `pin-project-lite 0.2.18`).
+- 1.2 (`94f8147`): adopted template docs, crate rules, scripts, gates, `examples/config.toml`, centralized `[workspace.dependencies]`, and template CI workflows.
+- 1.3 (`ecbd121`): live tests run in a private headless sway via `libwayshot`'s `testing` feature; dropped `RUSTSEC-2024-0436` ignore from `deny.toml`.
+- 1.4 (`385efca`): added `wayshot-core` headless domain crate (`#![forbid(unsafe_code)]`).
+- 1.5: refactored `libwayshot` onto `wayshot-core` in directory modules with sibling `tests.rs` and workspace lints (`missing_docs`, `unsafe_code = "deny"`).

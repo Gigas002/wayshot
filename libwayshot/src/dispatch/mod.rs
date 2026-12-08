@@ -70,8 +70,13 @@ use crate::{
     screencopy::{DMAFrameFormat, FrameFormat},
 };
 
+#[cfg(all(test, unix))]
+mod tests;
+
+/// Accumulator for Wayland output discovery via `wl_registry`, `wl_output`, and `zxdg_output_v1`.
 #[derive(Debug)]
 pub struct OutputCaptureState {
+    /// Discovered outputs in registry order.
     pub outputs: Vec<OutputInfo>,
 }
 
@@ -200,11 +205,12 @@ impl Dispatch<ZxdgOutputV1, usize> for OutputCaptureState {
     }
 }
 
-/// State of the frame after attempting to copy it's data to a wl_buffer.
+/// State of the frame after attempting to copy its data to a `wl_buffer`.
 #[derive(Debug, Copy, Clone, PartialEq)]
 pub enum FrameState {
     /// Compositor returned a failed event on calling `frame.copy`.
     Failed,
+    /// Compositor returned an `ext-image-copy-capture` failure with a specific reason.
     FailedWithReason(WEnum<FailureReason>),
     /// Compositor sent a Ready event on calling `frame.copy`.
     Finished,
@@ -225,13 +231,20 @@ impl Drop for ExtSessionGuard {
     }
 }
 
+/// Dispatch state for an in-flight frame capture or toplevel enumeration.
 pub struct CaptureFrameState {
+    /// Advertised SHM frame formats.
     pub formats: Vec<FrameFormat>,
+    /// Advertised DMA-BUF frame formats.
     pub dmabuf_formats: Vec<DMAFrameFormat>,
+    /// Terminal frame copy state once ready or failed.
     pub state: Option<FrameState>,
+    /// Whether `buffer_done` has been received from `wlr-screencopy`.
     pub buffer_done: AtomicBool,
+    /// Discovered foreign toplevel windows.
     pub toplevels: Vec<TopLevel>,
     pub(crate) session_done: bool,
+    /// Optional buffer transform reported by the capture protocol.
     pub transform: Option<wl_output::Transform>,
     #[cfg(feature = "dmabuf")]
     pub(crate) gbm: Option<gbm::Device<Card>>,

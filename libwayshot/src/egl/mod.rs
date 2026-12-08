@@ -21,6 +21,7 @@ pub type EglDisplay = egl::Display;
 
 /// Guard that owns an EGLImage created from a DMA-BUF. Destroys the image on drop.
 pub struct EGLImageGuard {
+    /// Raw EGL image handle.
     pub image: egl::Image,
     pub(crate) egl_display: egl::Display,
 }
@@ -82,6 +83,9 @@ pub fn create_egl_image_from_dmabuf(
         "Calling eglCreateImage with attributes: {:#?}",
         image_attribs
     );
+    #[allow(unsafe_code)]
+    // SAFETY: `egl_display` is an initialized EGL display, `image_attribs` is terminated with
+    // `egl::ATTRIB_NONE`, and `plane_fd` stays open until after `create_image` returns.
     unsafe {
         let image = EGL_INSTALCE
             .create_image(
@@ -102,6 +106,9 @@ pub fn create_egl_image_from_dmabuf(
 /// Bind the EGLImage to the current GL texture (TEXTURE_2D) via OES_EGL_image.
 /// The caller must have bound the target texture before calling.
 pub fn bind_egl_image_to_gl_texture(guard: &EGLImageGuard) -> Result<()> {
+    #[allow(unsafe_code)]
+    // SAFETY: `glEGLImageTargetTexture2DOES` from the `GL_OES_EGL_image` specification has the C
+    // ABI signature `void (GLenum target, GLeglImageOES image)`.
     let gl_egl_image_texture_target_2d_oes = unsafe {
         let f = match EGL_INSTALCE.get_proc_address("glEGLImageTargetTexture2DOES") {
             Some(f) => {
@@ -118,6 +125,9 @@ pub fn bind_egl_image_to_gl_texture(guard: &EGLImageGuard) -> Result<()> {
             unsafe extern "system" fn(gl::types::GLenum, gl::types::GLeglImageOES) -> (),
         >(f)
     };
+    #[allow(unsafe_code)]
+    // SAFETY: `gl_egl_image_texture_target_2d_oes` was resolved from the active EGL driver and
+    // `guard.image` is a live `EGLImage` owned by `guard` for the duration of the call.
     unsafe {
         gl_egl_image_texture_target_2d_oes(gl::TEXTURE_2D, guard.image.as_ptr());
         tracing::trace!("glEGLImageTargetTexture2DOES called");

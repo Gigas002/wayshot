@@ -1,6 +1,8 @@
 use crate::error::Error;
 use crate::output::OutputInfo;
-use crate::region::{EmbeddedRegion, LogicalRegion, Position, Region, Size, TopLevel};
+use crate::region::{
+    EmbeddedRegion, LogicalRegion, Position, Region, Size, TopLevel, outputs_bounding_box,
+};
 use std::mem;
 use std::os::unix::net::UnixStream;
 use wayland_backend::client::Backend;
@@ -192,7 +194,7 @@ fn logical_region_try_from_outputs_spans_all_outputs() {
             },
         ),
     ];
-    let logical = LogicalRegion::try_from(outputs.as_slice()).expect("valid slice");
+    let logical = outputs_bounding_box(outputs.as_slice()).expect("valid slice");
     assert_eq!(logical.inner.position.x, 0);
     assert_eq!(logical.inner.position.y, -100);
     assert_eq!(logical.inner.size.width, 1920 + 1280);
@@ -205,7 +207,7 @@ fn logical_region_try_from_outputs_spans_all_outputs() {
 #[test]
 fn logical_region_try_from_empty_slice_errors() {
     let empty: [OutputInfo; 0] = [];
-    let err = LogicalRegion::try_from(empty.as_slice()).unwrap_err();
+    let err = outputs_bounding_box(empty.as_slice()).unwrap_err();
     match err {
         Error::NoOutputs => {}
         _ => panic!("expected Error::NoOutputs"),

@@ -159,13 +159,19 @@ fn test_display_no_supported_buffer_format() {
 #[test]
 fn test_display_protocol_not_found() {
     let err = Error::ProtocolNotFound("wl_compositor".to_string());
-    assert_eq!(err.to_string(), "Cannot find required wayland protocol");
+    assert_eq!(
+        err.to_string(),
+        "Cannot find required wayland protocol: wl_compositor"
+    );
 }
 
 #[test]
 fn test_display_freeze_callback_error() {
     let err = Error::FreezeCallbackError("some callback info".to_string());
-    assert_eq!(err.to_string(), "error occurred in freeze callback");
+    assert_eq!(
+        err.to_string(),
+        "error occurred in freeze callback: some callback info"
+    );
 }
 
 #[test]
