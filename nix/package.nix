@@ -2,8 +2,7 @@
   lib,
   rustPlatform,
   pkg-config,
-  glib,
-  pango,
+  fontconfig,
   ...
 }:
 rustPlatform.buildRustPackage rec {
@@ -19,7 +18,6 @@ rustPlatform.buildRustPackage rec {
   ];
 
   buildInputs = [
-    glib
-    pango
+    fontconfig
   ];
 }

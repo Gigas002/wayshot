@@ -13,9 +13,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Three new crates, split out of libwaysip: `waysip-core` (geometry, colours, outputs as
   plain values, the selection's state machine; no IO), `waysip-gui-ui` (the overlay drawn
-  on a cairo canvas from plain values) and `waysip-wayland` (the connection, outputs,
-  overlay surfaces, buffers, the cursor and input as plain events; with `testing`, a
-  private headless sway for live tests).
+  with `vello_cpu` and `parley` from plain values, `#![forbid(unsafe_code)]`) and
+  `waysip-wayland` (the connection, outputs, overlay surfaces, buffers, the cursor and input
+  as plain events; with `testing`, a private headless sway for live tests).
 
 ### libwaysip
 
@@ -65,7 +65,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 #### Changed
 
-- Release binaries are stripped of debug symbols (smaller).
+- Release binaries are stripped of debug symbols and no longer link `cairo`, `pango`,
+  `glib`, or X11 libraries (`ldd` drops from 41 to 13 shared libraries; only `fontconfig`
+  remains beyond libc/libm/libgcc_s). Startup latency (`--help`) drops from 5.99 ms to
+  2.03 ms (-66.2 %) and peak RSS from 9.0 MB to 4.9 MB (-45.6 %); stripped release binary
+  is 5.33 MB (up from 1.88 MB with dynamic cairo/pango).
 - `--freeze` converts the screenshot 4-5x faster (9.4 -> 2.2 ms at 1080p), byte for byte
   the same.
 - A bad flag value (a colour, `-w`, `-a`) exits 2, like an unknown flag, not 1; the

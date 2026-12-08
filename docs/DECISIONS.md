@@ -44,7 +44,8 @@ with a facade (code kept only for compatibility).
 **Decision** (the user): the template's build, lint (fmt, crates, clippy), test (three
 levels, then coverage), doc, typos and deny workflows replace waysip's check workflows;
 `deploy_libwaysip.yml`, `deploy_waysip.yml` and the Nix flake stay. Jobs that compile run in
-`archlinux:latest`, as before, for cairo, pango and wayland. **Why**: CI runs the same
+`archlinux:latest`, as before, for cairo, pango and wayland (replaced by `fontconfig` in
+the 2026-12-08 `vello_cpu`/`parley` switch below). **Why**: CI runs the same
 commands as `scripts/gates.sh`, so a green gate locally means a green CI. **Alternatives**:
 keeping the old workflows and adding the crates gate (CI and the gates would drift).
 
@@ -120,3 +121,20 @@ exit 2, with the same messages; a canceled or failed selection still exits 1. **
 they are usage errors, which exit 2 (ARCHITECTURE.md §4.3), as clap's own (an unknown or
 conflicting flag) already did; a script can tell a typo from an Esc. **Alternatives**:
 keeping 1. **Cost**: a script that compared the code to 1 for a bad value sees 2.
+
+## 2026-12-08 Switch `waysip-gui-ui` from cairo/pango to `vello_cpu` and `parley`
+
+**Decision** (the user): replace `cairo-rs`, `pango` and `pangocairo` in `waysip-gui-ui`
+with pure-Rust `vello_cpu` (`0.5`, `std` + `text` + `u8_pipeline`, `#![forbid(unsafe_code)]`)
+and `parley` (`0.14`, font discovery via `fontique`/`fontconfig`). `DrawError` becomes a
+crate-owned enum instead of re-exporting `cairo::Error`; CI and Nix drop `cairo`, `pango`,
+and `glib` in favour of `fontconfig` (plus `ttf-dejavu` in CI tests). **Why**: eliminates
+the C/GObject/X11 shared-library stack (`ldd` drops from 41 `.so`s to 13 — no `libcairo`,
+`libpango`, `libglib`, `libX11`, `libxcb`, `libpixman` or `libsystemd`), removes all FFI
+from the design-system crate, and cuts CLI startup latency by 66 % (`5.99 → 2.03 ms`,
+`--help` median, 30 interleaved runs) and peak RSS by 46 % (`9.0 → 4.9 MB`).
+**Alternatives**: keeping cairo/pango (smaller binary, 1.88 MB, but 41 dynamic C libraries
+and FFI); `tiny-skia` + `cosmic-text` (older stack, separate ecosystem from Linebender's
+`kurbo`/`peniko`/`parley`/`vello_cpu`). **Cost**: stripped release binary grows from
+1.88 MB to 5.33 MB because vector rasterization, shaping (`harfrust`), and Unicode tables
+(`icu_*`) are statically linked, and `vello_cpu`/`parley` are still pre-1.0 (`0.5` / `0.14`).

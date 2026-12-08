@@ -1,11 +1,11 @@
 //! The output panel (`-o`, `-i`): the output under the pointer is shown with its name,
 //! description and position; the others are dimmed.
 
-use cairo::Operator;
+use vello_cpu::kurbo::Rect;
 
-use crate::Canvas;
-use crate::atoms;
+use crate::atoms::{self, BLEND_DEST_OVER, BLEND_OVER};
 use crate::tokens::{PANEL_BOX, PANEL_LINE_GAP, PANEL_TEXT};
+use crate::{Canvas, DrawError};
 
 #[cfg(test)]
 mod tests;
@@ -32,46 +32,51 @@ impl Canvas {
     ///
     /// # Errors
     ///
-    /// cairo's.
-    pub fn draw_panel(&self, panel: &Panel<'_>) -> Result<(), cairo::Error> {
-        let cr = &self.cr;
+    /// [`DrawError`] if drawing fails.
+    pub fn draw_panel(&self, panel: &Panel<'_>) -> Result<(), DrawError> {
         let style = &self.style;
         let frozen = self.frozen.as_ref();
         if !panel.selected {
-            return atoms::backdrop(cr, frozen, style.background_color, panel.size);
+            if frozen.is_some() {
+                self.render_region([0, 0, self.width, self.height], false, |ctx, _| {
+                    atoms::backdrop(ctx, frozen, style.background_color, panel.size);
+                });
+            } else {
+                self.fill_solid(style.background_color);
+            }
+            return Ok(());
         }
-        atoms::backdrop(cr, frozen, style.foreground_color, panel.size)?;
-        atoms::set_color(cr, style.border_text_color);
-        let layout = self.layout();
-        layout.set_font_description(Some(self.font(false)));
 
-        layout.set_text(&format!("{}  {}", panel.name, panel.description));
-        let (w1, h1) = layout.pixel_size();
-        atoms::text(cr, layout, PANEL_TEXT)?;
-
+        let line1 = self.layout_text(&format!("{}  {}", panel.name, panel.description), false);
         let (x, y) = panel.position;
-        layout.set_text(&format!("pos: {x}, {y}"));
-        let (w2, h2) = layout.pixel_size();
-        atoms::text(
-            cr,
-            layout,
-            (PANEL_TEXT.0, f64::from(h1) + PANEL_TEXT.1 + PANEL_LINE_GAP),
-        )?;
+        let line2 = self.layout_text(&format!("pos: {x}, {y}"), false);
+        let (w1, h1) = (line1.width().ceil() as i32, line1.height().ceil() as i32);
+        let (w2, h2) = (line2.width().ceil() as i32, line2.height().ceil() as i32);
 
-        // The box goes under the text.
-        let (bx, by, extra_w, extra_h) = PANEL_BOX;
-        cr.save()?;
-        cr.set_operator(Operator::DestOver);
-        cr.rectangle(
-            bx,
-            by,
-            f64::from(w1.max(w2)) + extra_w,
-            f64::from(h1 + h2) + extra_h,
-        );
-        atoms::set_color(cr, style.background_color);
-        cr.fill()?;
-        cr.restore()?;
-        cr.set_operator(Operator::Over);
+        self.render_region([0, 0, self.width, self.height], false, |ctx, resources| {
+            atoms::backdrop(ctx, frozen, style.foreground_color, panel.size);
+            ctx.set_blend_mode(BLEND_OVER);
+            atoms::set_color(ctx, style.border_text_color);
+            atoms::text(ctx, resources, &line1, PANEL_TEXT);
+            atoms::text(
+                ctx,
+                resources,
+                &line2,
+                (PANEL_TEXT.0, f64::from(h1) + PANEL_TEXT.1 + PANEL_LINE_GAP),
+            );
+
+            // The box goes under the text (and under any opaque fill).
+            let (bx, by, extra_w, extra_h) = PANEL_BOX;
+            ctx.set_blend_mode(BLEND_DEST_OVER);
+            atoms::set_color(ctx, style.background_color);
+            ctx.fill_rect(&Rect::new(
+                bx,
+                by,
+                bx + f64::from(w1.max(w2)) + extra_w,
+                by + f64::from(h1 + h2) + extra_h,
+            ));
+            ctx.set_blend_mode(BLEND_OVER);
+        });
         Ok(())
     }
 }

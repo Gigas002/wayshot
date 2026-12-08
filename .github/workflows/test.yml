@@ -41,7 +41,7 @@ jobs:
           key: test-${{ matrix.name }}
 
       - name: Install build and test dependencies
-        run: pacman -Syu --noconfirm base-devel wayland cairo pango sway grim
+        run: pacman -Syu --noconfirm base-devel wayland fontconfig ttf-dejavu sway grim
 
       - name: Run tests (${{ matrix.name }})
         run: cargo test ${{ matrix.cargo_args }}
@@ -69,7 +69,7 @@ jobs:
           key: codecov-${{ matrix.package }}
 
       - name: Install build and test dependencies
-        run: pacman -Syu --noconfirm base-devel wayland cairo pango sway grim
+        run: pacman -Syu --noconfirm base-devel wayland fontconfig ttf-dejavu sway grim
 
       - name: Install cargo-llvm-cov
         uses: taiki-e/install-action@v2

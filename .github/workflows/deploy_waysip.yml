@@ -26,7 +26,7 @@ jobs:
 
       - name: Install build dependencies
         run: |
-          pacman -Syu --noconfirm base-devel wayland cairo pango
+          pacman -Syu --noconfirm base-devel wayland fontconfig
 
       - name: Build
         run: cargo build --release
@@ -52,7 +52,7 @@ jobs:
 
       - name: Install build dependencies
         run: |
-          pacman -Syu --noconfirm base-devel wayland cairo pango
+          pacman -Syu --noconfirm base-devel wayland fontconfig
 
       - name: Obtain crates.io token
         uses: rust-lang/crates-io-auth-action@3268eb413133e2960fa4ae0e963ca76380c54cd9 # v1.0.6

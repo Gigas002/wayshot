@@ -1,4 +1,7 @@
+use vello_cpu::kurbo::Rect;
+
 use super::*;
+use crate::atoms::{BLEND_COPY, set_color};
 
 const BLUE: u32 = 0xff0000ff;
 
@@ -32,11 +35,11 @@ fn the_buffer_must_hold_the_pixels() {
 #[test]
 fn drawing_is_scaled_to_the_buffer() {
     let canvas = test_canvas((20, 20), 2, Style::default(), None);
-    let cr = &canvas.cr;
-    cr.set_operator(cairo::Operator::Source);
-    cr.set_source_rgba(1.0, 0.0, 0.0, 1.0);
-    cr.rectangle(5.0, 5.0, 1.0, 1.0);
-    cr.fill().unwrap();
+    canvas.render_region([0, 0, 20, 20], true, |ctx, _| {
+        ctx.set_blend_mode(BLEND_COPY);
+        set_color(ctx, opaque(1.0, 0.0, 0.0));
+        ctx.fill_rect(&Rect::new(5.0, 5.0, 6.0, 6.0));
+    });
     for (x, y) in [(10, 10), (11, 11)] {
         assert_eq!(canvas.pixel(x, y), 0xffff0000, "{x},{y}");
     }
@@ -46,8 +49,7 @@ fn drawing_is_scaled_to_the_buffer() {
 
 #[test]
 fn a_backdrop_shows_dimmed_and_scaled_to_the_output() {
-    // A 2x2 red screenshot behind a 4x4 output, under a transparent dim: stretched over it
-    // (blended at its edges).
+    // A 2x2 red screenshot behind a 4x4 output, under a transparent dim: stretched over it.
     let red = Image::new(2, 2, vec![0xffff0000; 4]).unwrap();
     let style = Style {
         background_color: waysip_core::Color {
@@ -72,13 +74,16 @@ fn a_backdrop_shows_dimmed_and_scaled_to_the_output() {
     assert_eq!(canvas.pixel(1, 1), 0xff7f0000);
 }
 
-/// An out-of-range font size used to overflow `font_size * pango::SCALE`.
+/// An out-of-range font size is clamped to a finite pixel size rather than overflowing.
 #[test]
-fn extreme_font_size_does_not_overflow_pango_scale() {
+fn extreme_font_size_is_clamped() {
+    assert!(font_size_px(i32::MAX).is_finite());
+    assert!(font_size_px(i32::MIN) > 0.0);
     let style = Style {
         font_size: i32::MAX,
         ..Style::default()
     };
     let canvas = test_canvas((20, 20), 1, style, None);
-    assert_eq!(canvas.font(true).size(), i32::MAX);
+    let (w, h) = canvas.measure_label("10x10");
+    assert!(w > 0 && h > 0);
 }

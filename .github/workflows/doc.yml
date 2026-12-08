@@ -20,7 +20,7 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
 
       - name: Install build dependencies
-        run: pacman -Syu --noconfirm base-devel wayland cairo pango
+        run: pacman -Syu --noconfirm base-devel wayland fontconfig
 
       - name: Build cache
         uses: Swatinem/rust-cache@v2

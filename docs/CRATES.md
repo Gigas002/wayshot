@@ -43,7 +43,7 @@ flowchart TD
 | Crate | Depends on | Tests also use | Restricted dependencies |
 | ----- | ---------- | -------------- | ----------------------- |
 | `waysip-core` |  |  |  |
-| `waysip-gui-ui` | `waysip-core` |  | `cairo-rs`, `pango`, `pangocairo` |
+| `waysip-gui-ui` | `waysip-core` |  | `parley`, `vello_cpu` |
 | `waysip-wayland` | `waysip-core` | `waysip-wayland` | `wayland-client`, `wayland-cursor`, `wayland-protocols`, `wayland-protocols-misc`, `wayland-protocols-wlr` |
 | `libwaysip` | `waysip-core`, `waysip-gui-ui`, `waysip-wayland` | `waysip-wayland` |  |
 | `waysip` | `libwaysip` | `waysip-wayland` | `clap`, `clap_complete`, `clap_complete_nushell`, `image`, `libwayshot`, `tracing-subscriber` |
@@ -57,7 +57,7 @@ flowchart TD
   crates that list it; every other library is free to use by the rules of ARCHITECTURE.md
   §10. The restricted libraries:
   <!-- restricted:begin -->
-  `cairo-rs`, `clap`, `clap_complete`, `clap_complete_nushell`, `crossterm`, `dirs`, `image`, `libwayshot`, `pango`, `pangocairo`, `ratatui`, `serde_json`, `toml`, `tracing-subscriber`, `wayland-client`, `wayland-cursor`, `wayland-protocols`, `wayland-protocols-misc`, `wayland-protocols-wlr`
+  `clap`, `clap_complete`, `clap_complete_nushell`, `crossterm`, `dirs`, `image`, `libwayshot`, `parley`, `ratatui`, `serde_json`, `toml`, `tracing-subscriber`, `vello_cpu`, `wayland-client`, `wayland-cursor`, `wayland-protocols`, `wayland-protocols-misc`, `wayland-protocols-wlr`
   <!-- restricted:end -->
 - A table lists what is **allowed**, not what is used: an edge can be added here before
   its first use.
@@ -67,9 +67,9 @@ flowchart TD
 | Crate | Layer | Owns | Never |
 | ----- | ----- | ---- | ----- |
 | `waysip-core` | Domain | Geometry, colours and the style, outputs as plain values, the selection's state machine | IO, Wayland, drawing |
-| `waysip-gui-ui` | Design system | How the overlay looks, drawn on a cairo canvas from plain values: the backdrop, boxes, the selection, handles, the label, the output panel | Wayland, the selection's rules |
+| `waysip-gui-ui` | Design system | How the overlay looks, drawn with vello_cpu and parley from plain values: the backdrop, boxes, the selection, handles, the label, the output panel | Wayland, the selection's rules |
 | `waysip-wayland` | Platform | The Wayland connection, outputs, overlay surfaces and their shared-memory buffers, the cursor, input as plain events; with `testing`, the fake compositor live tests use | drawing, the selection's rules |
-| `libwaysip` | Frontend (library) | The selection overlay as a library (`WaySip`): the loop over the compositor (a port), the selector screen (state, view model, view) | Wayland protocol code, cairo, the selection's rules |
+| `libwaysip` | Frontend (library) | The selection overlay as a library (`WaySip`): the loop over the compositor (a port), the selector screen (state, view model, view) | Wayland protocol code, vello_cpu/parley, the selection's rules |
 | `waysip` | Frontend (binary) | The command line: flags, output formatting, completions, logging, `--freeze` | Wayland protocol code, drawing |
 
 How these crates map onto the template's layers: [ARCHITECTURE.md](ARCHITECTURE.md) §0.

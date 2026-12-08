@@ -19,7 +19,6 @@ pkgs.mkShell rec {
     cargo-deny
   ];
   buildInputs = with pkgs; [
-    glib
-    pango
+    fontconfig
   ];
 }

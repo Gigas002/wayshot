@@ -12,7 +12,7 @@ onto this repository.
 | ----- | ----- | ---- |
 | `waysip-core` | Domain | Geometry (positions, sizes, boxes), colours and the style, the selection: modes, the drag and its aspect ratio, predefined boxes, editing the corners; parsing boxes; headless |
 | `waysip-wayland` | Platform (Wayland) | The Wayland connection: outputs and their xdg-output geometry, one layer-shell overlay surface per output, shm buffers, the cursor, pointer and keyboard input as plain events |
-| `waysip-gui-ui` | Design system | The look: the backdrop, the selection, its handles and label, predefined boxes, the output panel, drawn with cairo and pango onto a canvas it is given |
+| `waysip-gui-ui` | Design system | The look: the backdrop, the selection, its handles and label, predefined boxes, the output panel, drawn with `vello_cpu` and `parley` onto a canvas it is given |
 | `libwaysip` | Frontend (library) | The selection overlay as a library (`WaySip`): the loop over the platform's ports, the selector screen (state, view model, view). wayshot's selector runs it, so it is a library, not a binary |
 | `waysip` | Frontend (binary) | The command line: cli, settings, logger, completions, output formatting, `--freeze` (screenshots through libwayshot) |
 

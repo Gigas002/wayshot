@@ -1,10 +1,10 @@
 # waysip-gui-ui
 
-waysip's design system: the selection overlay drawn on a cairo canvas from plain values.
+waysip's design system: the selection overlay drawn with `vello_cpu` and `parley` from plain values.
 It knows nothing of Wayland or of the selection's rules; the view model in libwaysip says
 what goes where, and this draws it.
 
-May depend on: `waysip-core`; restricted: `cairo-rs`, `pango`, `pangocairo`
+May depend on: `waysip-core`; restricted: `vello_cpu`, `parley`
 ([docs/CRATES.md](../docs/CRATES.md)).
 
 | Module | What |

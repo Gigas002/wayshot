@@ -118,8 +118,7 @@ cargo build --features freeze
 - rustup (Rust toolchain)
 - pkg-config
 - wayland
-- cairo
-- pango
+- fontconfig
 
 ## Compiling:
 

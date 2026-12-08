@@ -84,7 +84,7 @@ pub(crate) enum UsageError {
     /// `-w` that isn't a finite non-negative number.
     #[error("Invalid border weight, use -w <n> to set it")]
     BorderWeight,
-    /// `-S` that isn't a positive font size within pango's range.
+    /// `-S` that isn't a positive font size within a valid range.
     #[error("Invalid font size, use -S <n> with a positive integer")]
     FontSize,
     /// `-a` without one `:`.

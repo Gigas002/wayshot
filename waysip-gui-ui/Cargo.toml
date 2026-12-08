@@ -1,6 +1,6 @@
 [package]
 name = "waysip-gui-ui"
-description = "waysip's design system: the selection overlay drawn on a cairo canvas from plain values"
+description = "waysip's design system: the selection overlay drawn with vello_cpu and parley from plain values"
 version.workspace = true
 authors.workspace = true
 edition.workspace = true
@@ -11,10 +11,9 @@ readme = "README.md"
 
 [dependencies]
 waysip-core.workspace = true
-cairo-rs.workspace = true
-pango.workspace = true
-pangocairo.workspace = true
+parley.workspace = true
 thiserror.workspace = true
+vello_cpu.workspace = true
 
 [lints]
 workspace = true

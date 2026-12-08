@@ -222,3 +222,22 @@ Baseline at `6800905`:
   downstream Cargo feature invocations.
 - **Updating `libwayshot` dependency**: kept on crates.io `0.10` until the migrated
   `libwayshot` release is published, so `waysip` remains standalone and `cargo deny` clean.
+
+---
+
+# Renderer switch: `vello_cpu 0.5` + `parley 0.14` — 2026-12-08
+
+Replaced `cairo-rs`, `pango`, and `pangocairo` inside `waysip-gui-ui` with pure-Rust
+`vello_cpu 0.5` (`std`, `text`, `u8_pipeline`) and `parley 0.14` (`#![forbid(unsafe_code)]`),
+keeping the `Canvas` / `Frame` / `Panel` / `tokens` boundary intact.
+
+| Check | Cairo / Pango (`dbee32c`) | `vello_cpu` + `parley` | Delta |
+| ----- | ------------------------- | ---------------------- | ----- |
+| `ldd target/release/waysip` | 41 `.so`s (`cairo`, `pango`, `glib`, `X11`, `xcb`, `pixman`, `systemd`, ...) | 13 `.so`s (`fontconfig` + `libc`/`libm`/`libgcc_s`) | -28 `.so`s |
+| `--help` wall time (`measure.py -n 30`) | 5.99 ms median (5.57 ms min) | 2.03 ms median (1.88 ms min) | -66.2 % |
+| `--help` peak RSS (`measure.py -n 30`) | 9.0 MB | 4.9 MB | -45.6 % |
+| `--completions bash` (`measure.py -n 30`) | 5.78 ms median, 9.1 MB RSS | 2.00 ms median, 5.2 MB RSS | -65.4 % |
+| Stripped release binary (`waysip`) | 1,877,632 B (1.88 MB) | 5,327,200 B (5.33 MB) | +3.45 MB |
+| `WAYSIP_LIVE_TESTS=1 scripts/gates.sh` | 11 / 11 PASS | 11 / 11 PASS | OK |
+| `WAYSIP_LIVE_TESTS=1 scripts/stress.sh 20` | 20 × 9 binaries, 0 failures | 20 × 9 binaries, 0 failures | OK |
+| Coverage (`scripts/coverage.sh`, live) | 92.99 % lines | 92.34 % lines, 89.12 % functions | OK (0 stray `.profraw`) |
