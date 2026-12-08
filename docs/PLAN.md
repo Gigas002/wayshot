@@ -111,7 +111,7 @@ Each step is one commit that leaves `scripts/gates.sh` green.
 
 ### 2. Audit
 
-- [ ] 2.1 Audit (docs/agents/AUDIT.md) → docs/AUDIT.md, a new section.
+- [x] 2.1 Audit (docs/agents/AUDIT.md) → docs/AUDIT.md, a new section.
 
 ## Progress
 
@@ -179,3 +179,9 @@ Each step is one commit that leaves `scripts/gates.sh` green.
   the way: `nix/package.nix` read the version from `[workspace.package]`, which upstream
   emptied in ef3d3b8; one workspace version restores it (Nix isn't installed here, so the
   flake wasn't evaluated).
+- 2.1 (`67c1d86`, `e688202`, `b99aa24`, `3a0586d`, `11fad83`, `6745db0`): post-migration
+  audit completed and recorded in `docs/AUDIT.md`. Updated yanked `pin-project-lite` and
+  centralized `[workspace.dependencies]`; fixed `-a` + `-e` corner aspect ratio, invalid
+  `-w`/`-S`/box/bench inputs, `Overlay` drop cleanup, hot-plugged outputs, startup
+  roundtrips (3 → 2), `LLVM_PROFILE_FILE` forwarding (coverage 90.59 % → 92.99 % lines,
+  0 stray `.profraw`), CI codecov matrix, and README. All gates and `stress.sh 20` pass.

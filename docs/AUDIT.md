@@ -159,3 +159,66 @@ For the end-to-end checks, run sway with `WLR_BACKENDS=headless` in its own
 `XDG_RUNTIME_DIR`, and drive waysip with a `zwlr_virtual_pointer_v1` and a
 `zwp_virtual_keyboard_v1` client. `swaymsg seat ... cursor` does nothing
 there, because headless sway has no pointer device.
+
+---
+
+# Audit (2026-12-08, post-migration)
+
+A whole-project audit of the five-crate layered workspace (`waysip-core`, `waysip-gui-ui`,
+`waysip-wayland`, `libwaysip`, `waysip`) after the rust-template migration (base commit
+`6800905`), covering architecture and layers, bugs, performance, security and robustness,
+usability, dependencies, and test/CI hygiene.
+
+## 1. Method and baseline
+
+Every source file, manifest, workflow and doc across all five crates was read in full.
+Baseline at `6800905`:
+
+- `scripts/gates.sh` (with `WAYSIP_LIVE_TESTS=1`): passed, with `cargo deny check` warning
+  on yanked `pin-project-lite 0.2.18`.
+- `scripts/stress.sh 20` (with `WAYSIP_LIVE_TESTS=1`): 20 × 9 binaries, 0 failures.
+- `scripts/coverage.sh` (with `WAYSIP_LIVE_TESTS=1`): 90.59 % lines (2,402), 87.08 %
+  regions (2,577), 87.67 % functions (292); left stray `default_*.profraw` files in
+  `waysip/`.
+- Startup protocol trace (`WAYLAND_DEBUG=1` in private headless sway 1.12, 1920×1080):
+  2 `get_registry` calls, 3 `wl_display.sync` roundtrips.
+
+## 2. Architecture and layers
+
+| Area | Finding | Status |
+| ---- | ------- | ------ |
+| Crate graph & boundaries | `waysip-core` has zero IO/Wayland/cairo; `waysip-gui-ui` takes plain values only; `waysip-wayland` owns all protocol code; `libwaysip` runs the selector loop over `Port` with state + view model + view; `waysip` has slim `main` and `app::run` writing to `impl Write`. `scripts/check_crates.py` passes. | OK |
+| Workspace dependencies | Member manifests declared repeated inline versions (`thiserror`, `clap`, `pango`, `pangocairo`, `rustix`, `memmap2`, `wayland-*`, `tempfile`, `image`, `libwayshot`) instead of `[workspace.dependencies]` (ARCHITECTURE.md §2, §10.1), and `Cargo.lock` held yanked `pin-project-lite 0.2.18`. Updated lockfile (`pin-project-lite` → `0.2.19`) and centralized all dependency versions in `[workspace.dependencies]`. | Fixed, medium (`67c1d86`) |
+
+## 3. Bugs
+
+| Area | Finding | Status |
+| ---- | ------- | ------ |
+| Aspect ratio while editing (`-a` + `-e`) | Dragging any corner handle in edit mode ignored `aspect_ratio` (left open in 2026-11-18 §7). Extracted `constrain_from` in `waysip-core` so every corner handle preserves the ratio relative to its opposite anchor corner; regression test proven against stashed fix. | Fixed, medium (`e688202`) |
+| Invalid `-w` and `-S` values | `-w NaN`, `-w inf`, `-w=-1` parsed as valid `f64`, and `-S 0`, `-S=-5`, `-S 3000000` were accepted; extreme `font_size` overflowed `font_size * pango::SCALE` (panic in debug). Settings now reject non-finite/negative `-w` and non-positive/overflowing `-S` (exit 2), and `Canvas` uses `saturating_mul` / `checked_mul`. | Fixed, medium (`b99aa24`) |
+| Non-finite boxes & bench timestamps | `BoxInfo::get_box_from_str` accepted `NaN`, `inf`, and negative sizes; `Image::from_rgba` converted and allocated before validating `width * height`; `bench::report` panicked on underflow if frame timestamps were non-monotonic. All three validated/guarded with regression tests. | Fixed, low (`3a0586d`) |
+| Overlay cleanup on drop & hot-plugged outputs | Dropping `Overlay` without calling `close()` (including partial `show()` failures) leaked surfaces/buffers/globals on a caller-kept connection; outputs hot-plugged mid-selection received no overlay surface; `reconfigure` did not guard `(0, 0)` or `width * scale` overflow. Implemented `Drop` teardown, `Event::OutputAdded` with live surface creation, and guarded `reconfigure`/`new_buffer`. Verified live on headless sway. | Fixed, medium (`11fad83`) |
+
+## 4. Performance
+
+| Area | Before (`6800905`) | After (`6745db0`) | Status |
+| ---- | ------------------ | ----------------- | ------ |
+| Startup registry / roundtrips (`WAYLAND_DEBUG=1`) | 2 `get_registry`, 3 `sync` roundtrips | 1 `get_registry`, 2 `sync` roundtrips | Fixed (`11fad83`) |
+| CLI `--help` latency (`measure.py -n 30`) | 4.42 ms median (4.00 ms min), 9.2 MB RSS | 4.37 ms median (3.99 ms min), 9.3 MB RSS | OK (-1.2 %) |
+
+## 5. Security, usability, tests and hygiene
+
+| Area | Finding | Status |
+| ---- | ------- | ------ |
+| Coverage & stray `.profraw` files | `tests/cli.rs` and `Sway::command` called `env_clear()` without forwarding `LLVM_PROFILE_FILE`, leaving `waysip/default_*.profraw` on every coverage run and leaving `main.rs`/`logger` at 0 % coverage. Forwarding `LLVM_PROFILE_FILE` when set drops stray files to 0 and raises coverage from 90.59 % → 92.99 % lines (87.08 % → 89.18 % regions, 87.67 % → 90.65 % functions). | Fixed, low (`6745db0`) |
+| CI coverage matrix | `.github/workflows/test.yml` only ran codecov on `[libwaysip, waysip]`, omitting `waysip-core`, `waysip-gui-ui` and `waysip-wayland`. Updated to all five crates. | Fixed, low (`6745db0`) |
+| README | License badge linked `./LICENSE.md` instead of `./LICENSE`; exit code 2 row omitted `-S`. | Fixed, low (`6745db0`) |
+| Gates & stress | `scripts/gates.sh` passes at all three feature levels; `scripts/stress.sh 20` passes 20 × 9 binaries with 0 failures; `cargo deny check` reports zero advisories and zero yanked crates (only upstream duplicate `syn`/`windows-link` warnings via transitive deps). | OK |
+
+## 6. Left open (accepted)
+
+- **Layer namespace (`"osk"`), default box color (`-B`), no-op `frame-limit` feature**:
+  kept intentionally to avoid breaking existing compositor rules, visual defaults, and
+  downstream Cargo feature invocations.
+- **Updating `libwayshot` dependency**: kept on crates.io `0.10` until the migrated
+  `libwayshot` release is published, so `waysip` remains standalone and `cargo deny` clean.
