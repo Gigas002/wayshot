@@ -36,14 +36,15 @@ pub(crate) fn report(
         let [new_first, .., new_last] = rel[..] else {
             return writeln!(out, "bench err: not enough frames after trim");
         };
-        rel.iter_mut().for_each(|ts| *ts -= new_first);
-        new_last - new_first
+        rel.iter_mut()
+            .for_each(|ts| *ts = ts.saturating_sub(new_first));
+        new_last.saturating_sub(new_first)
     } else {
         raw_duration
     };
 
     let frames = rel.len();
-    let frametimes: Vec<u32> = rel.windows(2).map(|w| w[1] - w[0]).collect();
+    let frametimes: Vec<u32> = rel.windows(2).map(|w| w[1].saturating_sub(w[0])).collect();
     let sum_ms: u64 = frametimes.iter().map(|&f| u64::from(f)).sum();
     let avg_ft = sum_ms as f64 / frametimes.len() as f64;
     let min_ft = frametimes.iter().min().copied().unwrap_or_default();

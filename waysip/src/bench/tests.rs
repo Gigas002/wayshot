@@ -36,3 +36,10 @@ fn a_drag_is_trimmed_at_both_ends() {
     let out = report_of(SelectionType::Area, &[0, 1000, 1016, 1032, 2000]);
     assert!(out.contains("latencies     : [1000, 16, 16, 968]"), "{out}");
 }
+
+/// Non-monotonic frame timestamps used to underflow and panic in `w[1] - w[0]`.
+#[test]
+fn non_monotonic_timestamps_do_not_panic() {
+    let out = report_of(SelectionType::Point, &[100, 120, 110, 130]);
+    assert!(out.contains("latencies     : [20, 0, 20]"), "{out}");
+}

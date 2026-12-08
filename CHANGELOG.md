@@ -76,6 +76,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   or overflowing font size now exit 2 with a message instead of breaking drawing or
   overflowing pango's font scale.
 - `-r` failed on slurp's box format: a label after the size, or a blank line.
+- `-r` accepted non-finite (`NaN`, `inf`) coordinates or negative sizes, and `--bench`
+  panicked on non-monotonic frame timestamps; both are now handled cleanly.
 - `-i`'s output didn't end with a newline.
 - `-r` with stdin that isn't UTF-8 panicked (exit 101); it exits 1 with
   "cannot read the boxes from stdin: ...".

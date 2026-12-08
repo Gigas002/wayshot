@@ -29,8 +29,14 @@ impl Image {
     /// An image from straight (not premultiplied) RGBA bytes, four per pixel, or `None`
     /// as for [`Image::new`].
     pub fn from_rgba(width: u32, height: u32, rgba: &[u8]) -> Option<Self> {
+        let len = usize::try_from(width)
+            .ok()?
+            .checked_mul(usize::try_from(height).ok()?)?;
+        if len == 0 {
+            return None;
+        }
         let (pixels, rest) = rgba.as_chunks::<4>();
-        if !rest.is_empty() {
+        if !rest.is_empty() || pixels.len() != len {
             return None;
         }
         let pixels = pixels
@@ -45,7 +51,11 @@ impl Image {
                 (a << 24) | (r << 16) | (g << 8) | b
             })
             .collect();
-        Self::new(width, height, pixels)
+        Some(Self {
+            width,
+            height,
+            pixels,
+        })
     }
 
     /// The width in pixels.

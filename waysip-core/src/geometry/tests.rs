@@ -70,3 +70,24 @@ fn a_box_contains_its_edges_only() {
     assert!(!b.contains(at(9.9, 30.0)));
     assert!(!b.contains(at(50.0, 70.1)));
 }
+
+/// Non-finite values (`NaN`, `inf`) and negative sizes used to parse as boxes.
+#[test]
+fn a_box_rejects_non_finite_and_negative_sizes() {
+    for bad in [
+        "NaN,0 100x50",
+        "0,inf 100x50",
+        "0,0 NaNx50",
+        "0,0 100xinf",
+        "0,0 -10x50",
+        "0,0 10x-50",
+    ] {
+        assert!(
+            matches!(
+                BoxInfo::get_box_from_str(bad),
+                Err(BoxInfoError::InvalidBoxString(_))
+            ),
+            "{bad}"
+        );
+    }
+}

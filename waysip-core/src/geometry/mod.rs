@@ -72,6 +72,15 @@ impl BoxInfo {
         let start_y = start_y.parse::<f64>()?;
         let width = width.parse::<f64>()?;
         let height = height.parse::<f64>()?;
+        if !(start_x.is_finite()
+            && start_y.is_finite()
+            && width.is_finite()
+            && height.is_finite()
+            && width >= 0.0
+            && height >= 0.0)
+        {
+            return Err(BoxInfoError::InvalidBoxString(box_string.to_string()));
+        }
         Ok(BoxInfo {
             start_x,
             start_y,
