@@ -41,7 +41,12 @@ jobs:
           key: test-${{ matrix.name }}
 
       - name: Install build and test dependencies
-        run: pacman -Syu --noconfirm base-devel wayland fontconfig ttf-dejavu sway grim
+        run: |
+          pacman -Syu --noconfirm base-devel wayland fontconfig ttf-dejavu sway grim
+          # Arch sets cap_sys_nice=ep on /usr/bin/sway, which fails execve with EPERM
+          # inside unprivileged Docker containers whose bounding set lacks CAP_SYS_NICE.
+          cp /usr/bin/sway /usr/bin/sway.nocap && mv /usr/bin/sway.nocap /usr/bin/sway
+          sway --version
 
       - name: Run tests (${{ matrix.name }})
         run: cargo test ${{ matrix.cargo_args }}
@@ -69,7 +74,12 @@ jobs:
           key: codecov-${{ matrix.package }}
 
       - name: Install build and test dependencies
-        run: pacman -Syu --noconfirm base-devel wayland fontconfig ttf-dejavu sway grim
+        run: |
+          pacman -Syu --noconfirm base-devel wayland fontconfig ttf-dejavu sway grim
+          # Arch sets cap_sys_nice=ep on /usr/bin/sway, which fails execve with EPERM
+          # inside unprivileged Docker containers whose bounding set lacks CAP_SYS_NICE.
+          cp /usr/bin/sway /usr/bin/sway.nocap && mv /usr/bin/sway.nocap /usr/bin/sway
+          sway --version
 
       - name: Install cargo-llvm-cov
         uses: taiki-e/install-action@v2

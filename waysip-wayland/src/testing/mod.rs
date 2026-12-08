@@ -71,13 +71,13 @@ pub fn wait_for<T>(what: &str, mut f: impl FnMut() -> Option<T>) -> T {
     }
 }
 
-fn have(tool: &str) -> bool {
+fn check_tool(tool: &str) -> std::io::Result<()> {
     Command::new(tool)
         .arg("--version")
         .stdout(Stdio::null())
         .stderr(Stdio::null())
         .status()
-        .is_ok()
+        .map(|_| ())
 }
 
 /// One of a few lock files in a directory shared by the tests (cargo's temp directory):
@@ -136,9 +136,12 @@ impl Sway {
     /// `WAYSIP_LIVE_TESTS=1`.
     pub fn start(outputs: &[&str], slots: &Path) -> Option<Self> {
         let required = std::env::var_os("WAYSIP_LIVE_TESTS").is_some_and(|v| v == "1");
-        if !(have("sway") && have("grim")) {
-            assert!(!required, "WAYSIP_LIVE_TESTS=1 but sway or grim is missing");
-            eprintln!("skipped: sway and grim are needed for live tests");
+        if let Err(err) = check_tool("sway").and_then(|()| check_tool("grim")) {
+            assert!(
+                !required,
+                "WAYSIP_LIVE_TESTS=1 but sway or grim could not run: {err}"
+            );
+            eprintln!("skipped: sway and grim are needed for live tests ({err})");
             return None;
         }
         let slot = Slot::take(slots);
