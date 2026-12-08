@@ -102,9 +102,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   0.7.1, waysip 0.7.0). A `v*-libwaysip` tag publishes waysip-core, waysip-gui-ui,
   waysip-wayland and libwaysip, in that order.
 
-#### Fixed
+#### Removed
 
-- The Nix package read its version from `[workspace.package]`, which had none after the deploy split (#133).
+- Removed the in-repo Nix flake (`flake.nix`, `flake.lock`) and `nix/` packaging files.
 
 ## [0.7.1-libwaysip] - 2026-11-07
 

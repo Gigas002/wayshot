@@ -25,8 +25,6 @@ waysip-gui-ui = { version = "0.4.0", path = "./waysip-gui-ui" }
 waysip-wayland = { version = "0.4.0", path = "./waysip-wayland" }
 ```
 
-The Nix package (`nix/package.nix`) reads the same `[workspace.package]` version.
-
 Then `cargo build` (which updates `Cargo.lock`), `scripts/gates.sh`, and commit
 `chore: bump crates to 0.4.0` with `Cargo.toml` and `Cargo.lock`.
 

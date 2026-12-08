@@ -43,7 +43,8 @@ with a facade (code kept only for compatibility).
 
 **Decision** (the user): the template's build, lint (fmt, crates, clippy), test (three
 levels, then coverage), doc, typos and deny workflows replace waysip's check workflows;
-`deploy_libwaysip.yml`, `deploy_waysip.yml` and the Nix flake stay. Jobs that compile run in
+`deploy_libwaysip.yml`, `deploy_waysip.yml` and the Nix flake stay (the Nix flake was
+dropped on 2026-12-08; see below). Jobs that compile run in
 `archlinux:latest`, as before, for cairo, pango and wayland (replaced by `fontconfig` in
 the 2026-12-08 `vello_cpu`/`parley` switch below). **Why**: CI runs the same
 commands as `scripts/gates.sh`, so a green gate locally means a green CI. **Alternatives**:
@@ -138,3 +139,10 @@ and FFI); `tiny-skia` + `cosmic-text` (older stack, separate ecosystem from Line
 `kurbo`/`peniko`/`parley`/`vello_cpu`). **Cost**: stripped release binary grows from
 1.88 MB to 5.33 MB because vector rasterization, shaping (`harfrust`), and Unicode tables
 (`icu_*`) are statically linked, and `vello_cpu`/`parley` are still pre-1.0 (`0.5` / `0.14`).
+
+## 2026-12-08 Drop Nix flake and packaging
+
+**Decision** (the user): remove `flake.nix`, `flake.lock`, `nix/package.nix`, and
+`nix/shell.nix`. **Why**: avoids maintaining Nix packaging and lockfiles in-repo alongside
+upstream nixpkgs. **Alternatives**: keeping `nix/` in-repo. **Cost**: Nix users build from
+nixpkgs or Cargo directly.
