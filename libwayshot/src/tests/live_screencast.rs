@@ -3,7 +3,7 @@
 //!
 //! Despite the doc comment on `WayshotScreenCast::screencast()` mentioning
 //! PipeWire, libwayshot itself never touches PipeWire - that comment
-//! describes what a *caller* (e.g. the `waymirror` example) does with the
+//! describes what a *caller* (e.g. a screencast/mirror client) does with the
 //! resulting buffer. Everything in this file is pure Wayland protocol
 //! (image-copy-capture / wlr-screencopy backed shm buffers), so unlike the
 //! DMA-BUF/EGL screencast variants, it needs no GPU and works fine against

@@ -1,7 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["wayshot", "libwayshot", "./waymirror-egl"]
-default-members = ["wayshot", "libwayshot"]
+members = ["wayshot", "libwayshot"]
 
 [workspace.package]
 authors = ["Shinyzenith <https://aakash.is-a.dev>"]
