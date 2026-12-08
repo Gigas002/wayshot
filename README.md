@@ -2,7 +2,7 @@
   <p align=center>A native, blazing-fast 🚀🚀🚀 area selection tool for wlroots based compositors such as sway and river.</p>
 
   <p align="center">
-  <a href="./LICENSE.md"><img src="https://img.shields.io/github/license/waycrate/waysip?style=flat-square&logo=appveyor"></a>
+  <a href="./LICENSE"><img src="https://img.shields.io/github/license/waycrate/waysip?style=flat-square&logo=appveyor"></a>
   <img src="https://img.shields.io/badge/cargo-v0.8.0-green?style=flat-square&logo=appveyor">
   <img src="https://img.shields.io/github/issues/waycrate/waysip?style=flat-square&logo=appveyor">
   <img src="https://img.shields.io/github/forks/waycrate/waysip?style=flat-square&logo=appveyor">
@@ -90,7 +90,7 @@ waysip -d -e
 | ---- | ------- |
 | 0 | Selected; the selection is on stdout |
 | 1 | Canceled (Esc, or a click outside every box), or failed (no compositor, bad boxes on stdin) |
-| 2 | Bad usage: an unknown or conflicting flag, or a bad value (a colour, `-w`, `-a`) |
+| 2 | Bad usage: an unknown or conflicting flag, or a bad value (a colour, `-w`, `-S`, `-a`) |
 
 # Optional features
 

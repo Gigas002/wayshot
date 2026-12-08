@@ -12,16 +12,18 @@ fn waysip(args: &[&str], stdin: &[u8]) -> Output {
     let (_home, home) = testing::temp_home();
     let runtime = home.join("runtime");
     std::fs::create_dir(&runtime).unwrap();
-    let mut child = Command::new(env!("CARGO_BIN_EXE_waysip"))
-        .args(args)
+    let mut cmd = Command::new(env!("CARGO_BIN_EXE_waysip"));
+    cmd.args(args)
         .env_clear()
         .env("HOME", &home)
         .env("XDG_RUNTIME_DIR", &runtime)
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
-        .stderr(Stdio::piped())
-        .spawn()
-        .unwrap();
+        .stderr(Stdio::piped());
+    if let Some(profile) = std::env::var_os("LLVM_PROFILE_FILE") {
+        cmd.env("LLVM_PROFILE_FILE", profile);
+    }
+    let mut child = cmd.spawn().unwrap();
     child.stdin.take().unwrap().write_all(stdin).unwrap();
     child.wait_with_output().unwrap()
 }

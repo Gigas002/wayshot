@@ -222,6 +222,9 @@ impl Sway {
             .env("XDG_CONFIG_HOME", home.join("config"))
             .env("XDG_RUNTIME_DIR", self.runtime.path())
             .env("WAYLAND_DISPLAY", &self.display);
+        if let Some(profile) = std::env::var_os("LLVM_PROFILE_FILE") {
+            cmd.env("LLVM_PROFILE_FILE", profile);
+        }
         cmd
     }
 

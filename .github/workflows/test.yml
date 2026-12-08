@@ -51,7 +51,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        package: [libwaysip, waysip]
+        package: [waysip-core, waysip-gui-ui, waysip-wayland, libwaysip, waysip]
 
     name: codecov (${{ matrix.package }})
     runs-on: ubuntu-latest
