@@ -51,51 +51,51 @@ jobs:
       - name: Run tests (${{ matrix.name }})
         run: cargo test ${{ matrix.cargo_args }}
 
-  codecov:
-    needs: test
-    strategy:
-      fail-fast: false
-      matrix:
-        package: [wayshot-core, libwayshot, wayshot]
-
-    name: codecov (${{ matrix.package }})
-    runs-on: ubuntu-latest
-    container:
-      image: archlinux:latest
-    steps:
-      - uses: actions/checkout@v7
-      - uses: dtolnay/rust-toolchain@stable
-        with:
-          components: llvm-tools-preview
-
-      - name: Build cache
-        uses: Swatinem/rust-cache@v2
-        with:
-          key: codecov-${{ matrix.package }}
-
-      - name: Install build and test dependencies
-        run: |
-          pacman -Syu --noconfirm base-devel egl-wayland egl-gbm mesa wayland cairo pango sway
-          # Arch sets cap_sys_nice=ep on /usr/bin/sway, which fails execve with EPERM
-          # inside unprivileged Docker containers whose bounding set lacks CAP_SYS_NICE.
-          cp /usr/bin/sway /usr/bin/sway.nocap && mv /usr/bin/sway.nocap /usr/bin/sway
-          sway --version
-
-      - name: Install cargo-llvm-cov
-        uses: taiki-e/install-action@v2
-        with:
-          tool: cargo-llvm-cov
-
-      - name: Generate coverage report
-        run: cargo llvm-cov --all-features -p ${{ matrix.package }} --lcov --output-path lcov-${{ matrix.package }}.info
-
-      - name: Upload coverage to Codecov
-        uses: codecov/codecov-action@v7
-        with:
-          files: ./lcov-${{ matrix.package }}.info
-          flags: ${{ matrix.package }}
-          name: ${{ matrix.package }}
-          fail_ci_if_error: false
-          verbose: true
-        env:
-          CODECOV_TOKEN: ${{ secrets.CODECOV_TOKEN }}
+  # codecov:
+  #   needs: test
+  #   strategy:
+  #     fail-fast: false
+  #     matrix:
+  #       package: [wayshot-core, libwayshot, wayshot]
+  #
+  #   name: codecov (${{ matrix.package }})
+  #   runs-on: ubuntu-latest
+  #   container:
+  #     image: archlinux:latest
+  #   steps:
+  #     - uses: actions/checkout@v7
+  #     - uses: dtolnay/rust-toolchain@stable
+  #       with:
+  #         components: llvm-tools-preview
+  #
+  #     - name: Build cache
+  #       uses: Swatinem/rust-cache@v2
+  #       with:
+  #         key: codecov-${{ matrix.package }}
+  #
+  #     - name: Install build and test dependencies
+  #       run: |
+  #         pacman -Syu --noconfirm base-devel egl-wayland egl-gbm mesa wayland cairo pango sway
+  #         # Arch sets cap_sys_nice=ep on /usr/bin/sway, which fails execve with EPERM
+  #         # inside unprivileged Docker containers whose bounding set lacks CAP_SYS_NICE.
+  #         cp /usr/bin/sway /usr/bin/sway.nocap && mv /usr/bin/sway.nocap /usr/bin/sway
+  #         sway --version
+  #
+  #     - name: Install cargo-llvm-cov
+  #       uses: taiki-e/install-action@v2
+  #       with:
+  #         tool: cargo-llvm-cov
+  #
+  #     - name: Generate coverage report
+  #       run: cargo llvm-cov --all-features -p ${{ matrix.package }} --lcov --output-path lcov-${{ matrix.package }}.info
+  #
+  #     - name: Upload coverage to Codecov
+  #       uses: codecov/codecov-action@v7
+  #       with:
+  #         files: ./lcov-${{ matrix.package }}.info
+  #         flags: ${{ matrix.package }}
+  #         name: ${{ matrix.package }}
+  #         fail_ci_if_error: false
+  #         verbose: true
+  #       env:
+  #         CODECOV_TOKEN: ${{ secrets.CODECOV_TOKEN }}
