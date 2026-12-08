@@ -52,7 +52,7 @@ Each step is one commit that leaves `scripts/gates.sh` green.
 
 ### 2. Audit
 
-- [ ] 2.1 Audit (`docs/agents/AUDIT.md`) → `docs/AUDIT.md`, a new 2026-12-08 section.
+- [x] 2.1 Audit (`docs/agents/AUDIT.md`) → `docs/AUDIT.md`, a new 2026-12-08 section.
 
 ## Progress
 
@@ -62,4 +62,5 @@ Each step is one commit that leaves `scripts/gates.sh` green.
 - 1.4 (`385efca`): added `wayshot-core` headless domain crate (`#![forbid(unsafe_code)]`).
 - 1.5 (`efa24bc`): refactored `libwayshot` onto `wayshot-core` in directory modules with sibling `tests.rs` and workspace lints (`missing_docs`, `unsafe_code = "deny"`).
 - 1.6 (`9110c16`): refactored `wayshot` binary into template directory modules with `Backend` port + `impl Write`, dropped `eyre` in favor of `thiserror`, added `--no-config` and exit code `2` on usage/config errors, fixed `build.rs` scdoc synchronization, and enabled `[lints] workspace = true`.
-- 1.7: unified all workspace crates (`wayshot-core`, `libwayshot`, `wayshot`) to `1.8.0`, updated `deploy_libwayshot.yml` (`wayshot-core` then `libwayshot`), `test.yml` codecov matrix, READMEs, man pages, and `CHANGELOG.md`.
+- 1.7 (`4e82ae6`): unified all workspace crates (`wayshot-core`, `libwayshot`, `wayshot`) to `1.8.0`, updated `deploy_libwayshot.yml` (`wayshot-core` then `libwayshot`), `test.yml` codecov matrix, READMEs, man pages, and `CHANGELOG.md`.
+- 2.1 (`4fb0f20`, `f63b52e`, `943e364`): completed post-migration audit of `wayshot` and recorded findings, benchmarks, protocol balance, and coverage in `docs/AUDIT.md`.

@@ -203,3 +203,85 @@ Geometry checks, each in that session: `swaymsg 'output HEADLESS-1 scale 2
 transform 90'` and `wayshot` (expect 1080x1920); then `swaymsg create_output`
 with HEADLESS-2 at scale 2 beside HEADLESS-1, and `wayshot -G "100,100
 400x300"` on HEADLESS-1 (expect 400x300).
+
+---
+
+## 9. Post-migration audit (2026-12-08)
+
+A second whole-project audit after migrating the workspace onto the layered `rust-template`
+architecture (`wayshot-core` → `libwayshot` → `wayshot`, unified version `1.8.0`,
+`8303288..4e82ae6`). Base for comparison: `5aace6d` (pre-migration `experimental/audit`).
+Audit fixes: `4fb0f20`, `f63b52e`, `943e364`.
+
+### 9.1 Method
+
+- Read every source file, manifest, workflow, example, and man page across all 3 crates.
+- Static gates: `WAYSHOT_LIVE_TESTS=1 scripts/gates.sh` (`fmt`, `typos`, `check_crates.py`,
+  `cargo deny check`, `clippy` at `--no-default-features` / default / `--all-features`,
+  `cargo test` at all three feature sets, `cargo doc` with `-D warnings`).
+- Flakiness: `WAYSHOT_LIVE_TESTS=1 scripts/stress.sh 20` (20 × 6 test binaries = 120 runs).
+- Coverage: `WAYSHOT_LIVE_TESTS=1 LLVM_COV=/usr/bin/llvm-cov LLVM_PROFDATA=/usr/bin/llvm-profdata scripts/coverage.sh`.
+- Performance: interleaved `scripts/measure.py -n 20` (2 warm-up runs) comparing release
+  binaries of `5aace6d` (base) vs `943e364` (final) against a private headless sway (`1920x1080`,
+  `WLR_RENDERER=pixman`) with isolated `HOME`/`XDG_*`.
+- Protocol balance: `WAYLAND_DEBUG=1` object creation vs destruction counts on both regular
+  capture and a dedicated live regression test for freeze overlays + unsupported SHM format.
+
+### 9.2 Findings
+
+| Area | Finding | Severity | Status |
+| ---- | ------- | -------- | ------ |
+| Architecture & crates | `wayshot-core` (`#![forbid(unsafe_code)]`, `thiserror` only) → `libwayshot` (Wayland + `testing` harness) → `wayshot` (slim `main`, `Backend` port, `Settings`, `thiserror`, zero `eyre`). `scripts/check_crates.py` verifies all 3 crates; `[lints] workspace = true` (`missing_docs`, `unsafe_code = "deny"`) enabled across all 3 crates; every `unsafe` block has `// SAFETY:`. | — | OK (`385efca`, `efa24bc`, `9110c16`) |
+| Freeze overlay & error-path protocol leaks | `overlay_frames_and_select_region` never destroyed `wp_viewport` or `wl_surface` proxies and leaked already-created overlays on mid-loop failure; `capture_output_frame_shm_fd_with_format`, `capture_output_frame_get_state_shm`, `capture_toplevel_frame_shm_fd_with_format`, `capture_toplevel_frame_get_state_shm`, `capture_*_shm_from_file`, and `capture_target_frame_dmabuf` leaked capture frames on format/`set_len`/GBM errors; `ext-image-copy` `Stopped` before `Done` returned empty formats instead of `FramecopyFailed`; `create_screencast_with_dmabuf` never destroyed `zwp_linux_buffer_params_v1`. Fixed with RAII `FreezeOverlays` guard and error-path cleanup; regression test `freeze_and_unsupported_format_destroy_all_protocol_objects` proven by stashing fix (`wl_surface: created 1, destroyed 0`). | medium | Fixed (`4fb0f20`) |
+| CLI `--color` / JXL config validation | `--color` forgot to conflict with `--toplevel` and `--choose-toplevel` (silently ignoring them instead of exiting `2`); `config.toml` accepted negative, `NaN`, or `> 25.0` `[encoding.jxl] distance` and out-of-range `[encoding.jxl] effort` (`0`, `11`). Regression tests proven by stashing fix. | medium | Fixed (`f63b52e`) |
+| `wayshot/build.rs` scdoc race | Previously spawned `scdoc` without waiting before immediately reading and gzipping `.out` files, and lacked `cargo:rerun-if-changed`. Now waits synchronously with `.status()`, checks exit status, drops `eyre`, and declares `cargo:rerun-if-changed`. | medium | Fixed (`9110c16`) |
+| `wayshot-core` overflow / underflow guards | `bounding_box` truncated extreme coordinate spans exceeding `u32::MAX` via `as u32`, and `Transform::map_pixel` panicked with underflow on degenerate zero-sized or out-of-bounds direct calls. Both now saturate cleanly; regression tests proven by stashing fix. | low | Fixed (`943e364`) |
+| Dependencies & `cargo deny` | Removing `waymirror-egl` dropped `gl_loader` (`CECILL-2.1`); lockfile update dropped `paste` (`RUSTSEC-2024-0436`). `deny.toml` now passes with `ignore = []` (zero advisory ignores, zero custom license exceptions). | — | OK (`8303288`, `ecbd121`) |
+| Docs & examples | Fixed broken `./LICENSE.md` links, stale version badges, missing `screenshot_all(false)` arg and inaccurate feature table in `libwayshot/README.md`, nonexistent `-e` flag and wrong `-` example in man pages, added `--no-config` and `# EXIT STATUS` (`0`/`1`/`2`), and verified `examples/config.toml` resolves identically to `Settings::default()`. | low | Fixed (`9110c16`, `4e82ae6`) |
+| `refresh_outputs` `wl_output` release | Releasing replaced `wl_output` proxies during `refresh_outputs()` would invalidate any `OutputInfo` clones callers already hold, because `OutputInfo` is `Clone` and public. | low | Accepted |
+
+### 9.3 Measurements
+
+**Release binary size** (`target/release/wayshot`, stripped, default features):
+
+- Base (`5aace6d`): **14,943,096 bytes** (14.25 MiB)
+- Final (`943e364`): **11,526,872 bytes** (10.99 MiB, **−22.9 %**)
+
+**Before / after benchmarks** (`scripts/measure.py -n 20`, interleaved after 2 warm-ups,
+private headless sway `1920x1080` pixman):
+
+| Scenario | Base (`5aace6d`) median / RSS | Final (`943e364`) median / RSS | Delta |
+| -------- | ----------------------------- | ------------------------------ | ----- |
+| `wayshot --help` | 5.23 ms / 11.4 MB | 5.19 ms / 11.5 MB | −0.9 % |
+| `wayshot --list-outputs` | 6.18 ms / 12.9 MB | 6.03 ms / 12.9 MB | −2.5 % |
+| `wayshot --silent --encoding png -` | 35.40 ms / 27.8 MB | 36.84 ms / 27.6 MB | +4.1 % |
+| `wayshot --silent -G "100,100 400x300" --encoding qoi -` | 14.42 ms / 20.2 MB | 14.09 ms / 20.2 MB | −2.3 % |
+
+**Protocol object balance** (`WAYLAND_DEBUG=1` on `wayshot --silent --encoding png -`, and
+live test `freeze_and_unsupported_format_destroy_all_protocol_objects`):
+
+- `ext_image_copy_capture_frame_v1`: 1/1 (and 2/2 in freeze + unsupported-format test)
+- `ext_image_copy_capture_session_v1`: 1/1
+- `ext_image_capture_source_v1`: 1/1
+- `wl_buffer`: 1/1
+- `wl_shm_pool`: 1/1
+- `zxdg_output_v1`: 1/1
+- `wl_surface`, `zwlr_layer_surface_v1`, `wp_viewport` (freeze overlay): 1/1 each
+
+**Coverage & stress** (`WAYSHOT_LIVE_TESTS=1`, `--all-features`):
+
+- Coverage: **68.93 % lines** (2562 / 3717), **76.69 % functions** (306 / 399),
+  **66.59 % regions** (2362 / 3547) — up from 58.9 % lines / 69.6 % functions in Nov 2026;
+  `wayshot-core` is **98.35 % lines / 100 % functions**. Zero stray `.profraw` files.
+- Stress: `WAYSHOT_LIVE_TESTS=1 scripts/stress.sh 20` → `runs: 20 x 6 binaries, failures: 0`.
+- Gates: `WAYSHOT_LIVE_TESTS=1 scripts/gates.sh` → all 11 gates green.
+
+### 9.4 Left open
+
+- Interactive `libwaysip` pointer selection (`-g`, `--color`), `dialoguer` fuzzy selectors
+  (`--choose-output`, `--choose-toplevel`), live DMA-BUF/EGL GPU capture (needs a DRM render
+  node with GBM support), and the `wlr-screencopy` capture path (sway 1.12 prefers
+  `ext-image-copy-capture`) remain unexercised in automated tests.
+- Re-running the audit: run `WAYSHOT_LIVE_TESTS=1 scripts/gates.sh`,
+  `WAYSHOT_LIVE_TESTS=1 scripts/stress.sh 20`, and
+  `WAYSHOT_LIVE_TESTS=1 LLVM_COV=/usr/bin/llvm-cov LLVM_PROFDATA=/usr/bin/llvm-profdata scripts/coverage.sh`.
