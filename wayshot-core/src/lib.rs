@@ -1,0 +1,26 @@
+//! `wayshot-core`: pure domain types and algorithms for wayshot, without IO or Wayland.
+//!
+//! Covers logical and embedded regions, slurp geometry parsing, output transforms and
+//! scale math, SHM pixel conversion and stride-aware extraction/cropping, resize filter
+//! selection, opaque alpha stripping, and pixel color formatting.
+
+#![forbid(unsafe_code)]
+#![warn(missing_docs)]
+
+pub mod color;
+pub mod error;
+pub mod pixel;
+pub mod region;
+pub mod transform;
+
+pub use color::{ColorOutput, format_pixel, rgb_to_hsl};
+pub use error::CoreError;
+pub use pixel::{
+    ColorFormat, PixelFormat, ResizeFilter, convert_inplace, extract_frame_pixels, resize_plan,
+    strip_opaque_alpha,
+};
+pub use region::{
+    EmbeddedRegion, LogicalRegion, Position, Region, Size, bounding_box, parse_slurp_geometry,
+    physical_crop,
+};
+pub use transform::Transform;

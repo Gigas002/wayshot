@@ -21,8 +21,13 @@ flowchart TD
     subgraph l1 [Platform]
         libwayshot[libwayshot: Wayland screen capture]
     end
+    subgraph l2 [Domain]
+        wayshot_core[wayshot-core]
+    end
 
     wayshot --> libwayshot
+    wayshot --> wayshot_core
+    libwayshot --> wayshot_core
 ```
 
 ## The rules
@@ -30,8 +35,9 @@ flowchart TD
 <!-- crates:begin -->
 | Crate | Depends on | Tests also use | Restricted dependencies |
 | ----- | ---------- | -------------- | ----------------------- |
-| `libwayshot` |  | `libwayshot` | `drm`, `gbm`, `gl`, `image`, `r-egl-wayland`, `wayland-backend`, `wayland-client`, `wayland-protocols`, `wayland-protocols-wlr` |
-| `wayshot` | `libwayshot` | `libwayshot` | `clap`, `clap_complete`, `clap_complete_nushell`, `dialoguer`, `dirs`, `image`, `jxl-encoder`, `libwaysip`, `notify-rust`, `serde_json`, `toml`, `tracing-subscriber`, `wl-clipboard-rs` |
+| `wayshot-core` |  |  |  |
+| `libwayshot` | `wayshot-core` | `libwayshot` | `drm`, `gbm`, `gl`, `image`, `r-egl-wayland`, `wayland-backend`, `wayland-client`, `wayland-protocols`, `wayland-protocols-wlr` |
+| `wayshot` | `libwayshot`, `wayshot-core` | `libwayshot` | `clap`, `clap_complete`, `clap_complete_nushell`, `dialoguer`, `dirs`, `image`, `jxl-encoder`, `libwaysip`, `notify-rust`, `serde_json`, `toml`, `tracing-subscriber`, `wl-clipboard-rs` |
 <!-- crates:end -->
 
 - **Depends on**: the workspace crates a crate may use; **Tests also use**: the workspace
@@ -51,7 +57,8 @@ flowchart TD
 
 | Crate | Layer | Owns | Never |
 | ----- | ----- | ---- | ----- |
-| `libwayshot` | Platform (capture library) | Wayland connection, outputs, toplevels, ext-image-copy, wlr-screencopy, dmabuf/GBM, EGL, screencast, layer-shell freeze | CLI flags, config files, clipboard, notifications |
+| `wayshot-core` | Domain | Regions, embedded intersections, physical crop, 8 transforms, output scale, pixel conversion, stride extraction, resize filter planning, slurp geometry parsing, opaque alpha stripping, color formatting | IO, Wayland, image codecs, CLI, `unsafe` |
+| `libwayshot` | Platform (capture library) | Wayland connection, outputs, toplevels, ext-image-copy, wlr-screencopy, dmabuf/GBM, EGL, screencast, layer-shell freeze; with `testing`, private headless sway harness | CLI flags, config files, clipboard, notifications |
 | `wayshot` | Frontend (binary) | CLI flags, TOML config, settings resolution, logging, output formatting, encoding, clipboard, notifications, interactive selection | Wayland capture protocol code |
 
 How these crates map onto the template's layers: [ARCHITECTURE.md](ARCHITECTURE.md) §0.

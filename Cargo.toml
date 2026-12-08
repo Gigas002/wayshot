@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["wayshot", "libwayshot"]
+members = ["wayshot-core", "libwayshot", "wayshot"]
 
 [workspace.package]
 authors = ["Shinyzenith <https://aakash.is-a.dev>"]

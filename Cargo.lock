@@ -2535,6 +2535,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "wayshot-core"
+version = "1.7.1"
+dependencies = [
+ "thiserror",
+]
+
+[[package]]
 name = "whereat"
 version = "0.1.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
