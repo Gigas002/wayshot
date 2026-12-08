@@ -2,7 +2,8 @@ use std::path::PathBuf;
 
 use clap::Parser;
 
-use crate::cli::Cli;
+use super::Cli;
+use crate::encoding::EncodingFormat;
 
 fn parse(args: &[&str]) -> Result<Cli, clap::Error> {
     let mut full = vec!["wayshot"];
@@ -10,8 +11,6 @@ fn parse(args: &[&str]) -> Result<Cli, clap::Error> {
     Cli::try_parse_from(full)
 }
 
-/// Sanity check that the whole `clap` derive definition (conflicts, aliases,
-/// value names, etc.) is internally consistent.
 #[test]
 fn cli_definition_is_valid() {
     use clap::CommandFactory;
@@ -41,6 +40,7 @@ fn no_args_uses_defaults() {
     assert!(cli.encoding.is_none());
     assert!(cli.file_name_format.is_none());
     assert!(cli.config.is_none());
+    assert!(!cli.no_config);
 }
 
 #[test]
@@ -114,8 +114,7 @@ fn choose_toplevel_flag_and_alias() {
 }
 
 #[test]
-fn choose_output_flag_and_alias() {
-    assert!(parse(&["--choose-output"]).unwrap().choose_output);
+fn choose_output_flag() {
     assert!(parse(&["--choose-output"]).unwrap().choose_output);
 }
 
@@ -127,8 +126,6 @@ fn geometry_flag() {
 
 #[test]
 fn geometry_flag_does_not_take_a_value() {
-    // Anything after `-g` is parsed on its own: flags stay flags and a bare
-    // token is the output file.
     let cli = parse(&["-g", "-c"]).unwrap();
     assert!(cli.geometry);
     assert!(cli.cursor);
@@ -200,7 +197,6 @@ fn choose_toplevel_conflicts_with_toplevel_output_and_choose_output() {
 
 #[test]
 fn independent_capture_target_flags_parse_together_fine() {
-    // Sanity: flags that are NOT in each other's conflict lists coexist.
     assert!(parse(&["--cursor", "-o", "eDP-1"]).is_ok());
 }
 
@@ -217,18 +213,13 @@ fn delay_parses_as_u32() {
 }
 
 #[test]
-fn delay_rejects_non_numeric() {
+fn delay_rejects_non_numeric_and_negative() {
     assert!(parse(&["--delay", "notanumber"]).is_err());
-}
-
-#[test]
-fn delay_rejects_negative() {
     assert!(parse(&["--delay", "-5"]).is_err());
 }
 
 #[test]
 fn encoding_and_its_visible_aliases() {
-    use crate::utils::EncodingFormat;
     assert_eq!(
         parse(&["--encoding", "png"]).unwrap().encoding,
         Some(EncodingFormat::Png)
@@ -264,9 +255,16 @@ fn file_name_format_flag() {
 }
 
 #[test]
-fn config_flag_sets_path() {
+fn config_and_no_config_flags() {
     let cli = parse(&["--config", "/tmp/wayshot.toml"]).unwrap();
     assert_eq!(cli.config, Some(PathBuf::from("/tmp/wayshot.toml")));
+    assert!(!cli.no_config);
+
+    let cli = parse(&["--no-config"]).unwrap();
+    assert!(cli.no_config);
+    assert!(cli.config.is_none());
+
+    assert!(parse(&["--no-config", "--config", "/tmp/a.toml"]).is_err());
 }
 
 #[test]
@@ -289,42 +287,24 @@ fn unknown_flag_errors() {
 
 #[test]
 fn help_and_version_are_recognized() {
-    // clap treats --help/--version as "successful" errors (DisplayHelp/DisplayVersion).
     assert!(parse(&["--help"]).is_err());
     assert!(parse(&["--version"]).is_err());
 }
 
 #[cfg(feature = "completions")]
 #[test]
-fn completions_flag_parses_shell() {
+fn completions_flag_parses_shell_and_is_exclusive() {
     let cli = parse(&["--completions", "fish"]).unwrap();
-    assert!(matches!(cli.completions, Some(crate::cli::Shell::Fish)));
-}
-
-#[cfg(feature = "completions")]
-#[test]
-fn completions_is_exclusive_with_other_flags() {
+    assert!(matches!(cli.completions, Some(super::Shell::Fish)));
     assert!(parse(&["--completions", "fish", "--cursor"]).is_err());
-}
-
-#[cfg(feature = "completions")]
-#[test]
-fn completions_rejects_unknown_shell() {
     assert!(parse(&["--completions", "not-a-shell"]).is_err());
 }
 
 #[cfg(feature = "color_picker")]
 #[test]
-fn color_flag_default_missing_value_is_plain() {
-    use crate::cli::ColorFormat;
-    let cli = parse(&["--color"]).unwrap();
-    assert_eq!(cli.color, Some(ColorFormat::Plain));
-}
-
-#[cfg(feature = "color_picker")]
-#[test]
-fn color_flag_with_explicit_format() {
-    use crate::cli::ColorFormat;
+fn color_flag_parsing_and_conflicts() {
+    use super::ColorFormat;
+    assert_eq!(parse(&["--color"]).unwrap().color, Some(ColorFormat::Plain));
     assert_eq!(
         parse(&["--color", "hex"]).unwrap().color,
         Some(ColorFormat::Hex)
@@ -337,11 +317,6 @@ fn color_flag_with_explicit_format() {
         parse(&["--color", "hsl"]).unwrap().color,
         Some(ColorFormat::Hsl)
     );
-}
-
-#[cfg(feature = "color_picker")]
-#[test]
-fn color_conflicts_with_geometry_output_and_choose_output() {
     assert!(parse(&["--color", "-g"]).is_err());
     assert!(parse(&["--color", "-G", "0,0 10x10"]).is_err());
     assert!(parse(&["--color", "-o", "eDP-1"]).is_err());
@@ -368,10 +343,5 @@ fn silent_flag_and_alias() {
 fn log_level_flag_parses() {
     let cli = parse(&["--log-level", "debug"]).unwrap();
     assert_eq!(cli.log_level, Some(tracing::Level::DEBUG));
-}
-
-#[cfg(feature = "logger")]
-#[test]
-fn invalid_log_level_fails() {
     assert!(parse(&["--log-level", "not-a-level"]).is_err());
 }

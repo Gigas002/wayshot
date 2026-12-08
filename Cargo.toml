@@ -20,7 +20,6 @@ clap_complete_nushell = "4.6"
 dialoguer = { version = "0.12", features = ["fuzzy-select"] }
 dirs = "7.0"
 drm = "0.15"
-eyre = "0.6"
 flate2 = "1.1"
 gbm = "0.18"
 gl = "0.14"

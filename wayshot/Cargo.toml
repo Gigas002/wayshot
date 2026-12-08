@@ -82,12 +82,12 @@ completions = ["dep:clap_complete", "dep:clap_complete_nushell"]
 
 [build-dependencies]
 flate2.workspace = true
-eyre.workspace = true
 
 [dependencies]
 tracing.workspace = true
 tracing-subscriber = { workspace = true, optional = true }
 
+wayshot-core.workspace = true
 libwayshot.workspace = true
 
 clap.workspace = true
@@ -98,8 +98,8 @@ image = { workspace = true, features = ["png"] }
 jxl-encoder = { workspace = true, optional = true }
 
 dialoguer.workspace = true
-eyre.workspace = true
 jiff.workspace = true
+thiserror.workspace = true
 
 wl-clipboard-rs = { workspace = true, optional = true }
 libc = { workspace = true, optional = true }
@@ -118,6 +118,7 @@ tempfile.workspace = true
 
 [[bin]]
 name = "wayshot"
-path = "src/wayshot.rs"
+path = "src/main.rs"
 
 [lints]
+workspace = true

@@ -1,6 +1,7 @@
-use crate::clipboard::mime_type_for_encoding;
-use crate::utils::EncodingFormat;
 use wl_clipboard_rs::copy::MimeType;
+
+use super::mime_type_for_encoding;
+use crate::encoding::EncodingFormat;
 
 fn mime_str(encoding: EncodingFormat) -> String {
     match mime_type_for_encoding(encoding) {

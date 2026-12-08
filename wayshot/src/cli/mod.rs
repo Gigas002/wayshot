@@ -1,3 +1,5 @@
+//! Command-line argument definition using `clap`.
+
 use std::path::PathBuf;
 
 #[cfg(any(feature = "completions", feature = "color_picker"))]
@@ -12,12 +14,15 @@ use clap::{
 #[cfg(feature = "logger")]
 use tracing::Level;
 
-use crate::utils::EncodingFormat;
+use crate::encoding::EncodingFormat;
+
+#[cfg(test)]
+mod tests;
 
 /// Shell variants for completion generation.
 #[cfg(feature = "completions")]
 #[derive(Clone, Copy, Debug, ValueEnum)]
-pub enum Shell {
+pub(crate) enum Shell {
     Bash,
     Elvish,
     Fish,
@@ -28,8 +33,8 @@ pub enum Shell {
 
 /// Output format for the color picker (`--color`).
 #[cfg(feature = "color_picker")]
-#[derive(ValueEnum, Clone, Debug, Default, PartialEq)]
-pub enum ColorFormat {
+#[derive(ValueEnum, Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub(crate) enum ColorFormat {
     /// Print all channels in human-readable form (RGBA, float, hex).
     #[default]
     Plain,
@@ -38,6 +43,20 @@ pub enum ColorFormat {
     Rgb,
     Rgba,
     Hsl,
+}
+
+#[cfg(feature = "color_picker")]
+impl ColorFormat {
+    pub(crate) fn to_core(self) -> wayshot_core::ColorOutput {
+        match self {
+            Self::Plain => wayshot_core::ColorOutput::Plain,
+            Self::Hex => wayshot_core::ColorOutput::Hex,
+            Self::HexAlpha => wayshot_core::ColorOutput::HexAlpha,
+            Self::Rgb => wayshot_core::ColorOutput::Rgb,
+            Self::Rgba => wayshot_core::ColorOutput::Rgba,
+            Self::Hsl => wayshot_core::ColorOutput::Hsl,
+        }
+    }
 }
 
 fn get_styles() -> Styles {
@@ -49,14 +68,14 @@ fn get_styles() -> Styles {
 }
 
 #[derive(Parser)]
-#[command(version, about, styles=get_styles())]
-pub struct Cli {
+#[command(version, about, styles = get_styles())]
+pub(crate) struct Cli {
     // ─── Shell completions ────────────────────────────────────────────────────
     /// Generate shell completions and print to stdout.
     /// Example: wayshot --completions fish | source
     #[cfg(feature = "completions")]
     #[arg(long, value_name = "SHELL", exclusive = true, verbatim_doc_comment)]
-    pub completions: Option<Shell>,
+    pub(crate) completions: Option<Shell>,
 
     // ─── Positional argument ──────────────────────────────────────────────────
     /// Custom screenshot file path. Accepts:
@@ -64,28 +83,28 @@ pub struct Cli {
     ///   2. A file path — encoding is inferred from the extension.
     ///   3. `-` — write raw image bytes to stdout (no file is saved).
     #[arg(value_name = "FILE", verbatim_doc_comment)]
-    pub file: Option<PathBuf>,
+    pub(crate) file: Option<PathBuf>,
 
     // ─── Query commands (print info then exit; no screenshot is taken) ────────
     /// List all connected outputs by name.
     #[arg(short, long, alias = "list-outputs")]
-    pub list_outputs: bool,
+    pub(crate) list_outputs: bool,
 
     /// List all connected outputs with name, description, size and position in JSON format.
     #[arg(long)]
-    pub list_outputs_json: bool,
+    pub(crate) list_outputs_json: bool,
 
     /// List all connected outputs with name, description, size, and position.
     #[arg(long)]
-    pub list_outputs_info: bool,
+    pub(crate) list_outputs_info: bool,
 
-    /// List all active toplevel windows. You will see the information about id+title+identifier
+    /// List all active toplevel windows. You will see the information about id+title+identifier.
     #[arg(long, alias = "list-windows")]
-    pub list_toplevels: bool,
+    pub(crate) list_toplevels: bool,
 
-    /// List all active toplevel windows in JSON format
+    /// List all active toplevel windows in JSON format.
     #[arg(long, alias = "list-windows-json")]
-    pub list_toplevels_json: bool,
+    pub(crate) list_toplevels_json: bool,
 
     /// Click a point on screen and print its color values.
     /// Optionally accepts a format: plain (default), hex, hex-alpha, rgb, rgba, hsl.
@@ -97,13 +116,13 @@ pub struct Cli {
         default_missing_value = "plain",
         num_args = 0..=1,
     )]
-    pub color: Option<ColorFormat>,
+    pub(crate) color: Option<ColorFormat>,
 
     // ─── Capture target (what to capture) ────────────────────────────────────
     /// Interactively select a screen region to capture (requires the `selector` feature).
     /// To capture a known geometry (e.g. from slurp), use --geometry-string (-G) instead.
     #[arg(short, long, verbatim_doc_comment)]
-    pub geometry: bool,
+    pub(crate) geometry: bool,
 
     /// Capture a fixed screen region given as a geometry string in slurp/grim
     /// format "x,y widthxheight". Coordinates may be negative.
@@ -118,47 +137,47 @@ pub struct Cli {
         conflicts_with = "geometry",
         verbatim_doc_comment
     )]
-    pub geometry_string: Option<String>,
+    pub(crate) geometry_string: Option<String>,
 
     /// Background color (rgba hex) while selecting a region (geometry).
     /// Example: #00000050
     #[arg(long, value_name = "HEX_COLOR")]
-    pub geometry_background_color: Option<String>,
+    pub(crate) geometry_background_color: Option<String>,
 
     /// Foreground color (rgba hex) while selecting a region (geometry).
     /// Example: #ffffffff
     #[arg(long, value_name = "HEX_COLOR")]
-    pub geometry_foreground_color: Option<String>,
+    pub(crate) geometry_foreground_color: Option<String>,
 
     /// Capture a specific output/display by name.
     #[arg(short, long, conflicts_with_all = ["geometry", "geometry_string"])]
-    pub output: Option<String>,
+    pub(crate) output: Option<String>,
 
     /// Interactively choose an output/display to capture.
     #[arg(long, alias = "choose-output", conflicts_with_all = ["geometry", "geometry_string", "output"])]
-    pub choose_output: bool,
+    pub(crate) choose_output: bool,
 
     /// Capture a specific toplevel window by its identifier string.
     #[arg(long, alias = "window", conflicts_with_all = ["geometry", "geometry_string", "output", "choose_output", "choose_toplevel"])]
-    pub toplevel: Option<String>,
+    pub(crate) toplevel: Option<String>,
 
     /// Interactively choose a toplevel window to capture.
     #[arg(long, alias = "choose-window", conflicts_with_all = ["geometry", "geometry_string", "output", "choose_output", "toplevel"])]
-    pub choose_toplevel: bool,
+    pub(crate) choose_toplevel: bool,
 
     // ─── Capture options (how to capture) ────────────────────────────────────
     /// Include the cursor in the screenshot.
     #[arg(short, long)]
-    pub cursor: bool,
+    pub(crate) cursor: bool,
 
     /// Do not freeze the screen when selecting a region (geometry) or a point (color picker).
     /// Selection happens on the live display; the capture is taken after selection.
     #[arg(long)]
-    pub no_freeze: bool,
+    pub(crate) no_freeze: bool,
 
     /// Wait this many milliseconds before taking the screenshot. No delay when unset.
     #[arg(long, value_name = "MS")]
-    pub delay: Option<u32>,
+    pub(crate) delay: Option<u32>,
 
     // ─── Output options (where/how to save the image) ─────────────────────────
     /// Image encoding format. Defaults to the FILE extension, then to `png`.
@@ -168,24 +187,24 @@ pub struct Cli {
         visible_aliases = ["extension", "format", "file-format"],
         value_name = "FILE_EXTENSION"
     )]
-    pub encoding: Option<EncodingFormat>,
+    pub(crate) encoding: Option<EncodingFormat>,
 
     /// `strftime`-style format for the output file name.
     /// Defaults to `wayshot-%Y_%m_%d-%H_%M_%S`.
     #[arg(long, verbatim_doc_comment)]
-    pub file_name_format: Option<String>,
+    pub(crate) file_name_format: Option<String>,
 
     /// Copy the screenshot to the Wayland clipboard.
     /// Wayshot stays in the background offering the image until it is overwritten.
     #[cfg(feature = "clipboard")]
     #[arg(long, verbatim_doc_comment)]
-    pub clipboard: bool,
+    pub(crate) clipboard: bool,
 
     // ─── Notification options ─────────────────────────────────────────────────
-    /// Silents notification after screenshot
+    /// Silents notification after screenshot.
     #[cfg(feature = "notifications")]
     #[arg(long, alias = "no-notifications")]
-    pub silent: bool,
+    pub(crate) silent: bool,
 
     // ─── Global options ───────────────────────────────────────────────────────
     /// Path to the config file. Defaults to:
@@ -194,11 +213,15 @@ pub struct Cli {
     ///   3. Built-in defaults when no file is found.
     ///
     /// A file that doesn't parse, or has an unknown key, is an error.
-    #[arg(long, verbatim_doc_comment)]
-    pub config: Option<PathBuf>,
+    #[arg(long, conflicts_with = "no_config", verbatim_doc_comment)]
+    pub(crate) config: Option<PathBuf>,
+
+    /// Ignore the default configuration file and use built-in defaults.
+    #[arg(long, conflicts_with = "config")]
+    pub(crate) no_config: bool,
 
     /// Log level written to stderr.
     #[cfg(feature = "logger")]
     #[arg(long)]
-    pub log_level: Option<Level>,
+    pub(crate) log_level: Option<Level>,
 }

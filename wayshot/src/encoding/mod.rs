@@ -1,0 +1,277 @@
+//! Image encoding formats and encoders (PNG, JPEG, PPM, QOI, WebP, AVIF, JXL).
+
+use std::borrow::Cow;
+use std::fmt::Display;
+use std::io::Cursor;
+use std::path::PathBuf;
+use std::str::FromStr;
+
+use clap::ValueEnum;
+use image::{
+    DynamicImage, RgbImage,
+    codecs::png::{CompressionType, FilterType, PngEncoder},
+};
+#[cfg(feature = "jxl")]
+use jxl_encoder::{LosslessConfig, LossyConfig, PixelLayout};
+use serde::{Deserialize, Serialize};
+use wayshot_core::strip_opaque_alpha;
+
+use crate::error::AppError;
+
+#[cfg(test)]
+mod tests;
+
+/// zlib level 3: 3.5-4.3x faster than "default" (image's balanced level,
+/// zlib 6) on a photo, for files about 3 % larger; screens of text are
+/// about as large too. Level 1 and "fast" are faster still, but make text
+/// screenshots 30-130 % larger.
+pub(crate) const DEFAULT_PNG_LEVEL: u8 = 3;
+
+/// Resolved PNG encoder settings.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub(crate) struct PngSettings {
+    pub(crate) compression: CompressionType,
+    pub(crate) filter: FilterType,
+}
+
+impl Default for PngSettings {
+    fn default() -> Self {
+        Self {
+            compression: CompressionType::Level(DEFAULT_PNG_LEVEL),
+            filter: FilterType::Adaptive,
+        }
+    }
+}
+
+/// Resolved JPEG-XL encoder settings.
+#[derive(Clone, Debug, PartialEq)]
+pub(crate) struct JxlSettings {
+    pub(crate) lossless: bool,
+    pub(crate) distance: f32,
+    pub(crate) effort: u8,
+}
+
+impl Default for JxlSettings {
+    fn default() -> Self {
+        Self {
+            lossless: false,
+            distance: 1.0,
+            effort: 7,
+        }
+    }
+}
+
+/// Supported image encoding formats.
+#[derive(Debug, Copy, Clone, PartialEq, Eq, ValueEnum, Serialize, Deserialize, Default)]
+#[serde(rename_all = "snake_case")]
+pub(crate) enum EncodingFormat {
+    /// JPG/JPEG encoder.
+    #[cfg(feature = "jpeg")]
+    Jpg,
+    /// PNG encoder (default).
+    #[default]
+    Png,
+    /// PPM encoder.
+    #[cfg(feature = "pnm")]
+    Ppm,
+    /// QOI encoder.
+    #[cfg(feature = "qoi")]
+    Qoi,
+    /// WebP encoder.
+    #[cfg(feature = "webp")]
+    Webp,
+    /// AVIF encoder. Requires the `avif` Cargo feature.
+    #[cfg(feature = "avif")]
+    Avif,
+    /// JPEG-XL encoder. Requires the `jxl` Cargo feature.
+    #[cfg(feature = "jxl")]
+    Jxl,
+}
+
+impl From<EncodingFormat> for image::ImageFormat {
+    fn from(format: EncodingFormat) -> Self {
+        match format {
+            #[cfg(feature = "jpeg")]
+            EncodingFormat::Jpg => image::ImageFormat::Jpeg,
+            EncodingFormat::Png => image::ImageFormat::Png,
+            #[cfg(feature = "pnm")]
+            EncodingFormat::Ppm => image::ImageFormat::Pnm,
+            #[cfg(feature = "qoi")]
+            EncodingFormat::Qoi => image::ImageFormat::Qoi,
+            #[cfg(feature = "webp")]
+            EncodingFormat::Webp => image::ImageFormat::WebP,
+            #[cfg(feature = "avif")]
+            EncodingFormat::Avif => image::ImageFormat::Avif,
+            // JXL is handled via encode_image; this fallback should never be reached.
+            #[cfg(feature = "jxl")]
+            EncodingFormat::Jxl => image::ImageFormat::Png,
+        }
+    }
+}
+
+impl TryFrom<&PathBuf> for EncodingFormat {
+    type Error = String;
+
+    fn try_from(value: &PathBuf) -> Result<Self, Self::Error> {
+        let ext = value.extension().ok_or_else(|| {
+            format!(
+                "no extension in {} to deduce encoding format",
+                value.display()
+            )
+        })?;
+        let ext_str = ext
+            .to_str()
+            .ok_or_else(|| format!("extension in {} is not valid unicode", value.display()))?;
+        ext_str.parse()
+    }
+}
+
+impl Display for EncodingFormat {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "{}", Into::<&str>::into(*self))
+    }
+}
+
+impl From<EncodingFormat> for &str {
+    fn from(format: EncodingFormat) -> Self {
+        match format {
+            #[cfg(feature = "jpeg")]
+            EncodingFormat::Jpg => "jpg",
+            EncodingFormat::Png => "png",
+            #[cfg(feature = "pnm")]
+            EncodingFormat::Ppm => "ppm",
+            #[cfg(feature = "qoi")]
+            EncodingFormat::Qoi => "qoi",
+            #[cfg(feature = "webp")]
+            EncodingFormat::Webp => "webp",
+            #[cfg(feature = "avif")]
+            EncodingFormat::Avif => "avif",
+            #[cfg(feature = "jxl")]
+            EncodingFormat::Jxl => "jxl",
+        }
+    }
+}
+
+impl FromStr for EncodingFormat {
+    type Err = String;
+
+    fn from_str(s: &str) -> Result<Self, Self::Err> {
+        match s {
+            #[cfg(feature = "jpeg")]
+            "jpg" | "jpeg" => Ok(Self::Jpg),
+            "png" => Ok(Self::Png),
+            #[cfg(feature = "pnm")]
+            "ppm" => Ok(Self::Ppm),
+            #[cfg(feature = "qoi")]
+            "qoi" => Ok(Self::Qoi),
+            #[cfg(feature = "webp")]
+            "webp" => Ok(Self::Webp),
+            #[cfg(feature = "avif")]
+            "avif" => Ok(Self::Avif),
+            #[cfg(feature = "jxl")]
+            "jxl" => Ok(Self::Jxl),
+            _ => Err(format!("unsupported extension '{s}'")),
+        }
+    }
+}
+
+/// Encode `image` to raw bytes using the given format and per-format settings.
+///
+/// This is the single encoding path used for file output, stdout, and clipboard.
+pub(crate) fn encode_image(
+    image: &DynamicImage,
+    encoding: EncodingFormat,
+    jxl: &JxlSettings,
+    png: &PngSettings,
+) -> Result<Vec<u8>, AppError> {
+    #[cfg(not(feature = "jxl"))]
+    let _ = jxl;
+
+    match encoding {
+        #[cfg(feature = "jxl")]
+        EncodingFormat::Jxl => encode_to_jxl_bytes(image, jxl.lossless, jxl.distance, jxl.effort),
+        EncodingFormat::Png => encode_to_png_bytes(image, png.compression, png.filter),
+        #[cfg(feature = "pnm")]
+        EncodingFormat::Ppm => encode_to_ppm_bytes(image),
+        #[cfg(any(feature = "jpeg", feature = "qoi", feature = "webp", feature = "avif"))]
+        _ => {
+            let mut buf = Cursor::new(Vec::new());
+            image
+                .write_to(&mut buf, encoding.into())
+                .map_err(|e| AppError::Encode(e.to_string()))?;
+            Ok(buf.into_inner())
+        }
+    }
+}
+
+#[cfg(feature = "jxl")]
+fn encode_to_jxl_bytes(
+    image: &DynamicImage,
+    lossless: bool,
+    distance: f32,
+    effort: u8,
+) -> Result<Vec<u8>, AppError> {
+    let pixels_rgb8 = image.to_rgb8();
+    let pixels = pixels_rgb8.as_raw();
+    let w = image.width();
+    let h = image.height();
+    let encoded = if lossless {
+        LosslessConfig::new()
+            .with_effort(effort)
+            .encode(pixels, w, h, PixelLayout::Rgb8)
+    } else {
+        LossyConfig::new(distance)
+            .with_effort(effort)
+            .encode(pixels, w, h, PixelLayout::Rgb8)
+    };
+    encoded.map_err(|e| AppError::Encode(e.to_string()))
+}
+
+/// A binary PPM (P6). `image` writes an RGBA image as PAM (P7), which most
+/// PPM readers (PIL, many viewers) reject; PPM has no alpha, so it is
+/// dropped (transparent gaps between outputs come out black).
+#[cfg(feature = "pnm")]
+fn encode_to_ppm_bytes(image: &DynamicImage) -> Result<Vec<u8>, AppError> {
+    use image::codecs::pnm::{PnmEncoder, PnmSubtype, SampleEncoding};
+    let mut buf = Vec::new();
+    let encoder =
+        PnmEncoder::new(&mut buf).with_subtype(PnmSubtype::Pixmap(SampleEncoding::Binary));
+    let rgb = match image {
+        DynamicImage::ImageRgb8(rgb) => Cow::Borrowed(rgb),
+        _ => Cow::Owned(image.to_rgb8()),
+    };
+    rgb.write_with_encoder(encoder)
+        .map_err(|e| AppError::Encode(e.to_string()))?;
+    Ok(buf)
+}
+
+fn encode_to_png_bytes(
+    image: &DynamicImage,
+    compression: CompressionType,
+    filter: FilterType,
+) -> Result<Vec<u8>, AppError> {
+    let mut buf = Cursor::new(Vec::new());
+    let image = without_opaque_alpha(image);
+    image
+        .write_with_encoder(PngEncoder::new_with_quality(&mut buf, compression, filter))
+        .map_err(|e| AppError::Encode(e.to_string()))?;
+    Ok(buf.into_inner())
+}
+
+/// Screens are opaque, but captures are RGBA. When every pixel is opaque
+/// the alpha channel carries nothing, and dropping it makes PNG encoding
+/// about 30 % faster and the file 13 % smaller. A capture with transparent
+/// parts (the gaps of a layout that isn't a rectangle) keeps it.
+pub(crate) fn without_opaque_alpha(image: &DynamicImage) -> Cow<'_, DynamicImage> {
+    match image {
+        DynamicImage::ImageRgba8(rgba) => match strip_opaque_alpha(rgba.as_raw()) {
+            Some(rgb_bytes) => {
+                let rgb = RgbImage::from_raw(rgba.width(), rgba.height(), rgb_bytes)
+                    .expect("strip_opaque_alpha preserves pixel count");
+                Cow::Owned(DynamicImage::ImageRgb8(rgb))
+            }
+            None => Cow::Borrowed(image),
+        },
+        _ => Cow::Borrowed(image),
+    }
+}

@@ -1,52 +1,63 @@
-extern crate flate2;
-use eyre::{ContextCompat, Result};
-use flate2::{Compression, write::GzEncoder};
+//! Compiles and compresses scdoc man pages from `./docs/*.scd` when `scdoc` is installed.
+
 use std::{
     fs::{File, OpenOptions, read_dir},
-    io::{BufReader, ErrorKind, copy},
-    path::Path,
+    io::{self, BufReader, ErrorKind, copy},
+    path::{Path, PathBuf},
     process::{Command, Stdio},
 };
 
-fn main() -> Result<()> {
+use flate2::{Compression, write::GzEncoder};
+
+fn main() -> io::Result<()> {
+    println!("cargo:rerun-if-env-changed=CARGO_PUBLISH");
     if std::env::var("CARGO_PUBLISH").is_ok() {
         return Ok(());
     }
-    if let Err(e) = Command::new("scdoc")
-        .stdin(Stdio::null())
-        .stdout(Stdio::null())
-        .stderr(Stdio::null())
-        .spawn()
-        && let ErrorKind::NotFound = e.kind()
-    {
+
+    let docs_dir = Path::new("./docs");
+    if !docs_dir.is_dir() {
+        return Ok(());
+    }
+    println!("cargo:rerun-if-changed=docs");
+
+    let mut scd_files = find_scd_files(docs_dir)?;
+    scd_files.sort();
+    for src in &scd_files {
+        println!("cargo:rerun-if-changed={}", src.display());
+    }
+
+    if !scdoc_available() {
         return Ok(());
     }
 
-    // We just append "out" so it's easy to find all the scdoc output later in line 38.
-    let man_pages: Vec<(String, String)> = read_and_replace_by_ext("./docs", ".scd", ".out")?;
-    for man_page in man_pages {
-        let output = OpenOptions::new()
-            .write(true)
-            .create(true)
-            .truncate(true)
-            .open(Path::new(&man_page.1))?;
-        _ = Command::new("scdoc")
-            .stdin(Stdio::from(File::open(man_page.0)?))
-            .stdout(output)
-            .spawn();
-    }
+    for src in scd_files {
+        let out_path = src.with_extension("out");
+        let gz_path = src.with_extension("gz");
 
-    // Gzipping the man pages
-    let scdoc_output_files: Vec<(String, String)> =
-        read_and_replace_by_ext("./docs", ".out", ".gz")?;
-    for scdoc_output in scdoc_output_files {
-        let mut input = BufReader::new(File::open(scdoc_output.0)?);
-        let output = OpenOptions::new()
+        let out_file = OpenOptions::new()
             .write(true)
             .create(true)
             .truncate(true)
-            .open(Path::new(&scdoc_output.1))?;
-        let mut encoder = GzEncoder::new(output, Compression::default());
+            .open(&out_path)?;
+        let status = Command::new("scdoc")
+            .stdin(Stdio::from(File::open(&src)?))
+            .stdout(out_file)
+            .status()?;
+        if !status.success() {
+            return Err(io::Error::other(format!(
+                "scdoc failed on {} with status {status}",
+                src.display()
+            )));
+        }
+
+        let mut input = BufReader::new(File::open(&out_path)?);
+        let gz_file = OpenOptions::new()
+            .write(true)
+            .create(true)
+            .truncate(true)
+            .open(&gz_path)?;
+        let mut encoder = GzEncoder::new(gz_file, Compression::default());
         copy(&mut input, &mut encoder)?;
         encoder.finish()?;
     }
@@ -54,31 +65,29 @@ fn main() -> Result<()> {
     Ok(())
 }
 
-fn read_and_replace_by_ext(
-    path: &str,
-    search: &str,
-    replace: &str,
-) -> Result<Vec<(String, String)>> {
-    let mut files: Vec<(String, String)> = Vec::new();
-    for path in read_dir(path)? {
-        let path = path?;
-        if path.file_type()?.is_dir() {
+fn scdoc_available() -> bool {
+    match Command::new("scdoc")
+        .stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .stderr(Stdio::null())
+        .status()
+    {
+        Ok(_) => true,
+        Err(e) if e.kind() == ErrorKind::NotFound => false,
+        Err(_) => false,
+    }
+}
+
+fn find_scd_files(dir: &Path) -> io::Result<Vec<PathBuf>> {
+    let mut files = Vec::new();
+    for entry in read_dir(dir)? {
+        let entry = entry?;
+        if entry.file_type()?.is_dir() {
             continue;
         }
-
-        if let Some(file_name) = path.path().to_str() {
-            if *path
-                .path()
-                .extension()
-                .wrap_err_with(|| format!("no extension found for {}", path.path().display()))?
-                .to_string_lossy()
-                != search[1..]
-            {
-                continue;
-            }
-
-            let file = file_name.replace(search, replace);
-            files.push((file_name.to_string(), file));
+        let path = entry.path();
+        if path.extension().and_then(|e| e.to_str()) == Some("scd") {
+            files.push(path);
         }
     }
     Ok(files)

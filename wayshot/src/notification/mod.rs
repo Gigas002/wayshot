@@ -1,22 +1,33 @@
 //! Desktop notifications via `notify-rust` (D-Bus / libnotify).
 
-use eyre::Error;
-use notify_rust::{Hint, Notification, Urgency};
 use std::path::Path;
 use std::process::Command;
 
+use notify_rust::{Hint, Notification, Urgency};
+
+use crate::app::ShotResult;
 use crate::config::NotificationConfig;
-use crate::screenshot::ShotResult;
+use crate::error::AppError;
+
+#[cfg(test)]
+mod tests;
 
 const DEFAULT_TIMEOUT_MS: i32 = 5000;
 
-/// Where the screenshot went, for the notification's text.
+/// Describes where the captured screenshot was delivered, for the notification body.
+#[derive(Debug, Clone, Copy)]
 pub(crate) struct Delivery<'a> {
     pub(crate) saved_to: Option<&'a Path>,
     pub(crate) clipboard: bool,
 }
 
-pub fn send_success(result: &ShotResult, delivery: Delivery, config: &NotificationConfig) {
+/// Sends a desktop notification for a completed screenshot, forking a child to listen for
+/// the "Open Folder" click action when a file was saved.
+pub(crate) fn send_success(
+    result: &ShotResult,
+    delivery: Delivery<'_>,
+    config: &NotificationConfig,
+) {
     let mut notification = build_base_notification(config, true);
     notification.urgency(Urgency::Normal);
     notification.body(&success_body(result, &delivery));
@@ -27,7 +38,11 @@ pub fn send_success(result: &ShotResult, delivery: Delivery, config: &Notificati
         notification.action("open_location", "Open Folder");
         notification.action("default", "Open Folder");
 
-        match unsafe { libc::fork() } {
+        #[allow(unsafe_code)]
+        // SAFETY: `wayshot` is single-threaded at notification time (capture threads have
+        // joined); the child waits for a D-Bus notification action and exits cleanly.
+        let pid = unsafe { libc::fork() };
+        match pid {
             0 => {
                 if let Ok(handle) = notification.show() {
                     handle.wait_for_action(|action| {
@@ -53,9 +68,8 @@ pub fn send_success(result: &ShotResult, delivery: Delivery, config: &Notificati
     }
 }
 
-/// "Screenshot of output 'DP-1' saved to wayshot-….png": says "saved" only
-/// when a file was written (it said so for `--clipboard` or `-` too).
-pub(crate) fn success_body(result: &ShotResult, delivery: &Delivery) -> String {
+/// Formats the notification body, reporting "saved" only when a file was actually written.
+pub(crate) fn success_body(result: &ShotResult, delivery: &Delivery<'_>) -> String {
     let what = match result {
         ShotResult::Output { name } => format!("Screenshot of output '{name}'"),
         ShotResult::Toplevel { identifier } => format!("Screenshot of toplevel '{identifier}'"),
@@ -76,10 +90,8 @@ pub(crate) fn success_body(result: &ShotResult, delivery: &Delivery) -> String {
     }
 }
 
-/// The "Open Folder" action. The default opens the folder with `xdg-open`
-/// as one argument; it used to go through `sh -c "xdg-open {dir}"`, which
-/// split a folder name with spaces and ran `$(…)` in one. A configured
-/// `action` is a shell command, as documented.
+/// Builds the "Open Folder" command. The default invokes `xdg-open` directly without a shell;
+/// an explicit `[notification] action` is executed via `sh -c` as documented.
 pub(crate) fn open_folder_command(config: &NotificationConfig, dir: &Path) -> Command {
     match &config.action {
         Some(custom) => {
@@ -95,7 +107,8 @@ pub(crate) fn open_folder_command(config: &NotificationConfig, dir: &Path) -> Co
     }
 }
 
-pub fn send_failure(error: &Error, config: &NotificationConfig) {
+/// Sends a critical desktop notification describing a capture failure.
+pub(crate) fn send_failure(error: &AppError, config: &NotificationConfig) {
     let _ = build_base_notification(config, false)
         .urgency(Urgency::Critical)
         .body(&error.to_string())

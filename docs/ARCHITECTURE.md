@@ -19,7 +19,6 @@ repository root, not in `crates/` (§2).
 
 ### Migration pending
 
-- `wayshot` CLI still holds domain helpers (slurp geometry parsing, color formatting, opaque alpha stripping), is not yet in directory modules with sibling `tests.rs` or `[lints] workspace = true`, still uses `eyre`, and lacks `app/` ports, `--no-config`, and exit code `2` on usage/config errors.
 - Crates do not yet share the unified workspace version (`1.8.0`).
 
 ---
