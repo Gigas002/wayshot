@@ -2,9 +2,14 @@ target
 result
 *.gz
 *.out
+*.profraw
+lcov*.info
 .direnv
 *.jpg
 *.jpeg
 *.png
 *.ppm
 *.qoi
+*.webp
+*.avif
+*.jxl

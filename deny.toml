@@ -1,39 +1,47 @@
+# cargo-deny policy (docs/ARCHITECTURE.md §10). `cargo deny check` is a quality gate.
+
 [graph]
 all-features = true
 
+[advisories]
+ignore = [
+    # `paste` (a proc macro, unmaintained but finished) comes in through
+    # image's AVIF encoder (ravif -> rav1e); there is no maintained release
+    # of rav1e without it yet. Remove once rav1e drops it (docs/DECISIONS.md).
+    { id = "RUSTSEC-2024-0436", reason = "transitive via rav1e (avif); no fix upstream" },
+]
+
 [licenses]
+# Permissive licenses globally; crate-scoped exceptions are justified in docs/DECISIONS.md.
 allow = [
-    "MIT",
     "Apache-2.0",
     "Apache-2.0 WITH LLVM-exception",
     "BSD-2-Clause",
     "BSD-3-Clause",
     "ISC",
-    "Zlib",
+    "MIT",
+    "MPL-2.0",
     "NCSA",
     "Unicode-3.0",
-    "MPL-2.0",
+    "Zlib",
 ]
 confidence-threshold = 0.8
 exceptions = [
-    # wayshot depends on GPL-3.0 so we need to make an exception
+    # wayshot is GPL-3.0-or-later; optional jxl-encoder is AGPL-3.0-or-later (docs/DECISIONS.md).
     { allow = ["GPL-3.0-only", "GPL-3.0-or-later"], crate = "wayshot" },
     { allow = ["AGPL-3.0-only", "AGPL-3.0-or-later"], crate = "jxl-encoder" },
     { allow = ["AGPL-3.0-only", "AGPL-3.0-or-later"], crate = "jxl-encoder-simd" },
 ]
-private = { ignore = true }
 
-[advisories]
-db-urls = ["https://github.com/rustsec/advisory-db"]
-ignore = [
-    # `paste` (a proc macro, unmaintained but finished) comes in through
-    # image's AVIF encoder (ravif -> rav1e); there is no maintained release
-    # of rav1e without it yet. Remove once rav1e drops it.
-    { id = "RUSTSEC-2024-0436", reason = "transitive via rav1e (avif); no fix upstream" },
-]
+[licenses.private]
+ignore = true
 
 [bans]
 multiple-versions = "warn"
+wildcards = "deny"
+allow-wildcard-paths = true
 
 [sources]
+unknown-registry = "deny"
+unknown-git = "deny"
 allow-registry = ["https://github.com/rust-lang/crates.io-index"]

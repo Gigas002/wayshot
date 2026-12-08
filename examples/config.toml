@@ -7,7 +7,7 @@ cursor = false
 freeze = true
 # delay in milliseconds before taking the screenshot; omit or leave unset for no delay
 # delay = 0
-# should copy screenshot to clipborad?
+# should copy screenshot to clipboard?
 clipboard = false
 # should write screenshot as file in filesystem?
 file = true

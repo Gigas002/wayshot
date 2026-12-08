@@ -22,7 +22,7 @@ screencast = ["dmabuf"]
 [dependencies]
 tracing.workspace = true
 image.workspace = true
-memmap2 = "0.9"
+memmap2.workspace = true
 rustix = { workspace = true, features = ["fs", "shm"] }
 thiserror.workspace = true
 
@@ -32,11 +32,11 @@ wayland-protocols = { workspace = true, features = [
 	"staging",
 	"unstable",
 ] }
-wayland-protocols-wlr = { version = "0.3", features = ["client"] }
-wayland-backend = { version = "0.3", features = ["client_system"] }
+wayland-protocols-wlr.workspace = true
+wayland-backend.workspace = true
 
-gbm = { version = "0.18", optional = true }
-drm = { version = "0.15", optional = true }
+gbm = { workspace = true, optional = true }
+drm = { workspace = true, optional = true }
 
 gl = { workspace = true, optional = true }
 r-egl-wayland = { workspace = true, optional = true }

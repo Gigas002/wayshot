@@ -81,8 +81,8 @@ notifications = ["dep:notify-rust", "dep:libc"]
 completions = ["dep:clap_complete", "dep:clap_complete_nushell"]
 
 [build-dependencies]
-flate2 = "1.1"
-eyre = "0.6"
+flate2.workspace = true
+eyre.workspace = true
 
 [dependencies]
 tracing.workspace = true
@@ -90,30 +90,27 @@ tracing-subscriber = { workspace = true, optional = true }
 
 libwayshot.workspace = true
 
-clap = { version = "4.6", features = ["derive"] }
-clap_complete = { version = "4.6", optional = true }
-clap_complete_nushell = { version = "4.6", optional = true }
+clap.workspace = true
+clap_complete = { workspace = true, optional = true }
+clap_complete_nushell = { workspace = true, optional = true }
 
 image = { workspace = true, features = ["png"] }
-jxl-encoder = { version = "0.3", optional = true }
+jxl-encoder = { workspace = true, optional = true }
 
-dialoguer = { version = "0.12", features = ["fuzzy-select"] }
-eyre = "0.6"
-jiff = "1"
+dialoguer.workspace = true
+eyre.workspace = true
+jiff.workspace = true
 
-wl-clipboard-rs = { version = "0.9", optional = true }
+wl-clipboard-rs = { workspace = true, optional = true }
 libc = { workspace = true, optional = true }
 
-shellexpand = "3.1"
-toml = { version = "1.1", default-features = false, features = [
-	"parse",
-	"serde",
-] }
-serde = { version = "1.0", features = ["derive"] }
-serde_json.version = "1"
-dirs = "7.0"
-libwaysip = { version = "0.7", optional = true }
-notify-rust = { version = "4.17", optional = true }
+shellexpand.workspace = true
+toml.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+dirs.workspace = true
+libwaysip = { workspace = true, optional = true }
+notify-rust = { workspace = true, optional = true }
 
 [[bin]]
 name = "wayshot"

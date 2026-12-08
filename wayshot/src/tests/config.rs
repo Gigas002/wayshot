@@ -306,7 +306,7 @@ fn load_rejects_unknown_keys_and_values() {
 /// values as the built-in defaults where it sets them.
 #[test]
 fn example_config_loads() {
-    let path = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../config.toml");
+    let path = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../examples/config.toml");
     let config = Config::load(&path).unwrap().expect("example config exists");
     let (base, default) = (config.base.unwrap(), Base::default());
     assert_eq!(base.cursor, default.cursor);

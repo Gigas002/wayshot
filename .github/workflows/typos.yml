@@ -1,22 +1,15 @@
----
-# yamllint disable rule:line-length
-name: check_typos
+name: typos
 
-on: # yamllint disable-line rule:truthy
-    push:
-    pull_request:
-        branches:
-            - "**"
+on:
+  push:
+  pull_request:
 
 permissions:
-    contents: read
+  contents: read
 
 jobs:
-    build:
-        runs-on: ubuntu-latest
-
-        steps:
-            - uses: actions/checkout@v7
-
-            - name: typos-action
-              uses: crate-ci/typos@v1
+  typos:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: crate-ci/typos@v1

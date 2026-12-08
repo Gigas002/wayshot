@@ -1,0 +1,100 @@
+# Decisions
+
+Why wayshot is the way it is. One entry per decision: dependencies above all
+(ARCHITECTURE.md §10.2), but also layouts, formats and trade-offs a newcomer would
+question. Newest last. When a decision is reversed, add a new entry and point the old one
+to it; don't delete history.
+
+Format:
+
+```markdown
+## <YYYY-MM-DD> <short title>
+
+**Decision**: <what>. **Why**: <the reason, the constraint>. **Alternatives**: <what else
+was considered, and why not>. **Cost**: <weight, binary size, lock-in>, if any.
+```
+
+---
+
+## 2026-12-08 Remove `waymirror-egl` and `waymirror` example
+
+**Decision** (the user, through the QA selector): remove the unpublished `waymirror-egl`
+demo crate and the `libwayshot` `waymirror` example completely; keep `libwayshot`'s
+`dmabuf`, `egl` and `screencast` library features. **Why**: `waymirror-egl` was a demo
+binary that pulled in `gl_loader` (requiring a `CECILL-2.1` license exception) and
+`wayland-egl`. **Alternatives**: keeping and refactoring `waymirror-egl`. **Cost**: none
+for `libwayshot` or `wayshot` users.
+
+## 2026-12-08 The rust template's rules, docs, gates and target crates
+
+**Decision** (the user, through the QA selector): wayshot adopts the rust template's
+architecture (`docs/ARCHITECTURE.md`), crate rules (`docs/CRATES.md`, checked by
+`scripts/check_crates.py`), scripts, quality gates and agent docs. The crates stay at the
+repository root: headless domain logic (`wayshot-core`, BSD-2-Clause), Wayland screen
+capture platform (`libwayshot`, BSD-2-Clause, depending on `wayshot-core`, with a
+`testing` feature for private headless sway live tests), and the CLI frontend (`wayshot`,
+GPL-3.0-or-later). **Why**: compiler-enforced boundary between pure geometry/transform/pixel
+logic and Wayland IO, matching `waysip` and the owner's other Rust projects, while keeping
+`libwayshot`'s name and role for downstream callers. **Alternatives**: splitting out an
+additional `wayshot-wayland` crate (heavy boilerplate around tightly coupled SHM/dmabuf/EGL
+frame lifecycles); keeping only two crates (no compiler-enforced domain boundary).
+**Cost**: publishing `wayshot-core` before `libwayshot`.
+
+## 2026-12-08 One workspace version (`1.8.0`), template CI in Arch container
+
+**Decision** (the user, through the QA selector): unify all workspace crates
+(`wayshot-core`, `libwayshot`, `wayshot`) under one `[workspace.package]` version
+(`1.8.0`, per ARCHITECTURE.md §13). Replace the check workflows with the template's build,
+lint (fmt, crates, clippy ×3), test (×3 + codecov), doc, typos and deny workflows running
+in `archlinux:latest` where compilation is needed; keep `deploy_libwayshot.yml` (publishing
+`wayshot-core` before `libwayshot`), `deploy_wayshot.yml`, `nix.yml`, the Nix flake and the
+Makefile. **Why**: strict compliance with ARCHITECTURE.md §13 and 1-to-1 parity between
+`scripts/gates.sh` and CI. **Alternatives**: separate 0.x/1.x versions for `libwayshot` and
+`wayshot`. **Cost**: bumps `libwayshot` from `0.10.0` to `1.8.0`.
+
+## 2026-12-08 Keep `libwaysip` on crates.io `0.7`
+
+**Decision** (the user, through the QA selector): `wayshot`'s `selector` feature stays on
+crates.io `libwaysip = "0.7"` until `libwaysip` 0.8 is published. **Why**: keeps `wayshot`
+standalone, CI-reproducible, publishable, and `cargo deny` clean (`unknown-git = deny`).
+**Alternatives**: temporary local path dependency on `../waysip/libwaysip`. **Cost**:
+adopting `libwaysip` 0.8's API waits for a follow-up bump after 0.8 is published.
+
+## 2026-12-08 CLI conventions, PNG default level 3, and default Cargo features
+
+**Decision** (the user, through the QA selector): adopt template CLI conventions (exit code
+2 for bad usage and bad config files; add `--no-config`), keep default PNG compression
+level 3 (3.5–4.3× faster on photos for ~3 % larger files), and keep `wayshot`'s existing
+default Cargo features (all formats + `selector`, `clipboard`, `color_picker`,
+`completions`, `logger`, `notifications`) while passing all three gate levels.
+**Why**: consistency with `waysip` and ARCHITECTURE.md §3.3/§4.3 without breaking packagers
+or `cargo install wayshot` users. **Alternatives**: dropping `avif`/`jxl` from default
+features; keeping exit code 1 for bad config. **Cost**: default builds still include `avif`
+(`rav1e`, which requires the `paste` RUSTSEC-2024-0436 ignore in `deny.toml`) and `jxl`.
+
+## 2026-12-08 `unsafe` denied, not forbidden
+
+**Decision**: the workspace denies `unsafe_code` instead of forbidding it, allowing `unsafe`
+only in place with `// SAFETY:` comments where required by OS/FFI boundaries: `MmapMut` in
+`libwayshot` SHM capture, EGL/GL FFI calls in `libwayshot::egl`, and `libc::fork`/`dup2`
+for persistent Wayland clipboard and notification action background children in `wayshot`.
+**Why**: mapping compositor shared memory, calling EGL/OpenGL C entry points, and forking a
+background clipboard/notification server require `unsafe` in Rust. `wayshot-core` has zero
+`unsafe` (`#![forbid(unsafe_code)]`).
+
+## 2026-12-08 Replace `eyre` with `thiserror` error enum in `wayshot`
+
+**Decision**: drop `eyre` from `wayshot` (binary and `build.rs`) and use a structured
+`thiserror` error enum (`AppError` / `UsageError`) mapped to exit codes (`0`, `1`, `2`) in
+`main.rs`, per ARCHITECTURE.md §6. **Why**: explicit, testable error variants that name
+their input, fewer dependencies, and consistent exit code mapping. **Alternatives**:
+keeping `eyre`. **Cost**: none.
+
+## 2026-12-08 `deny.toml` license exceptions and `paste` advisory ignore
+
+**Decision**: `deny.toml` allows permissive licenses globally and grants crate-scoped
+exceptions for `wayshot` (`GPL-3.0-or-later`), `jxl-encoder` and `jxl-encoder-simd`
+(`AGPL-3.0-or-later`, compatible with GPL-3.0-or-later in the binary, behind the optional
+`jxl` feature). `RUSTSEC-2024-0436` (`paste` unmaintained proc-macro) is ignored because it
+enters transitively through `image`'s `avif` feature (`ravif` → `rav1e`) with no upstream
+release removing it yet.
