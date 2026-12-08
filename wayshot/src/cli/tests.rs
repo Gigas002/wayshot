@@ -321,6 +321,9 @@ fn color_flag_parsing_and_conflicts() {
     assert!(parse(&["--color", "-G", "0,0 10x10"]).is_err());
     assert!(parse(&["--color", "-o", "eDP-1"]).is_err());
     assert!(parse(&["--color", "--choose-output"]).is_err());
+    // Regression: --color previously forgot to conflict with toplevel capture targets.
+    assert!(parse(&["--color", "--toplevel", "x"]).is_err());
+    assert!(parse(&["--color", "--choose-toplevel"]).is_err());
 }
 
 #[cfg(feature = "clipboard")]

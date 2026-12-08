@@ -66,6 +66,12 @@ fn load_rejects_unknown_keys_and_values() {
         ("[encoding.png]\nfilter = \"paethh\"\n", "paethh"),
         ("[base]\nlog_level = \"verbose\"\n", "verbose"),
         ("[notification]\ntimeout = 5\n", "timeout"),
+        // Regression: out-of-range/NaN JXL distance and effort were accepted at config load.
+        ("[encoding.jxl]\ndistance = -1.0\n", "distance"),
+        ("[encoding.jxl]\ndistance = 30.0\n", "distance"),
+        ("[encoding.jxl]\ndistance = nan\n", "distance"),
+        ("[encoding.jxl]\neffort = 0\n", "effort"),
+        ("[encoding.jxl]\neffort = 11\n", "effort"),
     ] {
         let path = write_temp_toml("unknown", toml);
         let result = FileConfig::load_optional(&path);

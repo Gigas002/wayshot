@@ -98,6 +98,21 @@ impl FileConfig {
                  (none, sub, up, avg, paeth, adaptive)"
             )));
         }
+        let jxl = self.encoding.as_ref().and_then(|e| e.jxl.as_ref());
+        if let Some(distance) = jxl.and_then(|j| j.distance)
+            && (!distance.is_finite() || !(0.0..=25.0).contains(&distance))
+        {
+            return Err(invalid(format!(
+                "[encoding.jxl] distance: {distance} is out of range (0.0-25.0)"
+            )));
+        }
+        if let Some(effort) = jxl.and_then(|j| j.effort)
+            && !(1..=10).contains(&effort)
+        {
+            return Err(invalid(format!(
+                "[encoding.jxl] effort: {effort} is out of range (1-10)"
+            )));
+        }
         Ok(())
     }
 }

@@ -112,7 +112,7 @@ pub(crate) struct Cli {
     #[arg(
         long,
         value_name = "FORMAT",
-        conflicts_with_all = ["geometry", "geometry_string", "output", "choose_output"],
+        conflicts_with_all = ["geometry", "geometry_string", "output", "choose_output", "toplevel", "choose_toplevel"],
         default_missing_value = "plain",
         num_args = 0..=1,
     )]

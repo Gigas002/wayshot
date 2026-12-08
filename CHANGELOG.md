@@ -32,6 +32,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- `wayshot --color` now conflicts with `--toplevel` and `--choose-toplevel` (exit code 2),
+  and `config.toml` rejects out-of-range or non-finite `[encoding.jxl]` `distance` (`0.0..=25.0`)
+  and `effort` (`1..=10`) values at load time.
 - `libwayshot` now destroys `wp_viewport` and `wl_surface` proxies created during
   `screenshot_freeze` (including on mid-setup errors), destroys `zwp_linux_buffer_params_v1` in
   `create_screencast_with_dmabuf`, destroys capture frames on unsupported-format / `set_len` /
