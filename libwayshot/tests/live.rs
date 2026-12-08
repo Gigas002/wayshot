@@ -1,0 +1,187 @@
+//! Live compositor integration tests for `libwayshot`, running against private headless
+//! sway instances (`libwayshot::testing`). Never touches `WAYLAND_DISPLAY`.
+
+use libwayshot::region::{LogicalRegion, Position, Region, Size};
+use libwayshot::testing::{ONE, ROTATED_HIDPI, TWO};
+use libwayshot::{Error, WayshotTarget, sway_or_skip};
+
+#[test]
+fn connects_and_lists_outputs_with_populated_fields() {
+    let sway = sway_or_skip!(ONE);
+    let conn = sway.wayshot();
+    let outputs = conn.get_all_outputs();
+    assert_eq!(outputs.len(), 1);
+    let output = &outputs[0];
+    assert_eq!(output.name, "HEADLESS-1");
+    assert_eq!(
+        output.physical_size,
+        Size {
+            width: 1280,
+            height: 720
+        }
+    );
+    assert_eq!(
+        output.logical_region.inner.size,
+        Size {
+            width: 1280,
+            height: 720
+        }
+    );
+}
+
+#[test]
+fn refresh_outputs_and_toplevels_and_try_clone_succeed() {
+    let sway = sway_or_skip!(ONE);
+    let mut conn = sway.wayshot();
+    let name_before = conn.get_all_outputs()[0].name.clone();
+    conn.refresh_outputs().expect("refresh outputs");
+    assert!(conn.get_all_outputs().iter().any(|o| o.name == name_before));
+
+    let _ = conn.get_all_toplevels();
+    conn.refresh_toplevels().expect("refresh toplevels");
+    let _ = conn.toplevel_capture_support();
+    let _ = conn.image_copy_support();
+
+    let cloned = conn.try_clone().expect("try_clone");
+    assert_eq!(cloned.get_all_outputs().len(), 1);
+}
+
+#[test]
+fn screenshot_all_single_output_and_region_produce_expected_sizes() {
+    let sway = sway_or_skip!(ONE);
+    let conn = sway.wayshot();
+
+    let all = conn.screenshot_all(false).expect("screenshot_all");
+    assert_eq!((all.width(), all.height()), (1280, 720));
+
+    let output = conn.get_all_outputs()[0].clone();
+    let single = conn
+        .screenshot_single_output(&output, false)
+        .expect("screenshot_single_output");
+    assert_eq!((single.width(), single.height()), (1280, 720));
+
+    let region = LogicalRegion {
+        inner: Region {
+            position: Position { x: 100, y: 100 },
+            size: Size {
+                width: 400,
+                height: 300,
+            },
+        },
+    };
+    let sub = conn.screenshot(region, false).expect("screenshot region");
+    assert_eq!((sub.width(), sub.height()), (400, 300));
+
+    assert!(matches!(
+        conn.screenshot_outputs(&[], false),
+        Err(Error::NoOutputs)
+    ));
+}
+
+#[test]
+fn available_formats_frame_copies_and_freeze_callback_succeed() {
+    let sway = sway_or_skip!(ONE);
+    let conn = sway.wayshot();
+    let outputs = conn.get_all_outputs().to_vec();
+    let target = WayshotTarget::Screen(outputs[0].wl_output.clone());
+    let formats = conn
+        .get_available_frame_formats(&target)
+        .expect("available formats");
+    assert!(!formats.is_empty());
+
+    let requests: Vec<_> = outputs.iter().map(|o| (o.clone(), None)).collect();
+    let copies = conn
+        .capture_frame_copies(&requests, false)
+        .expect("capture_frame_copies");
+    assert_eq!(copies.len(), 1);
+
+    let expected_region = LogicalRegion::from(&outputs[0]);
+    let frozen = conn
+        .screenshot_freeze(move |_conn| Ok(expected_region), false)
+        .expect("screenshot_freeze");
+    assert_eq!((frozen.width(), frozen.height()), (1280, 720));
+}
+
+#[test]
+fn rotated_hidpi_output_captures_at_full_rotated_resolution() {
+    let sway = sway_or_skip!(ROTATED_HIDPI);
+    let conn = sway.wayshot();
+    let all = conn.screenshot_all(false).expect("rotated hidpi capture");
+    assert_eq!((all.width(), all.height()), (1080, 1920));
+    let single = conn
+        .screenshot_single_output(&conn.get_all_outputs()[0], false)
+        .expect("single output");
+    assert_eq!((single.width(), single.height()), (1080, 1920));
+}
+
+#[test]
+fn region_on_scale_1_output_beside_scale_2_stays_at_scale_1() {
+    let sway = sway_or_skip!(TWO);
+    let conn = sway.wayshot();
+    let region = LogicalRegion {
+        inner: Region {
+            position: Position { x: 100, y: 100 },
+            size: Size {
+                width: 400,
+                height: 300,
+            },
+        },
+    };
+    let shot = conn
+        .screenshot(region, false)
+        .expect("scale-1 region capture");
+    assert_eq!((shot.width(), shot.height()), (400, 300));
+}
+
+#[cfg(feature = "dmabuf")]
+#[test]
+fn dmabuf_capture_errors_without_dmabuf_connection() {
+    let sway = sway_or_skip!(ONE);
+    let conn = sway.wayshot();
+    let target = WayshotTarget::Screen(conn.get_all_outputs()[0].wl_output.clone());
+    assert!(matches!(
+        conn.capture_target_frame_dmabuf(&target, false, None),
+        Err(Error::NoDMAStateError)
+    ));
+}
+
+#[cfg(feature = "screencast")]
+#[test]
+fn shm_screencast_captures_multiple_frames() {
+    use rustix::fs::{MemfdFlags, SealFlags, fcntl_add_seals, memfd_create};
+    use std::ffi::CString;
+    use std::fs::File;
+
+    let sway = sway_or_skip!(ONE);
+    let conn = sway.wayshot();
+    let output = conn.get_all_outputs()[0].clone();
+    let target = WayshotTarget::Screen(output.wl_output);
+    let formats = conn
+        .get_available_frame_formats(&target)
+        .expect("available formats");
+    let format = formats[0];
+
+    let fd = memfd_create(
+        CString::new("libwayshot-test").unwrap().as_c_str(),
+        MemfdFlags::CLOEXEC | MemfdFlags::ALLOW_SEALING,
+    )
+    .expect("memfd_create");
+    let _ = fcntl_add_seals(&fd, SealFlags::SHRINK | SealFlags::SEAL);
+    let file = File::from(fd);
+    file.set_len(format.byte_size()).expect("set memfd size");
+
+    let mut screencast = conn
+        .create_screencast_with_shm(target, false, format.format, &file)
+        .expect("create shm screencast");
+    assert!(screencast.dmabuf_bo().is_none());
+
+    screencast.screencast().expect("first frame");
+    assert_eq!(
+        screencast.current_size(),
+        Size {
+            width: 1280,
+            height: 720
+        }
+    );
+    screencast.screencast().expect("second frame");
+}

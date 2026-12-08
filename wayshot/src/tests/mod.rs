@@ -17,6 +17,5 @@ mod listing;
 mod logger;
 #[cfg(feature = "notifications")]
 mod notification;
-mod screenshot;
 mod settings;
 mod utils;

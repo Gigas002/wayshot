@@ -44,7 +44,7 @@ Each step is one commit that leaves `scripts/gates.sh` green.
 
 - [x] 1.1 Remove `waymirror-egl` and `waymirror` example; update `Cargo.lock` (`8303288`).
 - [x] 1.2 Adopt template docs, scripts, gates, `docs/CRATES.md`, `deny.toml`, `examples/config.toml` and CI workflows; centralize `[workspace.dependencies]`.
-- [ ] 1.3 Live tests in a private headless sway (`libwayshot`'s `testing` feature), never touching `WAYLAND_DISPLAY`.
+- [x] 1.3 Live tests in a private headless sway (`libwayshot`'s `testing` feature), never touching `WAYLAND_DISPLAY`.
 - [ ] 1.4 `wayshot-core`: extract headless domain (regions, crop/scale, transforms, pixel conversion, resize filter, slurp geometry parser, color formatting) with sibling unit tests.
 - [ ] 1.5 Refactor `libwayshot` onto `wayshot-core` in directory modules with sibling `tests.rs`, workspace lints (`missing_docs`, `unsafe_code = "deny"`), documented public API.
 - [ ] 1.6 Refactor `wayshot` binary into template modules (`cli/`, `config/` with `--no-config`, `settings/`, `logger/`, `error/` without `eyre`, `app/` over ports + `Write`, exit codes `0`/`1`/`2`), tested `examples/config.toml`, isolated `tests/cli.rs` and `tests/live.rs`.

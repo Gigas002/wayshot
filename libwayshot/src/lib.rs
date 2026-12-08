@@ -14,6 +14,8 @@ pub mod region;
 #[cfg(feature = "screencast")]
 pub mod screencast;
 mod screencopy;
+#[cfg(feature = "testing")]
+pub mod testing;
 
 #[cfg(test)]
 mod tests;

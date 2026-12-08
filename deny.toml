@@ -4,12 +4,7 @@
 all-features = true
 
 [advisories]
-ignore = [
-    # `paste` (a proc macro, unmaintained but finished) comes in through
-    # image's AVIF encoder (ravif -> rav1e); there is no maintained release
-    # of rav1e without it yet. Remove once rav1e drops it (docs/DECISIONS.md).
-    { id = "RUSTSEC-2024-0436", reason = "transitive via rav1e (avif); no fix upstream" },
-]
+ignore = []
 
 [licenses]
 # Permissive licenses globally; crate-scoped exceptions are justified in docs/DECISIONS.md.

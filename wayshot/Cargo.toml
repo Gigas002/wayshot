@@ -112,6 +112,10 @@ dirs.workspace = true
 libwaysip = { workspace = true, optional = true }
 notify-rust = { workspace = true, optional = true }
 
+[dev-dependencies]
+libwayshot = { workspace = true, features = ["testing"] }
+tempfile.workspace = true
+
 [[bin]]
 name = "wayshot"
 path = "src/wayshot.rs"

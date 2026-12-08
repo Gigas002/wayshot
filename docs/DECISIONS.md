@@ -90,11 +90,22 @@ background clipboard/notification server require `unsafe` in Rust. `wayshot-core
 their input, fewer dependencies, and consistent exit code mapping. **Alternatives**:
 keeping `eyre`. **Cost**: none.
 
-## 2026-12-08 `deny.toml` license exceptions and `paste` advisory ignore
+## 2026-12-08 `deny.toml` license exceptions
 
 **Decision**: `deny.toml` allows permissive licenses globally and grants crate-scoped
 exceptions for `wayshot` (`GPL-3.0-or-later`), `jxl-encoder` and `jxl-encoder-simd`
 (`AGPL-3.0-or-later`, compatible with GPL-3.0-or-later in the binary, behind the optional
-`jxl` feature). `RUSTSEC-2024-0436` (`paste` unmaintained proc-macro) is ignored because it
-enters transitively through `image`'s `avif` feature (`ravif` → `rav1e`) with no upstream
-release removing it yet.
+`jxl` feature). Zero advisories are ignored (`rav1e` 0.8.1 switched to `pastey`, dropping
+`paste` / `RUSTSEC-2024-0436`).
+
+## 2026-12-08 Live tests start their own private headless sway (`libwayshot::testing`)
+
+**Decision**: live compositor integration tests (`libwayshot/tests/live.rs`,
+`wayshot/tests/live.rs`) start a private headless sway each (pixman, isolated
+`XDG_RUNTIME_DIR`, at most one per two CPUs across test processes via lock files) through
+`libwayshot`'s optional `testing` feature (`tempfile`). They replace tests that connected
+to `WAYLAND_DISPLAY`; CI sets `WAYSHOT_LIVE_TESTS=1` so missing `sway` fails rather than
+skipping. **Why**: tests must never touch the user's desktop session (ARCHITECTURE.md §7.3),
+and `libwayshot` owns the compositor port so its test harness lives behind `testing` (§7.7).
+**Alternatives**: keeping tests on `WAYLAND_DISPLAY` (screenshots the user's desktop);
+`#[ignore]` (CI never runs them). **Cost**: `sway` to run live tests; skipped without.

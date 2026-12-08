@@ -18,6 +18,8 @@ avif = ["image/avif"]
 dmabuf = ["dep:gbm", "dep:drm"]
 egl = ["dep:gl", "dep:r-egl-wayland", "dmabuf"]
 screencast = ["dmabuf"]
+# Private headless sway harness for live integration tests.
+testing = ["dep:tempfile"]
 
 [dependencies]
 tracing.workspace = true
@@ -40,3 +42,7 @@ drm = { workspace = true, optional = true }
 
 gl = { workspace = true, optional = true }
 r-egl-wayland = { workspace = true, optional = true }
+tempfile = { workspace = true, optional = true }
+
+[dev-dependencies]
+libwayshot = { path = ".", features = ["testing"] }
