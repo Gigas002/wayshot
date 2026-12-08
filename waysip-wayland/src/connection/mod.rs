@@ -49,6 +49,8 @@ pub(crate) enum Raw {
     Done {
         time: u32,
     },
+    NewOutput(usize),
+    OutputReady(usize),
 }
 
 /// What dispatch records.

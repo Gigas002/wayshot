@@ -169,3 +169,69 @@ fn a_frame_comes_once_per_request_and_presents_draw() {
     assert_eq!(sway.screenshot().pixel(640, 360), [0, 0, 255]);
     overlay.close();
 }
+
+/// Dropping an `Overlay` without calling `close()` used to leave its surfaces on a
+/// caller-kept connection.
+#[test]
+fn dropping_overlay_cleans_up_surfaces_on_kept_connection() {
+    let sway = sway_or_skip!(ONE);
+    let desktop = sway.screenshot();
+    let kept = sway.connect();
+    {
+        let mut overlay = Overlay::connect(Some(kept.clone())).unwrap();
+        overlay.show(fill(0xff0000)).unwrap();
+        let mut input = sway.input((1280, 720));
+        std::thread::scope(|scope| {
+            scope.spawn(|| {
+                sway.wait_for_change(&desktop);
+                input.move_to(50, 50);
+            });
+            while !matches!(overlay.next_event().unwrap(), Event::Entered { .. }) {}
+        });
+        assert_eq!(sway.screenshot().pixel(640, 360), [255, 0, 0]);
+        // Dropped here without `close()`.
+    }
+    waysip_wayland::testing::wait_for("the overlay to go on drop", || {
+        (sway.screenshot() == desktop).then_some(())
+    });
+    drop(kept);
+}
+
+/// An output hot-plugged mid-selection used to get no overlay surface.
+#[test]
+fn hot_plugged_output_gets_an_overlay_surface() {
+    let sway = sway_or_skip!(ONE);
+    let desktop = sway.screenshot();
+    let mut overlay = Overlay::connect(Some(sway.connect())).unwrap();
+    overlay.show(fill(0x00aa55)).unwrap();
+    let added = std::thread::scope(|scope| {
+        scope.spawn(|| {
+            sway.wait_for_change(&desktop);
+            sway.swaymsg(&["create_output"]);
+        });
+        loop {
+            if let Event::OutputAdded(info) = overlay.next_event().unwrap() {
+                break info;
+            }
+        }
+    });
+    assert_eq!(added.screen.get_name(), "HEADLESS-2");
+    assert_eq!(overlay.surfaces(), 2);
+    // Pump until the new surface's configure attaches its buffer and paints green.
+    let mut input = sway.input((2560, 720));
+    std::thread::scope(|scope| {
+        scope.spawn(|| {
+            waysip_wayland::testing::wait_for("hot-plugged output to show overlay", || {
+                let shot = sway.screenshot();
+                (shot.width > 1280 && shot.pixel(shot.width - 10, 10) == [0, 0xaa, 0x55])
+                    .then_some(())
+            });
+            input.key(KEY_ESC);
+        });
+        while !matches!(
+            overlay.next_event().unwrap(),
+            Event::Key { pressed: true, .. }
+        ) {}
+    });
+    overlay.close();
+}

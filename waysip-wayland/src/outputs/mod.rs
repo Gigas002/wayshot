@@ -39,17 +39,21 @@ pub(crate) struct Xdg {
 /// A `wl_output` and what it said.
 #[derive(Debug)]
 pub(crate) struct Output {
+    pub global_name: u32,
     pub wl: wl_output::WlOutput,
     pub name: String,
     pub description: String,
     pub mode: Size,
     pub scale: i32,
     pub xdg: Option<Xdg>,
+    pub announced: bool,
+    pub has_surface: bool,
 }
 
 impl Output {
-    pub fn new(wl: wl_output::WlOutput) -> Self {
+    pub fn new(global_name: u32, wl: wl_output::WlOutput) -> Self {
         Self {
+            global_name,
             wl,
             name: String::new(),
             description: String::new(),
@@ -59,6 +63,8 @@ impl Output {
             },
             scale: 1,
             xdg: None,
+            announced: false,
+            has_surface: false,
         }
     }
 
@@ -78,26 +84,21 @@ impl Output {
             logical_description: xdg.description.clone(),
         })
     }
+
+    /// Whether xdg-output has reported a usable logical size.
+    pub fn has_logical_size(&self) -> bool {
+        self.xdg
+            .as_ref()
+            .is_some_and(|x| x.size.width > 0 && x.size.height > 0)
+    }
 }
 
 impl Dispatch<wl_registry::WlRegistry, GlobalListContents> for State {
     fn event(
-        _: &mut Self,
-        _: &wl_registry::WlRegistry,
-        _: wl_registry::Event,
-        _: &GlobalListContents,
-        _: &Connection,
-        _: &QueueHandle<Self>,
-    ) {
-    }
-}
-
-impl Dispatch<wl_registry::WlRegistry, ()> for State {
-    fn event(
         state: &mut Self,
         registry: &wl_registry::WlRegistry,
         event: wl_registry::Event,
-        _: &(),
+        _: &GlobalListContents,
         _: &Connection,
         qh: &QueueHandle<Self>,
     ) {
@@ -107,9 +108,14 @@ impl Dispatch<wl_registry::WlRegistry, ()> for State {
             version,
         } = event
             && interface == wl_output::WlOutput::interface().name
+            && !state.outputs.iter().any(|o| o.global_name == name)
         {
-            let output = registry.bind::<wl_output::WlOutput, _, _>(name, version, qh, ());
-            state.outputs.push(Output::new(output));
+            let output = registry.bind::<wl_output::WlOutput, _, _>(name, version.min(4), qh, ());
+            let index = state.outputs.len();
+            state.outputs.push(Output::new(name, output));
+            state
+                .raw
+                .push_back(crate::connection::Raw::NewOutput(index));
         }
     }
 }
@@ -123,14 +129,21 @@ impl Dispatch<wl_output::WlOutput, ()> for State {
         _: &Connection,
         _: &QueueHandle<Self>,
     ) {
-        let Some(output) = state.outputs.iter_mut().find(|o| o.wl == *proxy) else {
+        let Some(index) = state.outputs.iter().position(|o| o.wl == *proxy) else {
             return;
         };
+        let output = &mut state.outputs[index];
         match event {
             wl_output::Event::Name { name } => output.name = name,
             wl_output::Event::Description { description } => output.description = description,
             wl_output::Event::Mode { width, height, .. } => output.mode = Size { width, height },
             wl_output::Event::Scale { factor } => output.scale = factor.max(1),
+            wl_output::Event::Done if !output.announced && output.has_logical_size() => {
+                output.announced = true;
+                state
+                    .raw
+                    .push_back(crate::connection::Raw::OutputReady(index));
+            }
             _ => {}
         }
     }
@@ -145,12 +158,15 @@ impl Dispatch<zxdg_output_v1::ZxdgOutputV1, ()> for State {
         _: &Connection,
         _: &QueueHandle<Self>,
     ) {
-        let Some(xdg) = state
+        let Some(index) = state
             .outputs
-            .iter_mut()
-            .filter_map(|o| o.xdg.as_mut())
-            .find(|x| x.proxy == *proxy)
+            .iter()
+            .position(|o| o.xdg.as_ref().is_some_and(|x| x.proxy == *proxy))
         else {
+            return;
+        };
+        let output = &mut state.outputs[index];
+        let Some(xdg) = output.xdg.as_mut() else {
             return;
         };
         match event {
@@ -160,6 +176,12 @@ impl Dispatch<zxdg_output_v1::ZxdgOutputV1, ()> for State {
             zxdg_output_v1::Event::LogicalPosition { x, y } => xdg.position = Position { x, y },
             zxdg_output_v1::Event::Name { name } => xdg.name = name,
             zxdg_output_v1::Event::Description { description } => xdg.description = description,
+            zxdg_output_v1::Event::Done if !output.announced && output.has_logical_size() => {
+                output.announced = true;
+                state
+                    .raw
+                    .push_back(crate::connection::Raw::OutputReady(index));
+            }
             _ => {}
         }
     }

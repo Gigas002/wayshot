@@ -177,3 +177,26 @@ fn a_frame_on_output_mode_draws_the_panels() {
     ));
     assert_eq!(s.area_info().unwrap().screen_info.name, "A");
 }
+
+/// An output hot-plugged mid-selection is added to the selector and can be selected on.
+#[test]
+fn hot_plugged_output_joins_the_selection() {
+    let extra = crate::testing::output("C", (1920, 0), (1280, 720), 1);
+    let mut port = FakePort::new([
+        Event::OutputAdded(Box::new(extra)),
+        Event::Entered {
+            output: 2,
+            x: 100.0,
+            y: 50.0,
+        },
+        button(true, 0),
+        moved(250.0, 150.0),
+        button(false, 16),
+    ]);
+    let mut s = selector(SelectionType::Area);
+    run(&mut port, &mut s).unwrap();
+    let info = s.area_info().unwrap();
+    assert_eq!(info.screen_info.name, "C");
+    assert_eq!(info.left_top_point(), Position { x: 2020, y: 50 });
+    assert_eq!((info.width(), info.height()), (150, 100));
+}

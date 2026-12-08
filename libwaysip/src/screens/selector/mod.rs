@@ -37,6 +37,13 @@ impl Selector {
         }
     }
 
+    /// Adds a hot-plugged output at the end of the overlay's order.
+    pub fn add_output(&mut self, output: OutputInfo) {
+        self.selection.add_output(output.screen.clone());
+        self.outputs.push(output);
+        self.regions.push(None);
+    }
+
     /// `(x, y)` on output `output`'s surface, in the layout.
     pub fn global(&self, output: usize, (x, y): (f64, f64)) -> Position<f64> {
         let origin = self

@@ -1,9 +1,9 @@
 //! The overlay: one layer-shell surface per output, above everything, taking the keyboard,
 //! each over a buffer the caller draws on.
 
-use wayland_client::globals::registry_queue_init;
+use wayland_client::globals::{GlobalList, registry_queue_init};
 use wayland_client::protocol::{
-    wl_buffer::WlBuffer, wl_compositor::WlCompositor, wl_seat::WlSeat, wl_shm::WlShm,
+    wl_buffer::WlBuffer, wl_compositor::WlCompositor, wl_output, wl_seat::WlSeat, wl_shm::WlShm,
     wl_surface::WlSurface,
 };
 use wayland_client::{Connection, EventQueue, Proxy, WEnum};
@@ -17,7 +17,7 @@ use wayland_protocols_wlr::layer_shell::v1::client::{
 use crate::buffer::{self, Buffer};
 use crate::connection::{Raw, State};
 use crate::cursor::{self, Cursor};
-use crate::outputs::{OutputInfo, Xdg};
+use crate::outputs::{Output, OutputInfo, Xdg};
 use crate::{Event, WaylandError};
 use wayland_client::protocol::wl_pointer;
 
@@ -41,6 +41,7 @@ struct Surface<C> {
 /// A connection showing (or about to show) the overlay, with canvases of type `C`.
 pub struct Overlay<C> {
     conn: Connection,
+    _globals: GlobalList,
     queue: EventQueue<State>,
     state: State,
     compositor: WlCompositor,
@@ -58,6 +59,8 @@ pub struct Overlay<C> {
     crosshair: Option<bool>,
     /// Whether a frame callback is outstanding.
     frame_pending: bool,
+    /// Whether teardown has already run.
+    closed: bool,
 }
 
 impl<C> std::fmt::Debug for Overlay<C> {
@@ -67,6 +70,12 @@ impl<C> std::fmt::Debug for Overlay<C> {
             .field("surfaces", &self.surfaces.len())
             .field("current", &self.current)
             .finish_non_exhaustive()
+    }
+}
+
+impl<C> Drop for Overlay<C> {
+    fn drop(&mut self) {
+        self.teardown();
     }
 }
 
@@ -86,10 +95,9 @@ impl<C> Overlay<C> {
                 Connection::connect_to_env().map_err(|e| WaylandError::Connect(e.to_string()))?
             }
         };
-        let (globals, _) = registry_queue_init::<State>(&conn)
+        let (globals, mut queue) = registry_queue_init::<State>(&conn)
             .map_err(|e| WaylandError::Connect(e.to_string()))?;
         let mut state = State::default();
-        let mut queue = conn.new_event_queue::<State>();
         let qh = queue.handle();
 
         let compositor = globals.bind::<WlCompositor, _, _>(&qh, 1..=5, ())?;
@@ -100,28 +108,39 @@ impl<C> Overlay<C> {
         let cursor = cursor::choose(shape, || cursor::theme_image(&conn, &shm))?;
         // Version 3 is needed to release the pointer and keyboard again.
         globals.bind::<WlSeat, _, _>(&qh, 1..=5, ())?;
-        // Outputs come as registry events on this queue.
-        let _registry = conn.display().get_registry(&qh, ());
-        queue.roundtrip(&mut state)?;
-
         let xdg_outputs = globals.bind::<ZxdgOutputManagerV1, _, _>(&qh, 1..=3, ())?;
-        for output in &mut state.outputs {
-            output.xdg = Some(Xdg {
-                proxy: xdg_outputs.get_xdg_output(&output.wl, &qh, ()),
-                size: waysip_core::Size {
-                    width: 0,
-                    height: 0,
-                },
-                position: waysip_core::Position { x: 0, y: 0 },
-                name: String::new(),
-                description: String::new(),
-            });
+        let layer_shell = globals.bind::<ZwlrLayerShellV1, _, _>(&qh, 3..=4, ())?;
+
+        // Bind existing outputs directly from the initial global list and request their
+        // xdg-outputs right away, avoiding a second registry roundtrip.
+        for global in globals.contents().clone_list() {
+            if global.interface == wl_output::WlOutput::interface().name {
+                let wl = globals.registry().bind::<wl_output::WlOutput, _, _>(
+                    global.name,
+                    global.version.min(4),
+                    &qh,
+                    (),
+                );
+                let mut output = Output::new(global.name, wl);
+                output.xdg = Some(Xdg {
+                    proxy: xdg_outputs.get_xdg_output(&output.wl, &qh, ()),
+                    size: waysip_core::Size {
+                        width: 0,
+                        height: 0,
+                    },
+                    position: waysip_core::Position { x: 0, y: 0 },
+                    name: String::new(),
+                    description: String::new(),
+                });
+                output.announced = true;
+                state.outputs.push(output);
+            }
         }
         queue.roundtrip(&mut state)?;
 
-        let layer_shell = globals.bind::<ZwlrLayerShellV1, _, _>(&qh, 3..=4, ())?;
         Ok(Self {
             conn,
+            _globals: globals,
             queue,
             state,
             compositor,
@@ -135,6 +154,7 @@ impl<C> Overlay<C> {
             serial: None,
             crosshair: None,
             frame_pending: false,
+            closed: false,
         })
     }
 
@@ -144,8 +164,8 @@ impl<C> Overlay<C> {
     }
 
     /// Shows a surface on every output, each over a buffer `make` makes a canvas of (and
-    /// paints first). `make` is kept: a surface reconfigured to another size gets a new
-    /// buffer and canvas.
+    /// paints first). `make` is kept: a surface reconfigured to another size, or a
+    /// hot-plugged output, gets a buffer and canvas from it.
     ///
     /// # Errors
     ///
@@ -155,49 +175,64 @@ impl<C> Overlay<C> {
         make: impl FnMut(usize, Buffer, (i32, i32), i32) -> Result<C, String> + 'static,
     ) -> Result<(), WaylandError> {
         let mut make: MakeCanvas<C> = Box::new(make);
-        let qh = self.queue.handle();
         let outputs: Vec<_> = self
             .state
             .outputs
             .iter()
-            .filter_map(|o| Some((o.wl.clone(), o.info()?)))
+            .enumerate()
+            .filter_map(|(i, o)| Some((i, o.wl.clone(), o.info()?)))
             .collect();
-        for (index, (wl, info)) in outputs.into_iter().enumerate() {
-            let surface = self.compositor.create_surface(&qh, ());
-            let size = info.screen.screen_size;
-            let layer = self.layer_shell.get_layer_surface(
-                &surface,
-                Some(&wl),
-                Layer::Overlay,
-                "osk".to_owned(),
-                &qh,
-                (),
-            );
-            layer.set_anchor(Anchor::all());
-            layer.set_exclusive_zone(-1);
-            layer.set_keyboard_interactivity(KeyboardInteractivity::Exclusive);
-            layer.set_size(size.width as u32, size.height as u32);
-            // Draw at the output's resolution (HiDPI) instead of being scaled up.
-            if self.compositor.version() >= 3 {
-                surface.set_buffer_scale(info.scale);
-            }
-            // The first configure comes after a commit without a buffer.
-            surface.commit();
-            let (buffer, canvas) =
-                self.new_buffer(&mut make, index, (size.width, size.height), info.scale)?;
-            let cursor_surface = self.compositor.create_surface(&qh, ());
-            self.surfaces.push(Surface {
-                layer,
-                surface,
-                cursor_surface,
-                buffer,
-                canvas,
-                inited: false,
-                busy: true,
-                scale: info.scale,
-            });
+        for (output_idx, wl, info) in outputs {
+            self.add_surface(&mut make, &wl, &info)?;
+            self.state.outputs[output_idx].has_surface = true;
         }
         self.make = Some(make);
+        Ok(())
+    }
+
+    /// Creates a layer surface, buffer and canvas for one output and appends it to
+    /// `self.surfaces`.
+    fn add_surface(
+        &mut self,
+        make: &mut MakeCanvas<C>,
+        wl: &wl_output::WlOutput,
+        info: &OutputInfo,
+    ) -> Result<(), WaylandError> {
+        let index = self.surfaces.len();
+        let qh = self.queue.handle();
+        let surface = self.compositor.create_surface(&qh, ());
+        let size = info.screen.screen_size;
+        let layer = self.layer_shell.get_layer_surface(
+            &surface,
+            Some(wl),
+            Layer::Overlay,
+            "osk".to_owned(),
+            &qh,
+            (),
+        );
+        layer.set_anchor(Anchor::all());
+        layer.set_exclusive_zone(-1);
+        layer.set_keyboard_interactivity(KeyboardInteractivity::Exclusive);
+        layer.set_size(size.width as u32, size.height as u32);
+        // Draw at the output's resolution (HiDPI) instead of being scaled up.
+        if self.compositor.version() >= 3 {
+            surface.set_buffer_scale(info.scale);
+        }
+        // The first configure comes after a commit without a buffer.
+        surface.commit();
+        let (buffer, canvas) =
+            self.new_buffer(make, index, (size.width, size.height), info.scale)?;
+        let cursor_surface = self.compositor.create_surface(&qh, ());
+        self.surfaces.push(Surface {
+            layer,
+            surface,
+            cursor_surface,
+            buffer,
+            canvas,
+            inited: false,
+            busy: true,
+            scale: info.scale,
+        });
         Ok(())
     }
 
@@ -209,7 +244,22 @@ impl<C> Overlay<C> {
         (width, height): (i32, i32),
         scale: i32,
     ) -> Result<(WlBuffer, C), WaylandError> {
-        let pixels = (width * scale, height * scale);
+        let pixels = (
+            width
+                .checked_mul(scale)
+                .ok_or_else(|| WaylandError::Buffer {
+                    width,
+                    height,
+                    source: std::io::Error::other("too big"),
+                })?,
+            height
+                .checked_mul(scale)
+                .ok_or_else(|| WaylandError::Buffer {
+                    width,
+                    height,
+                    source: std::io::Error::other("too big"),
+                })?,
+        );
         let (memory, file, stride) = Buffer::new(pixels)?;
         let canvas = make(index, memory, pixels, scale).map_err(|reason| WaylandError::Canvas {
             output: index,
@@ -307,6 +357,40 @@ impl<C> Overlay<C> {
                 self.frame_pending = false;
                 Some(Event::Frame { time })
             }
+            Raw::NewOutput(index) => {
+                if let Some(output) = self.state.outputs.get_mut(index)
+                    && output.xdg.is_none()
+                {
+                    let qh = self.queue.handle();
+                    output.xdg = Some(Xdg {
+                        proxy: self.xdg_outputs.get_xdg_output(&output.wl, &qh, ()),
+                        size: waysip_core::Size {
+                            width: 0,
+                            height: 0,
+                        },
+                        position: waysip_core::Position { x: 0, y: 0 },
+                        name: String::new(),
+                        description: String::new(),
+                    });
+                }
+                None
+            }
+            Raw::OutputReady(index) => {
+                let pending = self.state.outputs.get(index).and_then(|o| {
+                    (!o.has_surface).then(|| o.info().map(|info| (o.wl.clone(), info)))?
+                });
+                if let Some((wl, info)) = pending
+                    && let Some(mut make) = self.make.take()
+                {
+                    let added = self.add_surface(&mut make, &wl, &info);
+                    self.make = Some(make);
+                    added?;
+                    self.state.outputs[index].has_surface = true;
+                    Some(Event::OutputAdded(Box::new(info)))
+                } else {
+                    None
+                }
+            }
         })
     }
 
@@ -317,7 +401,9 @@ impl<C> Overlay<C> {
         index: usize,
         (width, height): (u32, u32),
     ) -> Result<(), WaylandError> {
-        if !self.surfaces[index].busy
+        if width > 0
+            && height > 0
+            && !self.surfaces[index].busy
             && let Some(mut make) = self.make.take()
         {
             let scale = self.surfaces[index].scale;
@@ -406,11 +492,11 @@ impl<C> Overlay<C> {
         );
     }
 
-    /// Takes the overlay down: destroys every object it made on the connection (surfaces,
-    /// buffers, xdg-outputs, the pointer and keyboard, the protocol managers) and waits for
-    /// the compositor to process that, so a connection the caller keeps is left clean. The
-    /// outputs and the seat stay bound.
-    pub fn close(mut self) {
+    fn teardown(&mut self) {
+        if self.closed {
+            return;
+        }
+        self.closed = true;
         for s in self.surfaces.drain(..) {
             s.layer.destroy();
             s.surface.destroy();
@@ -440,6 +526,14 @@ impl<C> Overlay<C> {
         // Without this the destroys could sit unsent on a connection the caller keeps,
         // and the overlay stay on screen.
         let _ = self.queue.roundtrip(&mut self.state);
+    }
+
+    /// Takes the overlay down: destroys every object it made on the connection (surfaces,
+    /// buffers, xdg-outputs, the pointer and keyboard, the protocol managers) and waits for
+    /// the compositor to process that, so a connection the caller keeps is left clean. The
+    /// outputs and the seat stay bound.
+    pub fn close(mut self) {
+        self.teardown();
     }
 
     /// The connection.

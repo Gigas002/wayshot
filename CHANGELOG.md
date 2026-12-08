@@ -35,8 +35,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   latest state (a 1 s drag of 1,000 motions: 1,002 redraws before, 68 at 60 Hz).
   `frame-limit` has no effect and is kept so builds that enable it keep working.
 - The cursor theme is loaded only when the compositor lacks cursor-shape.
+- Startup binds initial outputs from the first registry list instead of listing the
+  registry twice (2 roundtrips instead of 3).
 
 #### Fixed
+
+- An output hot-plugged during a selection now gets an overlay surface and can be
+  selected on.
+- Dropping `Overlay` without calling `close()` (including on early errors) now cleans up
+  its Wayland objects instead of leaving them on a caller-kept connection.
 
 - With several outputs, the output panel (`-o`, `-i`) named the last output instead of the
   one under the pointer.

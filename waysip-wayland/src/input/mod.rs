@@ -6,9 +6,10 @@ use wayland_client::{Connection, Dispatch, Proxy, QueueHandle, WEnum};
 use wayland_protocols_wlr::layer_shell::v1::client::zwlr_layer_surface_v1;
 
 use crate::connection::{Raw, State};
+use crate::outputs::OutputInfo;
 
 /// What happened, in the order it happened. Positions are surface-local logical pixels.
-#[derive(Debug, Clone, Copy, PartialEq)]
+#[derive(Debug, Clone, PartialEq)]
 pub enum Event {
     /// The pointer entered output `output`'s surface at `(x, y)`.
     Entered {
@@ -46,6 +47,9 @@ pub enum Event {
         /// When.
         time: u32,
     },
+    /// A new output was plugged in while the overlay was shown, and now has a surface at
+    /// the next index.
+    OutputAdded(Box<OutputInfo>),
 }
 
 impl Dispatch<wl_seat::WlSeat, ()> for State {

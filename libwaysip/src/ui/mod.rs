@@ -118,6 +118,10 @@ fn handle(port: &mut impl Port, selector: &mut Selector, event: Event) -> Result
                 port.draw(*output, view)?;
             }
         }
+        Event::OutputAdded(output) => {
+            selector.add_output(*output);
+            port.request_frame();
+        }
     }
     Ok(())
 }

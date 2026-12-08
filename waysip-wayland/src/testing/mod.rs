@@ -257,6 +257,36 @@ impl Sway {
     pub fn input(&self, layout: (u32, u32)) -> Input {
         Input::connect(self.connect(), layout)
     }
+
+    /// Runs `swaymsg` against this private sway instance.
+    ///
+    /// # Panics
+    ///
+    /// When the IPC socket is missing or `swaymsg` fails.
+    pub fn swaymsg(&self, args: &[&str]) {
+        let sock = std::fs::read_dir(self.runtime.path())
+            .unwrap()
+            .flatten()
+            .map(|e| e.path())
+            .find(|p| {
+                p.file_name()
+                    .and_then(|n| n.to_str())
+                    .is_some_and(|n| n.starts_with("sway-ipc.") && n.ends_with(".sock"))
+            })
+            .expect("sway IPC socket");
+        let out = Command::new("swaymsg")
+            .args(args)
+            .env_clear()
+            .env("PATH", std::env::var_os("PATH").unwrap_or_default())
+            .env("SWAYSOCK", sock)
+            .output()
+            .expect("run swaymsg");
+        assert!(
+            out.status.success(),
+            "swaymsg {args:?} failed: {}",
+            String::from_utf8_lossy(&out.stderr)
+        );
+    }
 }
 
 impl Drop for Sway {

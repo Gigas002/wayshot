@@ -9,7 +9,7 @@ fn inert<I: Proxy>() -> I {
 
 #[test]
 fn an_output_is_known_once_its_xdg_output_is() {
-    let mut output = Output::new(inert());
+    let mut output = Output::new(1, inert());
     output.name = "DP-1".to_string();
     output.description = "A monitor".to_string();
     output.mode = Size::from((2560, 1440));

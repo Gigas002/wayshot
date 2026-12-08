@@ -237,6 +237,11 @@ impl Selection {
         &self.outputs
     }
 
+    /// Adds a newly plugged-in output at the end of the overlay's order.
+    pub fn add_output(&mut self, output: ScreenInfo) {
+        self.outputs.push(output);
+    }
+
     /// The index of the output the pointer is on.
     pub fn output(&self) -> usize {
         self.output
