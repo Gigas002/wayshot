@@ -185,3 +185,84 @@ fn shm_screencast_captures_multiple_frames() {
     );
     screencast.screencast().expect("second frame");
 }
+
+/// Regression test: `screenshot_freeze` previously leaked `wp_viewport` and `wl_surface`
+/// proxies, and `capture_output_frame_shm_fd_with_format` leaked its capture frame on
+/// `Error::NoSupportedBufferFormat`. Run a child under `WAYLAND_DEBUG=1` and assert
+/// every created object is destroyed.
+#[test]
+fn freeze_and_unsupported_format_destroy_all_protocol_objects() {
+    use std::process::Command;
+
+    let sway = sway_or_skip!(ONE);
+    let exe = std::env::current_exe().expect("test executable path");
+    let mut cmd = Command::new(exe);
+    cmd.args([
+        "--exact",
+        "protocol_balance_child",
+        "--ignored",
+        "--nocapture",
+    ])
+    .env("WAYLAND_DEBUG", "1")
+    .env("XDG_RUNTIME_DIR", sway.runtime_dir())
+    .env("WAYLAND_DISPLAY", &sway.display);
+    let out = cmd.output().expect("spawn protocol balance child");
+    let stderr = String::from_utf8_lossy(&out.stderr);
+    assert!(
+        out.status.success(),
+        "child failed ({:?}):\n{stderr}",
+        out.status
+    );
+
+    for iface in [
+        "wl_surface",
+        "zwlr_layer_surface_v1",
+        "wp_viewport",
+        "ext_image_copy_capture_frame_v1",
+        "ext_image_copy_capture_session_v1",
+        "wl_buffer",
+    ] {
+        let created_pat = format!("new id {iface}#");
+        let destroyed_pat = format!(" -> {iface}#");
+        let created = stderr.lines().filter(|l| l.contains(&created_pat)).count();
+        let destroyed = stderr
+            .lines()
+            .filter(|l| l.contains(&destroyed_pat) && l.contains(".destroy()"))
+            .count();
+        assert!(
+            created > 0,
+            "expected at least one {iface} created in WAYLAND_DEBUG log"
+        );
+        assert_eq!(
+            created, destroyed,
+            "protocol leak on {iface}: created {created}, destroyed {destroyed}"
+        );
+    }
+}
+
+#[test]
+#[ignore = "helper invoked by freeze_and_unsupported_format_destroy_all_protocol_objects"]
+fn protocol_balance_child() {
+    use wayland_client::protocol::wl_shm;
+
+    let conn = libwayshot::WayshotConnection::new().expect("connect to private sway");
+    let outputs = conn.get_all_outputs().to_vec();
+    let expected = LogicalRegion::from(&outputs[0]);
+    let frozen = conn
+        .screenshot_freeze(move |_| Ok(expected), false)
+        .expect("screenshot_freeze");
+    assert_eq!((frozen.width(), frozen.height()), (1280, 720));
+
+    let tmp = tempfile::tempfile().expect("temp shm file");
+    let err = conn.capture_output_frame_shm_fd_with_format(
+        &outputs[0].wl_output,
+        0,
+        &tmp,
+        wl_shm::Format::C8,
+        None,
+    );
+    assert!(matches!(err, Err(Error::NoSupportedBufferFormat)));
+
+    // Flush the outgoing destroy requests before exiting.
+    let _ = conn.conn.flush();
+}

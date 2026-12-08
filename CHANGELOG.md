@@ -32,6 +32,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- `libwayshot` now destroys `wp_viewport` and `wl_surface` proxies created during
+  `screenshot_freeze` (including on mid-setup errors), destroys `zwp_linux_buffer_params_v1` in
+  `create_screencast_with_dmabuf`, destroys capture frames on unsupported-format / `set_len` /
+  GBM errors, and reports `FramecopyFailed` when an `ext-image-copy-capture` session stops
+  before advertising formats.
 - `wayshot/build.rs` waits for `scdoc` child processes to finish before gzipping man pages and
   declares `cargo:rerun-if-changed` on `docs/*.scd`.
 

@@ -421,6 +421,7 @@ impl WayshotConnection {
             &qh,
             (),
         );
+        dma_params.destroy();
         let origin_size = Size {
             width: frame_format.size.width as i32,
             height: frame_format.size.height as i32,

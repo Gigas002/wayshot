@@ -18,6 +18,7 @@ use wayland_client::{
         wl_compositor::WlCompositor,
         wl_output::{Transform, WlOutput},
         wl_shm::{self, WlShm},
+        wl_surface::WlSurface,
     },
 };
 #[cfg(feature = "dmabuf")]
@@ -39,7 +40,7 @@ use wayland_protocols::{
             ext_image_copy_capture_manager_v1::{ExtImageCopyCaptureManagerV1, Options},
         },
     },
-    wp::viewporter::client::wp_viewporter::WpViewporter,
+    wp::viewporter::client::{wp_viewport::WpViewport, wp_viewporter::WpViewporter},
     xdg::xdg_output::zv1::client::{
         zxdg_output_manager_v1::ZxdgOutputManagerV1, zxdg_output_v1::ZxdgOutputV1,
     },
@@ -47,7 +48,7 @@ use wayland_protocols::{
 use wayland_protocols_wlr::{
     layer_shell::v1::client::{
         zwlr_layer_shell_v1::{Layer, ZwlrLayerShellV1},
-        zwlr_layer_surface_v1::Anchor,
+        zwlr_layer_surface_v1::{Anchor, ZwlrLayerSurfaceV1},
     },
     screencopy::v1::client::{
         zwlr_screencopy_frame_v1::ZwlrScreencopyFrameV1,
@@ -542,6 +543,7 @@ impl WayshotConnection {
             let frame_guard: FrameGuard = self.image_copy_frame_inner(state, frame, format, fd)?;
             Ok(frame_guard)
         } else {
+            frame.destroy();
             Err(Error::NoSupportedBufferFormat)
         }
     }
@@ -572,7 +574,10 @@ impl WayshotConnection {
         let (state, frame, frame_format) =
             self.capture_output_frame_get_state_shm(output, cursor_overlay as i32, capture_region)?;
 
-        file.set_len(frame_format.byte_size())?;
+        if let Err(e) = file.set_len(frame_format.byte_size()) {
+            frame.destroy();
+            return Err(e.into());
+        }
 
         let frame_guard = self.image_copy_frame_inner(state, frame, frame_format, file)?;
 
@@ -641,18 +646,32 @@ impl WayshotConnection {
         let (state, frame) =
             self.capture_target_frame_get_state(target, cursor_overlay, capture_region)?;
         if state.dmabuf_formats.is_empty() {
+            frame.destroy();
             return Err(Error::NoSupportedBufferFormat);
         }
 
         let frame_format = state.dmabuf_formats[0];
         tracing::trace!("Selected frame buffer format: {:#?}", frame_format);
         let gbm = &dmabuf_state.gbmdev;
-        let bo = gbm.create_buffer_object::<()>(
+        let gbm_format = match gbm::Format::try_from(frame_format.format) {
+            Ok(fmt) => fmt,
+            Err(e) => {
+                frame.destroy();
+                return Err(e.into());
+            }
+        };
+        let bo = match gbm.create_buffer_object::<()>(
             frame_format.size.width,
             frame_format.size.height,
-            gbm::Format::try_from(frame_format.format)?,
+            gbm_format,
             BufferObjectFlags::RENDERING | BufferObjectFlags::LINEAR,
-        )?;
+        ) {
+            Ok(bo) => bo,
+            Err(e) => {
+                frame.destroy();
+                return Err(e.into());
+            }
+        };
 
         let stride = bo.stride();
         let modifier: u64 = bo.modifier().into();
@@ -771,6 +790,11 @@ impl WayshotConnection {
                 return Err(e.into());
             }
         }
+        if state.state.is_some() {
+            frame.destroy();
+            tracing::error!("Capture session stopped before its buffer was described");
+            return Err(Error::FramecopyFailed);
+        }
         tracing::trace!(
             "Received compositor frame buffer formats: {:#?}",
             state.formats
@@ -788,7 +812,7 @@ impl WayshotConnection {
         let (state, frame) =
             self.capture_output_frame_get_state(output, cursor_overlay, capture_region)?;
         // Filter advertised wl_shm formats and select the first one that matches.
-        let frame_format = state
+        let Some(frame_format) = state
             .formats
             .iter()
             .find(|frame| {
@@ -803,10 +827,11 @@ impl WayshotConnection {
                 )
             })
             .copied()
-            .ok_or_else(|| {
-                tracing::error!("No suitable frame format found");
-                Error::NoSupportedBufferFormat
-            })?;
+        else {
+            frame.destroy();
+            tracing::error!("No suitable frame format found");
+            return Err(Error::NoSupportedBufferFormat);
+        };
         tracing::trace!("Selected frame buffer format: {:#?}", frame_format);
 
         Ok((state, frame, frame_format))
@@ -1263,7 +1288,24 @@ impl WayshotConnection {
             );
         }
 
-        let mut layer_shell_surfaces = Vec::with_capacity(frames.len());
+        struct FreezeOverlays(Vec<(WlSurface, ZwlrLayerSurfaceV1, Option<WpViewport>)>);
+
+        impl Drop for FreezeOverlays {
+            fn drop(&mut self) {
+                debug!("Unmapping and destroying layer shell surfaces.");
+                for (surface, layer_surface, viewport) in self.0.drain(..) {
+                    if let Some(vp) = viewport {
+                        vp.destroy();
+                    }
+                    surface.attach(None, 0, 0);
+                    surface.commit(); // unmap surface by committing a null buffer
+                    layer_surface.destroy();
+                    surface.destroy();
+                }
+            }
+        }
+
+        let mut overlays = FreezeOverlays(Vec::with_capacity(frames.len()));
 
         for (frame_copy, frame_guard, output_info) in frames {
             tracing::span!(
@@ -1286,6 +1328,10 @@ impl WayshotConnection {
                 layer_surface.set_exclusive_zone(-1);
                 layer_surface.set_anchor(Anchor::all());
 
+                // Track immediately so early returns still unmap and destroy this surface.
+                overlays.0.push((surface, layer_surface, None));
+                let (surface, _, viewport_slot) = overlays.0.last_mut().expect("just pushed");
+
                 debug!("Committing surface creation changes.");
                 surface.commit();
 
@@ -1298,16 +1344,16 @@ impl WayshotConnection {
                 surface.attach(Some(&frame_guard.buffer), 0, 0);
 
                 if let Some(viewporter) = viewporter.as_ref() {
-                    let viewport = viewporter.get_viewport(&surface, &qh, ());
+                    let viewport = viewporter.get_viewport(surface, &qh, ());
                     viewport.set_destination(
                         output_info.logical_region.inner.size.width as i32,
                         output_info.logical_region.inner.size.height as i32,
                     );
+                    *viewport_slot = Some(viewport);
                 }
 
                 debug!("Committing surface with attached buffer.");
                 surface.commit();
-                layer_shell_surfaces.push((surface, layer_surface));
                 layer_event_queue.roundtrip(&mut state)?;
 
                 Ok(())
@@ -1316,12 +1362,7 @@ impl WayshotConnection {
 
         let callback_result = callback(self);
 
-        debug!("Unmapping and destroying layer shell surfaces.");
-        for (surface, layer_shell_surface) in layer_shell_surfaces.iter() {
-            surface.attach(None, 0, 0);
-            surface.commit(); // unmap surface by committing a null buffer
-            layer_shell_surface.destroy();
-        }
+        drop(overlays);
         layer_event_queue.roundtrip(&mut state)?;
 
         callback_result
@@ -1589,6 +1630,11 @@ impl WayshotConnection {
                 return Err(e.into());
             }
         }
+        if state.state.is_some() {
+            frame.destroy();
+            tracing::error!("Toplevel capture session stopped before its buffer was described");
+            return Err(Error::FramecopyFailed);
+        }
 
         Ok((state, WayshotFrame::ExtImageCopy(frame)))
     }
@@ -1632,6 +1678,7 @@ impl WayshotConnection {
                 self.ext_image_copy_frame_inner(state, frame, format, fd)?;
             Ok(frame_guard)
         } else {
+            frame.destroy();
             Err(Error::NoSupportedBufferFormat)
         }
     }
@@ -1645,7 +1692,10 @@ impl WayshotConnection {
         let (state, frame, frame_format) =
             self.capture_toplevel_frame_get_state_shm(toplevel, cursor_overlay)?;
 
-        file.set_len(frame_format.byte_size())?;
+        if let Err(e) = file.set_len(frame_format.byte_size()) {
+            frame.destroy();
+            return Err(e.into());
+        }
 
         let WayshotFrame::ExtImageCopy(frame) = frame else {
             unreachable!()
@@ -1662,7 +1712,7 @@ impl WayshotConnection {
         cursor_overlay: bool,
     ) -> Result<(CaptureFrameState, WayshotFrame, FrameFormat)> {
         let (state, frame) = self.capture_toplevel_frame_get_state(toplevel, cursor_overlay)?;
-        let frame_format = state
+        let Some(frame_format) = state
             .formats
             .iter()
             .find(|frame| {
@@ -1677,10 +1727,11 @@ impl WayshotConnection {
                 )
             })
             .copied()
-            .ok_or_else(|| {
-                tracing::error!("No suitable frame format found");
-                Error::NoSupportedBufferFormat
-            })?;
+        else {
+            frame.destroy();
+            tracing::error!("No suitable frame format found");
+            return Err(Error::NoSupportedBufferFormat);
+        };
 
         Ok((state, frame, frame_format))
     }
