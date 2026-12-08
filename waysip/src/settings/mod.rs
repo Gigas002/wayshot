@@ -81,9 +81,12 @@ pub(crate) enum UsageError {
     /// A colour that isn't `#rrggbbaa`.
     #[error("Err: {0}")]
     Color(String),
-    /// `-w` that isn't a number.
+    /// `-w` that isn't a finite non-negative number.
     #[error("Invalid border weight, use -w <n> to set it")]
     BorderWeight,
+    /// `-S` that isn't a positive font size within pango's range.
+    #[error("Invalid font size, use -S <n> with a positive integer")]
+    FontSize,
     /// `-a` without one `:`.
     #[error("Invalid aspect ratio format, use -a <width:height>")]
     AspectFormat,
@@ -150,9 +153,16 @@ pub(crate) fn resolve(cli: &Cli) -> Result<Settings, UsageError> {
         ..defaults
     };
     if let Some(weight) = &cli.border_weight {
-        style.border_weight = weight.parse().map_err(|_| UsageError::BorderWeight)?;
+        let parsed: f64 = weight.parse().map_err(|_| UsageError::BorderWeight)?;
+        if !(parsed.is_finite() && parsed >= 0.0) {
+            return Err(UsageError::BorderWeight);
+        }
+        style.border_weight = parsed;
     }
     if let Some(size) = cli.font_size {
+        if size <= 0 || size.checked_mul(1024).is_none() {
+            return Err(UsageError::FontSize);
+        }
         style.font_size = size;
     }
     if let Some(name) = &cli.font_name {

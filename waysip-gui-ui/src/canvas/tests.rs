@@ -71,3 +71,14 @@ fn a_backdrop_shows_dimmed_and_scaled_to_the_output() {
     let canvas = test_canvas((4, 4), 1, style, Some(&red));
     assert_eq!(canvas.pixel(1, 1), 0xff7f0000);
 }
+
+/// An out-of-range font size used to overflow `font_size * pango::SCALE`.
+#[test]
+fn extreme_font_size_does_not_overflow_pango_scale() {
+    let style = Style {
+        font_size: i32::MAX,
+        ..Style::default()
+    };
+    let canvas = test_canvas((20, 20), 1, style, None);
+    assert_eq!(canvas.font(true).size(), i32::MAX);
+}

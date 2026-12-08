@@ -100,7 +100,7 @@ fn editing_and_its_key() {
 
 #[test]
 fn bad_values_are_usage_errors_with_waysips_messages() {
-    let cases: [(&[&str], &str); 7] = [
+    let cases: [(&[&str], &str); 11] = [
         (
             &["-b", "nothex"],
             "Err: Invalid color format `nothex`, expected `#rrggbbaa/rrggbbaa`",
@@ -108,6 +108,22 @@ fn bad_values_are_usage_errors_with_waysips_messages() {
         (
             &["-w", "wide"],
             "Invalid border weight, use -w <n> to set it",
+        ),
+        (
+            &["-w", "NaN"],
+            "Invalid border weight, use -w <n> to set it",
+        ),
+        (
+            &["-w", "inf"],
+            "Invalid border weight, use -w <n> to set it",
+        ),
+        (
+            &["-S", "0"],
+            "Invalid font size, use -S <n> with a positive integer",
+        ),
+        (
+            &["-S", "3000000"],
+            "Invalid font size, use -S <n> with a positive integer",
         ),
         (
             &["-a", "16"],
@@ -131,6 +147,16 @@ fn bad_values_are_usage_errors_with_waysips_messages() {
             "{args:?}"
         );
     }
+}
+
+/// Negative `-w` passed via `--` or `=-1` used to be accepted.
+#[test]
+fn negative_border_weight_and_font_size_are_rejected() {
+    assert_eq!(
+        resolve_args(&["-w=-1"]).unwrap_err(),
+        UsageError::BorderWeight
+    );
+    assert_eq!(resolve_args(&["-S=-5"]).unwrap_err(), UsageError::FontSize);
 }
 
 #[test]

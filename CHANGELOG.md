@@ -72,6 +72,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Esc exited 0, so `waysip && grim -g ...` went on with an empty geometry; it exits 1, as
   slurp does.
 - `-a` with a zero, negative or infinite side divided by zero; it is rejected.
+- `-w` with a negative or non-finite value (`NaN`, `inf`) and `-S` with a zero, negative
+  or overflowing font size now exit 2 with a message instead of breaking drawing or
+  overflowing pango's font scale.
 - `-r` failed on slurp's box format: a label after the size, or a blank line.
 - `-i`'s output didn't end with a newline.
 - `-r` with stdin that isn't UTF-8 panicked (exit 101); it exits 1 with

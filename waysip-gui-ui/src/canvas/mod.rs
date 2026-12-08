@@ -77,7 +77,8 @@ impl Canvas {
             height,
             needed: Self::stride(width)
                 .zip(usize::try_from(height).ok())
-                .map_or(usize::MAX, |(s, h)| s as usize * h),
+                .and_then(|(s, h)| (s as usize).checked_mul(h))
+                .unwrap_or(usize::MAX),
             len,
         };
         let stride = Self::stride(width).ok_or_else(|| size_error(buffer.as_mut().len()))?;
@@ -137,7 +138,7 @@ impl Canvas {
             let mut desc = pango::FontDescription::new();
             desc.set_family(self.style.font_name.as_str());
             desc.set_weight(weight);
-            desc.set_size(self.style.font_size * pango::SCALE);
+            desc.set_size(self.style.font_size.max(1).saturating_mul(pango::SCALE));
             desc
         })
     }
