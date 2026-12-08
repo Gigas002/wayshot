@@ -68,13 +68,13 @@ pub fn wait_for<T>(what: &str, mut f: impl FnMut() -> Option<T>) -> T {
     }
 }
 
-fn have(tool: &str) -> bool {
+fn check_tool(tool: &str) -> std::io::Result<()> {
     Command::new(tool)
         .arg("--version")
         .stdout(Stdio::null())
         .stderr(Stdio::null())
         .status()
-        .is_ok()
+        .map(|_| ())
 }
 
 #[derive(Debug)]
@@ -129,9 +129,12 @@ impl Sway {
     /// missing.
     pub fn start(outputs: &[&str], slots: &Path) -> Option<Self> {
         let required = std::env::var_os("WAYSHOT_LIVE_TESTS").is_some_and(|v| v == "1");
-        if !have("sway") {
-            assert!(!required, "WAYSHOT_LIVE_TESTS=1 but sway is missing");
-            eprintln!("skipped: sway is needed for live tests");
+        if let Err(err) = check_tool("sway") {
+            assert!(
+                !required,
+                "WAYSHOT_LIVE_TESTS=1 but sway could not run: {err}"
+            );
+            eprintln!("skipped: sway is needed for live tests ({err})");
             return None;
         }
         let slot = Slot::take(slots);

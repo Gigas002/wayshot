@@ -6,6 +6,8 @@
   installShellFiles,
   scdoc,
   pango,
+  libgbm,
+  libGL,
   wayland,
   jpegSupport ? true,
   pnmSupport ? true,
@@ -52,7 +54,11 @@ rustPlatform.buildRustPackage rec {
   ];
 
   buildInputs =
-    [wayland]
+    [
+      libgbm
+      libGL
+      wayland
+    ]
     ++ lib.optional (selectorSupport || colorPickerSupport) pango;
 
   postInstall =
