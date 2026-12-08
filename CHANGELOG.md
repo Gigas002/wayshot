@@ -7,6 +7,34 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- `wayshot-core` headless domain crate (BSD-2-Clause, `#![forbid(unsafe_code)]`) holding
+  regions, transforms, SHM pixel conversion and stride row extraction, resize filter planning,
+  slurp geometry parsing, and color formatting.
+- `--no-config` CLI flag to ignore the default configuration file and use built-in defaults.
+- `libwayshot` `testing` feature providing a private headless `sway` harness so live
+  integration tests run in parallel without touching `WAYLAND_DISPLAY`.
+
+### Changed
+
+- Unified all workspace crates (`wayshot-core`, `libwayshot`, `wayshot`) under version `1.8.0`.
+- Refactored `libwayshot` and `wayshot` into layered directory modules with workspace lints
+  (`missing_docs`, `unsafe_code = "deny"`), port-based application orchestration, and
+  structured `thiserror` error types (removing `eyre`).
+- Default PNG compression level is `3` (matching the November audit speedup) and opaque RGBA
+  captures drop the unused alpha channel before PNG encoding.
+- Invalid CLI usage, invalid `--geometry-string`, invalid `--file-name-format`, and missing or
+  invalid config files now exit with status `2` (runtime/Wayland errors exit `1`; `BrokenPipe`
+  exits `0`).
+- `config.toml` rejects unknown keys/tables and invalid option values (`#[serde(deny_unknown_fields)]`).
+- Moved the example config to `examples/config.toml` and verified it matches built-in defaults.
+
+### Fixed
+
+- `wayshot/build.rs` waits for `scdoc` child processes to finish before gzipping man pages and
+  declares `cargo:rerun-if-changed` on `docs/*.scd`.
+
 ### Removed
 
 - Removed the `waymirror-egl` demo crate and the `libwayshot` `waymirror` example (along

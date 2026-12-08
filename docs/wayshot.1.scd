@@ -106,7 +106,7 @@ Wayshot - Screenshot tool for compositors implementing zwlr_screencopy_v1 such a
 
 ## Output options (where/how to save the image)
 
-*-e*, *--encoding*, *--extension*, *--format*, *--file-format <FILE_EXTENSION>*
+*--encoding*, *--extension*, *--format*, *--file-format <FILE_EXTENSION>*
 	Set the image encoder. Without this option, encoding is either inferred from the *output*
 	filename or defaults to png.
 	Valid arguments:
@@ -149,7 +149,12 @@ Wayshot - Screenshot tool for compositors implementing zwlr_screencopy_v1 such a
 	- *$HOME/.config/wayshot/config.toml* when *$XDG_CONFIG_HOME* is unset
 	- Built-in defaults when no file is found
 
+	Conflicts with *--no-config*.
+
 	Example: *wayshot --config config.toml*
+
+*--no-config*
+	Ignore the default configuration file and use built-in defaults. Conflicts with *--config*.
 
 *--log-level <LOG_LEVEL>*
 	Log level written to stderr.
@@ -167,6 +172,17 @@ To build with a reduced set, use *--no-default-features* together with *--featur
 	cargo build --no-default-features --features clipboard,logger
 
 Available features: *avif*, *clipboard*, *color_picker*, *completions*, *jpeg*, *jxl*, *logger*, *notifications*, *pnm*, *qoi*, *selector*, *webp*
+
+# EXIT STATUS
+
+*0*
+	Success (or stdout closed with `BrokenPipe`).
+
+*1*
+	Runtime error (Wayland connection/capture failure, unknown output/toplevel, encoding or I/O error).
+
+*2*
+	Invalid CLI usage, invalid *--geometry-string* or *--file-name-format*, or missing/invalid config file.
 
 # SEE ALSO
 	- wayshot(5)

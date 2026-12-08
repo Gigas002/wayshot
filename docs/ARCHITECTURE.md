@@ -19,7 +19,8 @@ repository root, not in `crates/` (§2).
 
 ### Migration pending
 
-- Crates do not yet share the unified workspace version (`1.8.0`).
+None. All three workspace crates (`wayshot-core`, `libwayshot`, `wayshot`) follow the
+layered structure, workspace lints, unified version (`1.8.0`), and isolated test rules below.
 
 ---
 

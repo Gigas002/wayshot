@@ -3,8 +3,8 @@
   <p align=center>A native, blazing-fast 🚀🚀🚀 screenshot tool for wlroots based compositors such as sway and river written in Rust.</p>
 
   <p align="center">
-  <a href="./LICENSE.md"><img src="https://img.shields.io/github/license/waycrate/wayshot?style=flat-square&logo=appveyor"></a>
-  <img src="https://img.shields.io/badge/cargo-v1.4.5-green?style=flat-square&logo=appveyor">
+  <a href="./LICENSE-GPL"><img src="https://img.shields.io/github/license/waycrate/wayshot?style=flat-square&logo=appveyor"></a>
+  <img src="https://img.shields.io/badge/cargo-v1.8.0-green?style=flat-square&logo=appveyor">
   <img src="https://img.shields.io/github/issues/waycrate/wayshot?style=flat-square&logo=appveyor">
   <img src="https://img.shields.io/github/forks/waycrate/wayshot?style=flat-square&logo=appveyor">
   <img src="https://img.shields.io/github/stars/waycrate/wayshot?style=flat-square&logo=appveyor">
@@ -109,7 +109,7 @@ cargo build --no-default-features --features clipboard,logger,notifications
 | `color_picker`  | `--color` flag, freeze screen and pick a pixel color                | —                         |
 | `jxl`           | JPEG-XL encoding (`--encoding` / `.jxl`)                            | `jxl-encoder`             |
 | `logger`        | `--log-level` flag, tracing output to stderr                        | tracing-subscriber        |
-| `notifications` | Desktop notifications after each capture; configurable click action | notify-rust, rustix       |
+| `notifications` | Desktop notifications after each capture; configurable click action | notify-rust, libc         |
 | `selector`      | `--geometry` flag, interactive region selection                     | libwaysip                 |
 | `completions`   | `--completions <SHELL>` flag, generate shell completion scripts     | clap_complete (+ nushell) |
 
@@ -122,6 +122,12 @@ wayshot - | wl-copy
 ```
 
 Alternatively, set `stdout = true` in your config file to always write to stdout, then pipe as usual.
+
+## Configuration and exit codes
+
+Wayshot reads `$XDG_CONFIG_HOME/wayshot/config.toml` (falling back to `~/.config/wayshot/config.toml`), or the file given with `--config <PATH>`. Pass `--no-config` to ignore the default config file and use built-in defaults. See [`examples/config.toml`](./examples/config.toml).
+
+Exit codes: `0` on success (or `BrokenPipe` on stdout), `1` on runtime/Wayland/I/O errors, `2` on invalid CLI usage or invalid/missing configuration files.
 
 # Installation
 

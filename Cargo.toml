@@ -8,12 +8,12 @@ homepage = "https://waycrate.github.io"
 description = "Screenshot crate for wlroots based compositors implementing the zwlr_screencopy_v1 protocol."
 keywords = ["screenshot", "wayland", "wlroots", "wayshot"]
 repository = "https://github.com/waycrate/wayshot"
-version = "1.7.1"
+version = "1.8.0"
 edition = "2024"
 
 [workspace.dependencies]
-wayshot-core = { version = "1.7.1", path = "./wayshot-core" }
-libwayshot = { version = "0.10.0", path = "./libwayshot", default-features = false }
+wayshot-core = { version = "1.8.0", path = "./wayshot-core" }
+libwayshot = { version = "1.8.0", path = "./libwayshot", default-features = false }
 clap = { version = "4.6", features = ["derive"] }
 clap_complete = "4.6"
 clap_complete_nushell = "4.6"

@@ -48,7 +48,7 @@ Each step is one commit that leaves `scripts/gates.sh` green.
 - [x] 1.4 `wayshot-core`: extract headless domain (regions, crop/scale, transforms, pixel conversion, resize filter, slurp geometry parser, color formatting) with sibling unit tests.
 - [x] 1.5 Refactor `libwayshot` onto `wayshot-core` in directory modules with sibling `tests.rs`, workspace lints (`missing_docs`, `unsafe_code = "deny"`), documented public API.
 - [x] 1.6 Refactor `wayshot` binary into template modules (`cli/`, `config/` with `--no-config`, `settings/`, `logger/`, `error/` without `eyre`, `app/` over ports + `Write`, exit codes `0`/`1`/`2`), tested `examples/config.toml`, isolated `tests/cli.rs` and `tests/live.rs`.
-- [ ] 1.7 Unify workspace version to `1.8.0`, update READMEs, man pages, CHANGELOG, and `deploy_libwayshot.yml` (`wayshot-core` then `libwayshot`).
+- [x] 1.7 Unify workspace version to `1.8.0`, update READMEs, man pages, CHANGELOG, and `deploy_libwayshot.yml` (`wayshot-core` then `libwayshot`).
 
 ### 2. Audit
 
@@ -61,4 +61,5 @@ Each step is one commit that leaves `scripts/gates.sh` green.
 - 1.3 (`ecbd121`): live tests run in a private headless sway via `libwayshot`'s `testing` feature; dropped `RUSTSEC-2024-0436` ignore from `deny.toml`.
 - 1.4 (`385efca`): added `wayshot-core` headless domain crate (`#![forbid(unsafe_code)]`).
 - 1.5 (`efa24bc`): refactored `libwayshot` onto `wayshot-core` in directory modules with sibling `tests.rs` and workspace lints (`missing_docs`, `unsafe_code = "deny"`).
-- 1.6: refactored `wayshot` binary into template directory modules with `Backend` port + `impl Write`, dropped `eyre` in favor of `thiserror`, added `--no-config` and exit code `2` on usage/config errors, fixed `build.rs` scdoc synchronization, and enabled `[lints] workspace = true`.
+- 1.6 (`9110c16`): refactored `wayshot` binary into template directory modules with `Backend` port + `impl Write`, dropped `eyre` in favor of `thiserror`, added `--no-config` and exit code `2` on usage/config errors, fixed `build.rs` scdoc synchronization, and enabled `[lints] workspace = true`.
+- 1.7: unified all workspace crates (`wayshot-core`, `libwayshot`, `wayshot`) to `1.8.0`, updated `deploy_libwayshot.yml` (`wayshot-core` then `libwayshot`), `test.yml` codecov matrix, READMEs, man pages, and `CHANGELOG.md`.

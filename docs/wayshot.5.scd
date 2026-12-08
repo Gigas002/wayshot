@@ -79,7 +79,7 @@ This section documents the *[base]* table of the configuration file
 	Examples:
 		- _file_ is _true_, CLI without args: _wayshot_ -> screenshot file saved in *path/name_format.encoding*
 		- _file_ is _true_, CLI with _FILE_ argument: _wayshot foo.png_ -> screenshot file saved in current directory as *foo.png*
-		- _file_ is _true_, CLI with _FILE_ argument as _-_ (stdout): _wayshot "-"_ -> screenshot file saved in *path/name_format.encoding*
+		- _file_ is _true_, CLI with _FILE_ argument as _-_ (stdout): _wayshot "-"_ -> screenshot is written to stdout (no file is saved)
 		- _file_ is _false_, CLI without args: _wayshot_ -> screenshot file is not saved anywhere
 
 	Default: _true_
@@ -152,9 +152,9 @@ This section documents the *[file]* table of the configuration file
 
 	Encoding-specific configuration options.
 
-	Note: the *avif* and *jxl* formats are only available when the corresponding Cargo features are
-	enabled (both are on by default). When a feature is disabled, the format is silently ignored and
-	wayshot falls back to PNG.
+	Note: optional formats (*jpg*, *ppm*, *qoi*, *webp*, *avif*, *jxl*) are only available when the
+	corresponding Cargo features are enabled (all are on by default). Selecting an encoding whose
+	feature was compiled out is a config error (exit code 2).
 
 ## PNG
 

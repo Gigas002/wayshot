@@ -3,8 +3,8 @@
   <p align=center>A native, blazing-fast 🚀🚀🚀 screenshot crate for wlroots based compositors such as sway and river.</p>
 
   <p align="center">
-  <a href="./LICENSE.md"><img src="https://img.shields.io/github/license/waycrate/wayshot?style=flat-square&logo=appveyor"></a>
-  <img src="https://img.shields.io/badge/cargo-v0.1.0-green?style=flat-square&logo=appveyor">
+  <a href="../LICENSE-BSD"><img src="https://img.shields.io/github/license/waycrate/wayshot?style=flat-square&logo=appveyor"></a>
+  <img src="https://img.shields.io/badge/cargo-v1.8.0-green?style=flat-square&logo=appveyor">
   </p>
 </p>
 
@@ -18,25 +18,28 @@
 use libwayshot::WayshotConnection;
 
 let wayshot_connection = WayshotConnection::new()?;
-let image_buffer = wayshot_connection.screenshot_all()?;
+let image_buffer = wayshot_connection.screenshot_all(false)?;
 ```
 
 # Optional features
 
-All features are enabled by default. To opt out selectively:
+The default features are `png`, `egl`, and `screencast`. To opt out or enable additional image codecs:
 
 ```toml
-libwayshot = { version = "...", default-features = false, features = ["png", "egl"] }
+libwayshot = { version = "1.8", default-features = false, features = ["png", "egl"] }
 ```
 
-| Feature | What it enables | Extra dependencies |
-|---------|----------------|--------------------|
-| `png`   | PNG encoding/decoding | — (via image) |
-| `jpeg`  | JPEG encoding/decoding | — (via image) |
-| `qoi`   | QOI encoding/decoding | — (via image) |
-| `webp`  | WebP encoding/decoding | — (via image) |
-| `avif`  | AVIF encoding/decoding | rav1e (via image) |
-| `egl`   | EGL/OpenGL GPU capture backend (DMA-BUF → EGLImage → GL texture) | gl, r-egl-wayland |
+| Feature      | Default | What it enables                                                            | Extra dependencies      |
+|--------------|---------|----------------------------------------------------------------------------|-------------------------|
+| `png`        | yes     | PNG encoding/decoding                                                      | — (via `image`)         |
+| `jpeg`       | no      | JPEG encoding/decoding                                                     | — (via `image`)         |
+| `qoi`        | no      | QOI encoding/decoding                                                      | — (via `image`)         |
+| `webp`       | no      | WebP encoding/decoding                                                     | — (via `image`)         |
+| `avif`       | no      | AVIF encoding/decoding                                                     | `rav1e` (via `image`)   |
+| `dmabuf`     | via egl | GPU DMA-BUF capture via GBM/DRM                                            | `gbm`, `drm`            |
+| `egl`        | yes     | EGL/OpenGL GPU capture backend (DMA-BUF → EGLImage → GL texture)           | `gl`, `r-egl-wayland`   |
+| `screencast` | yes     | Continuous screencast sessions (`WayshotScreenCast`)                       | `dmabuf`                |
+| `testing`    | no      | Private headless `sway` harness (`libwayshot::testing`) for live tests     | `tempfile`              |
 
 ## EGL capture backend
 
