@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.9.0] - 2026-12-09
+
+### Removed
+
+- Dropped obsolete `zwlr-screencopy-v1` protocol support in `libwayshot`; `ext-image-copy-capture-v1` is now required.
+
+### Changed
+
+- Never run deploy workflows on `experimental/*` branches.
+
+## [1.8.0] - 2026-12-08
+
 ### Added
 
 - `wayshot-core` headless domain crate (BSD-2-Clause, `#![forbid(unsafe_code)]`) holding

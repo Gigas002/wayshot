@@ -1177,7 +1177,7 @@ dependencies = [
 
 [[package]]
 name = "libwayshot"
-version = "1.8.0"
+version = "1.9.0"
 dependencies = [
  "drm 0.15.0",
  "gbm",
@@ -2492,7 +2492,7 @@ dependencies = [
 
 [[package]]
 name = "wayshot"
-version = "1.8.0"
+version = "1.9.0"
 dependencies = [
  "clap",
  "clap_complete",
@@ -2521,7 +2521,7 @@ dependencies = [
 
 [[package]]
 name = "wayshot-core"
-version = "1.8.0"
+version = "1.9.0"
 dependencies = [
  "thiserror",
 ]
