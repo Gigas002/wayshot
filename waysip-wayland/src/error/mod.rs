@@ -18,9 +18,6 @@ pub enum WaylandError {
     /// The compositor lacks a protocol waysip needs.
     #[error("the compositor lacks a protocol waysip needs: {0}")]
     Protocol(#[from] BindError),
-    /// Neither the cursor-shape protocol nor a cursor theme.
-    #[error("cannot set the cursor: no cursor-shape protocol and no cursor theme")]
-    Cursor,
     /// Shared memory for a surface's pixels couldn't be made.
     #[error("cannot make a {width}x{height} buffer: {source}")]
     Buffer {

@@ -16,7 +16,7 @@ use wayland_protocols_wlr::layer_shell::v1::client::{
 
 use crate::buffer::{self, Buffer};
 use crate::connection::{Raw, State};
-use crate::cursor::{self, Cursor};
+use crate::cursor::Cursor;
 use crate::outputs::{Output, OutputInfo, Xdg};
 use crate::{Event, WaylandError};
 use wayland_client::protocol::wl_pointer;
@@ -28,7 +28,6 @@ type MakeCanvas<C> = Box<dyn FnMut(usize, Buffer, (i32, i32), i32) -> Result<C, 
 struct Surface<C> {
     layer: ZwlrLayerSurfaceV1,
     surface: WlSurface,
-    cursor_surface: WlSurface,
     buffer: WlBuffer,
     canvas: C,
     /// Whether its first buffer is attached (after its first configure).
@@ -86,8 +85,7 @@ impl<C> Overlay<C> {
     /// # Errors
     ///
     /// [`WaylandError::Connect`] without a compositor; [`WaylandError::Protocol`] when it
-    /// lacks the compositor, shm, seat, xdg-output or wlr-layer-shell globals;
-    /// [`WaylandError::Cursor`] with neither cursor-shape nor a cursor theme.
+    /// lacks the compositor, cursor-shape, shm, seat, xdg-output or wlr-layer-shell globals.
     pub fn connect(conn: Option<Connection>) -> Result<Self, WaylandError> {
         let conn = match conn {
             Some(conn) => conn,
@@ -101,11 +99,8 @@ impl<C> Overlay<C> {
         let qh = queue.handle();
 
         let compositor = globals.bind::<WlCompositor, _, _>(&qh, 1..=5, ())?;
-        let shape = globals
-            .bind::<WpCursorShapeManagerV1, _, _>(&qh, 1..=1, ())
-            .ok();
+        let cursor = Cursor::new(globals.bind::<WpCursorShapeManagerV1, _, _>(&qh, 1..=1, ())?);
         let shm = globals.bind::<WlShm, _, _>(&qh, 1..=1, ())?;
-        let cursor = cursor::choose(shape, || cursor::theme_image(&conn, &shm))?;
         // Version 3 is needed to release the pointer and keyboard again.
         globals.bind::<WlSeat, _, _>(&qh, 1..=5, ())?;
         let xdg_outputs = globals.bind::<ZxdgOutputManagerV1, _, _>(&qh, 1..=3, ())?;
@@ -222,11 +217,9 @@ impl<C> Overlay<C> {
         surface.commit();
         let (buffer, canvas) =
             self.new_buffer(make, index, (size.width, size.height), info.scale)?;
-        let cursor_surface = self.compositor.create_surface(&qh, ());
         self.surfaces.push(Surface {
             layer,
             surface,
-            cursor_surface,
             buffer,
             canvas,
             inited: false,
@@ -482,14 +475,8 @@ impl<C> Overlay<C> {
             return;
         }
         self.crosshair = Some(crosshair);
-        let cursor_surface = self.surfaces.get(self.current).map(|s| &s.cursor_surface);
-        self.cursor.set(
-            crosshair,
-            pointer,
-            serial,
-            cursor_surface,
-            &self.queue.handle(),
-        );
+        self.cursor
+            .set(crosshair, pointer, serial, &self.queue.handle());
     }
 
     fn teardown(&mut self) {
@@ -500,7 +487,6 @@ impl<C> Overlay<C> {
         for s in self.surfaces.drain(..) {
             s.layer.destroy();
             s.surface.destroy();
-            s.cursor_surface.destroy();
             s.buffer.destroy();
         }
         for output in &self.state.outputs {
@@ -518,9 +504,7 @@ impl<C> Overlay<C> {
         {
             keyboard.release();
         }
-        if let Cursor::Shape(manager) = &self.cursor {
-            manager.destroy();
-        }
+        self.cursor.destroy();
         self.layer_shell.destroy();
         self.xdg_outputs.destroy();
         // Without this the destroys could sit unsent on a connection the caller keeps,

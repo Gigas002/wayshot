@@ -44,7 +44,7 @@ flowchart TD
 | ----- | ---------- | -------------- | ----------------------- |
 | `waysip-core` |  |  |  |
 | `waysip-gui-ui` | `waysip-core` |  | `parley`, `vello_cpu` |
-| `waysip-wayland` | `waysip-core` | `waysip-wayland` | `wayland-client`, `wayland-cursor`, `wayland-protocols`, `wayland-protocols-misc`, `wayland-protocols-wlr` |
+| `waysip-wayland` | `waysip-core` | `waysip-wayland` | `wayland-client`, `wayland-protocols`, `wayland-protocols-misc`, `wayland-protocols-wlr` |
 | `libwaysip` | `waysip-core`, `waysip-gui-ui`, `waysip-wayland` | `waysip-wayland` |  |
 | `waysip` | `libwaysip` | `waysip-wayland` | `clap`, `clap_complete`, `clap_complete_nushell`, `image`, `libwayshot`, `tracing-subscriber` |
 <!-- crates:end -->
@@ -57,7 +57,7 @@ flowchart TD
   crates that list it; every other library is free to use by the rules of ARCHITECTURE.md
   §10. The restricted libraries:
   <!-- restricted:begin -->
-  `clap`, `clap_complete`, `clap_complete_nushell`, `crossterm`, `dirs`, `image`, `libwayshot`, `parley`, `ratatui`, `serde_json`, `toml`, `tracing-subscriber`, `vello_cpu`, `wayland-client`, `wayland-cursor`, `wayland-protocols`, `wayland-protocols-misc`, `wayland-protocols-wlr`
+  `clap`, `clap_complete`, `clap_complete_nushell`, `crossterm`, `dirs`, `image`, `libwayshot`, `parley`, `ratatui`, `serde_json`, `toml`, `tracing-subscriber`, `vello_cpu`, `wayland-client`, `wayland-protocols`, `wayland-protocols-misc`, `wayland-protocols-wlr`
   <!-- restricted:end -->
 - A table lists what is **allowed**, not what is used: an edge can be added here before
   its first use.

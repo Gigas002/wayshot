@@ -10,7 +10,7 @@ none of the selection's rules.
 Requests that follow from an event are made when the caller takes it
 (`Overlay::next_event`), so they go out in the order the caller handles events.
 
-May depend on: `waysip-core`; restricted: `wayland-client`, `wayland-cursor`,
+May depend on: `waysip-core`; restricted: `wayland-client`,
 `wayland-protocols`, `wayland-protocols-wlr`, and with the `testing` feature
 `wayland-protocols-misc` ([docs/CRATES.md](../docs/CRATES.md)).
 

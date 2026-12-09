@@ -21,7 +21,6 @@ memmap2.workspace = true
 rustix.workspace = true
 thiserror.workspace = true
 wayland-client.workspace = true
-wayland-cursor.workspace = true
 wayland-protocols.workspace = true
 wayland-protocols-wlr.workspace = true
 tempfile = { workspace = true, optional = true }
