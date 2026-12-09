@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.9.0] - 2026-12-09
+
+### Removed
+
+- Dropped legacy `wayland-cursor` fallback in `waysip-wayland`; `wp-cursor-shape-v1` is now required.
+
+### Changed
+
+- Never run deploy workflows on `experimental/*` branches.
+
+## [0.8.0] - 2026-12-08
+
 ### waysip-core, waysip-gui-ui, waysip-wayland
 
 #### Added
