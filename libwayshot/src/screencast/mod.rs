@@ -1,6 +1,6 @@
 //! Continuous screencast capture support (available with the `screencast` feature).
 
-use std::{os::fd::AsFd, sync::atomic::Ordering};
+use std::os::fd::AsFd;
 
 use gbm::{BufferObject, BufferObjectFlags};
 use wayland_client::{
@@ -28,7 +28,6 @@ use wayland_protocols::{
         zwp_linux_buffer_params_v1, zwp_linux_dmabuf_v1::ZwpLinuxDmabufV1,
     },
 };
-use wayland_protocols_wlr::screencopy::v1::client::zwlr_screencopy_manager_v1::ZwlrScreencopyManagerV1;
 
 use crate::{
     Error, Result, Size, WayshotConnection, WayshotTarget,
@@ -50,10 +49,9 @@ pub struct WayshotScreenCast {
     bo: Option<BufferObject<()>>,
     #[cfg(feature = "egl")]
     egl_display: Option<crate::egl::EglDisplay>,
-    image_copy_manager: Option<ExtImageCopyCaptureManagerV1>,
+    image_copy_manager: ExtImageCopyCaptureManagerV1,
     foreign_manager: Option<ExtForeignToplevelImageCaptureSourceManagerV1>,
-    output_manager: Option<ExtOutputImageCaptureSourceManagerV1>,
-    wlr_screencopy: Option<ZwlrScreencopyManagerV1>,
+    output_manager: ExtOutputImageCaptureSourceManagerV1,
     event_queue: EventQueue<CaptureFrameState>,
     transform: wl_output::Transform,
 }
@@ -87,95 +85,12 @@ impl WayshotScreenCast {
         &self.buffer
     }
 
-    fn screencast_wlr(&mut self) -> Result<()> {
-        let mut state = CaptureFrameState::new(false);
-        let qh = self.event_queue.handle();
-        let screencopy_manager = self.wlr_screencopy.as_ref().ok_or(Error::Unsupported(
-            "wlr_screencopy is not support".to_owned(),
-        ))?;
-
-        tracing::debug!("Capturing output(shm buffer)...");
-        let WayshotTarget::Screen(output) = &self.target else {
-            unreachable!()
-        };
-
-        let frame = screencopy_manager.capture_output(self.cursor_overlay as i32, output, &qh, ());
-        let _destroy_frame = OnDrop(|| frame.destroy());
-        // Empty internal event buffer until buffer_done is set to true which is when the Buffer done
-        // event is fired, aka the capture from the compositor is successful.
-        // `failed` may come instead, and then buffer_done never does.
-        while !state.buffer_done.load(Ordering::SeqCst) {
-            if state.state.is_some() {
-                tracing::error!("Frame capture failed before its buffer was described");
-                return Err(Error::FramecopyFailed);
-            }
-            self.event_queue.blocking_dispatch(&mut state)?;
-        }
-        if let Some(shm_format) = &self.shm_format {
-            let Some(frame_format) = state
-                .formats
-                .iter()
-                .find(|f| f.format == *shm_format)
-                .copied()
-            else {
-                return Err(Error::NoSupportedBufferFormat);
-            };
-
-            self.current_size = Size {
-                width: frame_format.size.width as i32,
-                height: frame_format.size.height as i32,
-            };
-        } else {
-            let Some(frame_format) = state.formats.first() else {
-                return Err(Error::NoSupportedBufferFormat);
-            };
-            self.current_size = Size {
-                width: frame_format.size.width as i32,
-                height: frame_format.size.height as i32,
-            };
-        }
-        frame.copy(&self.buffer);
-        loop {
-            // Basically reads, if frame state is not None then...
-            if let Some(state) = state.state {
-                match state {
-                    FrameState::Failed => {
-                        tracing::error!("Frame copy failed");
-                        return Err(Error::FramecopyFailed);
-                    }
-                    FrameState::FailedWithReason(reason) => {
-                        tracing::error!("Frame copy failed");
-                        return Err(Error::FramecopyFailedWithReason(reason));
-                    }
-                    FrameState::Finished => {
-                        tracing::trace!("Frame copy finished");
-                        break;
-                    }
-                }
-            }
-
-            self.event_queue.blocking_dispatch(&mut state)?;
-        }
-
-        #[cfg(feature = "egl")]
-        if let (Some(egl_display), Some(bo)) = (self.egl_display.as_ref(), self.dmabuf_bo()) {
-            if state.dmabuf_formats.is_empty() {
-                return Err(Error::NoDMAStateError);
-            }
-            let frame_format = state.dmabuf_formats[0];
-            crate::egl::create_egl_image_and_bind_to_gl_texture(*egl_display, bo, &frame_format)?;
-        }
-        Ok(())
-    }
     /// Do screencast once
     /// Please check the result to see you should update the status
     ///
     /// if with [Error::FramecopyFailedWithReason], you need to update the status, for example,
     /// send the param_changes to pipewire
     pub fn screencast(&mut self) -> Result<()> {
-        if self.target.is_screen() && self.image_copy_manager.is_none() {
-            return self.screencast_wlr();
-        }
         let state = CaptureFrameState::new(false);
         let qh = self.event_queue.handle();
         let options = if self.cursor_overlay {
@@ -183,21 +98,13 @@ impl WayshotScreenCast {
         } else {
             Options::empty()
         };
-        let image_copy_manager = self.image_copy_manager.as_ref().ok_or(Error::Unsupported(
-            "image_copy_manager is not supported".to_owned(),
-        ))?;
         let (session, source) = match &self.target {
             WayshotTarget::Screen(output) => {
-                let source = self
-                    .output_manager
-                    .as_ref()
-                    .ok_or(Error::Unsupported(
-                        "output_manager is not supported".to_owned(),
-                    ))?
-                    .create_source(output, &qh, ());
+                let source = self.output_manager.create_source(output, &qh, ());
 
                 (
-                    image_copy_manager.create_session(&source, options, &qh, ()),
+                    self.image_copy_manager
+                        .create_session(&source, options, &qh, ()),
                     source,
                 )
             }
@@ -211,7 +118,8 @@ impl WayshotScreenCast {
                     .create_source(toplevel, &qh, ());
 
                 (
-                    image_copy_manager.create_session(&source, options, &qh, ()),
+                    self.image_copy_manager
+                        .create_session(&source, options, &qh, ()),
                     source,
                 )
             }
@@ -299,13 +207,11 @@ impl WayshotConnection {
         &self,
     ) -> Result<(
         EventQueue<CaptureFrameState>,
-        Option<ExtImageCopyCaptureManagerV1>,
+        ExtImageCopyCaptureManagerV1,
         Option<ExtForeignToplevelImageCaptureSourceManagerV1>,
-        Option<ExtOutputImageCaptureSourceManagerV1>,
-        Option<ZwlrScreencopyManagerV1>,
+        ExtOutputImageCaptureSourceManagerV1,
     )> {
         let event_queue = self.conn.new_event_queue::<CaptureFrameState>();
-        let screencopy_manager = self.registers.screencopy_manager.clone();
 
         // Bind managers
         let manager = self.registers.image_copy_capture_manager.clone();
@@ -316,7 +222,6 @@ impl WayshotConnection {
             manager,
             toplevel_source_manager,
             output_source_manager,
-            screencopy_manager,
         ))
     }
     /// This will run once to get the device provided by ext-image-copy. If you did not init the
@@ -372,7 +277,7 @@ impl WayshotConnection {
         if state.dmabuf_formats.is_empty() {
             return Err(Error::NoSupportedBufferFormat);
         }
-        let (event_queue, image_copy_manager, foreign_manager, output_manager, wlr_screencopy) =
+        let (event_queue, image_copy_manager, foreign_manager, output_manager) =
             self.screencast_init()?;
 
         let frame_format = state.dmabuf_formats[0];
@@ -442,7 +347,6 @@ impl WayshotConnection {
             foreign_manager,
             output_manager,
             event_queue,
-            wlr_screencopy,
             transform: state.transform.unwrap_or(wl_output::Transform::Normal),
         })
     }
@@ -455,7 +359,7 @@ impl WayshotConnection {
         shm_format: wl_shm::Format,
         fd: T,
     ) -> Result<WayshotScreenCast> {
-        let (event_queue, image_copy_manager, foreign_manager, output_manager, wlr_screencopy) =
+        let (event_queue, image_copy_manager, foreign_manager, output_manager) =
             self.screencast_init()?;
         let (state, frame) = self.capture_target_frame_get_state(&target, cursor_overlay, None)?;
         frame.destroy();
@@ -509,7 +413,6 @@ impl WayshotConnection {
             foreign_manager,
             output_manager,
             event_queue,
-            wlr_screencopy,
             transform: state.transform.unwrap_or(wl_output::Transform::Normal),
         })
     }

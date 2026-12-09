@@ -1,9 +1,6 @@
 #[cfg(feature = "dmabuf")]
 use drm::node::DrmNode;
-use std::{
-    collections::HashSet,
-    sync::atomic::{AtomicBool, Ordering},
-};
+use std::collections::HashSet;
 #[cfg(feature = "dmabuf")]
 use std::{
     os::fd::{AsFd, BorrowedFd},
@@ -11,7 +8,7 @@ use std::{
 };
 use wayland_client::{
     Connection, Dispatch, QueueHandle,
-    WEnum::{self, Value},
+    WEnum::{self},
     delegate_noop,
     globals::GlobalListContents,
     protocol::{
@@ -53,15 +50,9 @@ use wayland_protocols::{
         zxdg_output_v1::{self, ZxdgOutputV1},
     },
 };
-use wayland_protocols_wlr::{
-    layer_shell::v1::client::{
-        zwlr_layer_shell_v1::ZwlrLayerShellV1,
-        zwlr_layer_surface_v1::{self, ZwlrLayerSurfaceV1},
-    },
-    screencopy::v1::client::{
-        zwlr_screencopy_frame_v1::{self, ZwlrScreencopyFrameV1},
-        zwlr_screencopy_manager_v1::ZwlrScreencopyManagerV1,
-    },
+use wayland_protocols_wlr::layer_shell::v1::client::{
+    zwlr_layer_shell_v1::ZwlrLayerShellV1,
+    zwlr_layer_surface_v1::{self, ZwlrLayerSurfaceV1},
 };
 
 use crate::{
@@ -239,8 +230,6 @@ pub struct CaptureFrameState {
     pub dmabuf_formats: Vec<DMAFrameFormat>,
     /// Terminal frame copy state once ready or failed.
     pub state: Option<FrameState>,
-    /// Whether `buffer_done` has been received from `wlr-screencopy`.
-    pub buffer_done: AtomicBool,
     /// Discovered foreign toplevel windows.
     pub toplevels: Vec<TopLevel>,
     pub(crate) session_done: bool,
@@ -260,7 +249,6 @@ impl CaptureFrameState {
             formats: Vec::new(),
             dmabuf_formats: Vec::new(),
             state: None,
-            buffer_done: AtomicBool::new(false),
             toplevels: Vec::new(),
             session_done: false,
             transform: None,
@@ -311,11 +299,9 @@ impl Dispatch<ExtImageCopyCaptureFrameV1, ()> for CaptureFrameState {
     ) {
         match event {
             ext_image_copy_capture_frame_v1::Event::Ready => {
-                state.buffer_done.store(true, Ordering::Relaxed);
                 state.state = Some(FrameState::Finished);
             }
             ext_image_copy_capture_frame_v1::Event::Failed { reason } => {
-                state.buffer_done.store(true, Ordering::Relaxed);
                 state.state = Some(FrameState::FailedWithReason(reason));
             }
             ext_image_copy_capture_frame_v1::Event::Transform {
@@ -478,68 +464,9 @@ impl Dispatch<ExtForeignToplevelHandleV1, ()> for CaptureFrameState {
     }
 }
 
-impl Dispatch<ZwlrScreencopyFrameV1, ()> for CaptureFrameState {
-    #[tracing::instrument(skip(frame), ret, level = "trace")]
-    fn event(
-        frame: &mut Self,
-        _: &ZwlrScreencopyFrameV1,
-        event: zwlr_screencopy_frame_v1::Event,
-        _: &(),
-        _: &Connection,
-        _: &QueueHandle<Self>,
-    ) {
-        match event {
-            zwlr_screencopy_frame_v1::Event::Buffer {
-                format,
-                width,
-                height,
-                stride,
-            } => {
-                if let Value(f) = format {
-                    tracing::debug!("Received Buffer event with format: {f:?}");
-                    frame.formats.push(FrameFormat {
-                        format: f,
-                        size: Size { width, height },
-                        stride,
-                    })
-                } else {
-                    tracing::debug!("Received Buffer event with unidentified format");
-                }
-            }
-            zwlr_screencopy_frame_v1::Event::Ready { .. } => {
-                // If the frame is successfully copied, a “flags” and a “ready” events are sent. Otherwise, a “failed” event is sent.
-                // This is useful when we call .copy on the frame object.
-                frame.state.replace(FrameState::Finished);
-            }
-            zwlr_screencopy_frame_v1::Event::Failed => {
-                frame.state.replace(FrameState::Failed);
-            }
-            zwlr_screencopy_frame_v1::Event::Damage { .. } => {}
-            zwlr_screencopy_frame_v1::Event::LinuxDmabuf {
-                format,
-                width,
-                height,
-            } => {
-                tracing::debug!(
-                    "Received wlr-screencopy linux_dmabuf event with format: {format} and size {width}x{height}"
-                );
-                frame.dmabuf_formats.push(DMAFrameFormat {
-                    format,
-                    size: Size { width, height },
-                });
-            }
-            zwlr_screencopy_frame_v1::Event::BufferDone => {
-                frame.buffer_done.store(true, Ordering::SeqCst);
-            }
-            _ => {}
-        };
-    }
-}
-
 delegate_noop!(CaptureFrameState: ignore WlShm);
 delegate_noop!(CaptureFrameState: ignore WlShmPool);
 delegate_noop!(CaptureFrameState: ignore WlBuffer);
-delegate_noop!(CaptureFrameState: ignore ZwlrScreencopyManagerV1);
 delegate_noop!(CaptureFrameState: ignore ExtImageCopyCaptureManagerV1);
 delegate_noop!(CaptureFrameState: ignore ExtOutputImageCaptureSourceManagerV1);
 delegate_noop!(CaptureFrameState: ignore ExtImageCaptureSourceV1);

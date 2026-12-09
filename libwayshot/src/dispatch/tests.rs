@@ -22,9 +22,6 @@ use wayland_protocols::xdg::xdg_output::zv1::client::zxdg_output_v1::{self, Zxdg
 use wayland_protocols_wlr::layer_shell::v1::client::zwlr_layer_surface_v1::{
     self, ZwlrLayerSurfaceV1,
 };
-use wayland_protocols_wlr::screencopy::v1::client::zwlr_screencopy_frame_v1::{
-    self, ZwlrScreencopyFrameV1,
-};
 
 fn dummy_conn() -> Connection {
     let (client, server) = UnixStream::pair().expect("unix stream");
@@ -495,7 +492,6 @@ fn ext_frame_ready_sets_finished() {
         &conn,
         &qh,
     );
-    assert!(state.buffer_done.load(std::sync::atomic::Ordering::Relaxed));
     assert_eq!(state.state, Some(FrameState::Finished));
 }
 
@@ -515,7 +511,6 @@ fn ext_frame_failed_sets_failed_with_reason() {
         &conn,
         &qh,
     );
-    assert!(state.buffer_done.load(std::sync::atomic::Ordering::Relaxed));
     assert_eq!(
         state.state,
         Some(FrameState::FailedWithReason(WEnum::Value(
@@ -973,152 +968,6 @@ fn toplevel_handle_done_event_is_noop() {
     assert!(state.toplevels[0].active);
     assert!(state.toplevels[0].title.is_empty());
     std::mem::forget(state);
-}
-
-// --- CaptureFrameState + ZwlrScreencopyFrameV1 ---
-
-#[test]
-fn screencopy_frame_buffer_event_pushes_format() {
-    let conn = dummy_conn();
-    let qh = conn.new_event_queue::<CaptureFrameState>().handle();
-    let frame: ZwlrScreencopyFrameV1 = inert(&conn);
-    let mut state = CaptureFrameState::new(false);
-    <CaptureFrameState as Dispatch<ZwlrScreencopyFrameV1, ()>>::event(
-        &mut state,
-        &frame,
-        zwlr_screencopy_frame_v1::Event::Buffer {
-            format: WEnum::Value(wl_shm::Format::Argb8888),
-            width: 100,
-            height: 200,
-            stride: 400,
-        },
-        &(),
-        &conn,
-        &qh,
-    );
-    assert_eq!(state.formats.len(), 1);
-    assert_eq!(state.formats[0].format, wl_shm::Format::Argb8888);
-}
-
-#[test]
-fn screencopy_frame_buffer_unknown_format_is_ignored() {
-    let conn = dummy_conn();
-    let qh = conn.new_event_queue::<CaptureFrameState>().handle();
-    let frame: ZwlrScreencopyFrameV1 = inert(&conn);
-    let mut state = CaptureFrameState::new(false);
-    <CaptureFrameState as Dispatch<ZwlrScreencopyFrameV1, ()>>::event(
-        &mut state,
-        &frame,
-        zwlr_screencopy_frame_v1::Event::Buffer {
-            format: WEnum::Unknown(9999),
-            width: 100,
-            height: 200,
-            stride: 400,
-        },
-        &(),
-        &conn,
-        &qh,
-    );
-    assert!(state.formats.is_empty());
-}
-
-#[test]
-fn screencopy_frame_ready_sets_finished() {
-    let conn = dummy_conn();
-    let qh = conn.new_event_queue::<CaptureFrameState>().handle();
-    let frame: ZwlrScreencopyFrameV1 = inert(&conn);
-    let mut state = CaptureFrameState::new(false);
-    <CaptureFrameState as Dispatch<ZwlrScreencopyFrameV1, ()>>::event(
-        &mut state,
-        &frame,
-        zwlr_screencopy_frame_v1::Event::Ready {
-            tv_sec_hi: 0,
-            tv_sec_lo: 0,
-            tv_nsec: 0,
-        },
-        &(),
-        &conn,
-        &qh,
-    );
-    assert_eq!(state.state, Some(FrameState::Finished));
-}
-
-#[test]
-fn screencopy_frame_failed_sets_failed() {
-    let conn = dummy_conn();
-    let qh = conn.new_event_queue::<CaptureFrameState>().handle();
-    let frame: ZwlrScreencopyFrameV1 = inert(&conn);
-    let mut state = CaptureFrameState::new(false);
-    <CaptureFrameState as Dispatch<ZwlrScreencopyFrameV1, ()>>::event(
-        &mut state,
-        &frame,
-        zwlr_screencopy_frame_v1::Event::Failed,
-        &(),
-        &conn,
-        &qh,
-    );
-    assert_eq!(state.state, Some(FrameState::Failed));
-}
-
-#[test]
-fn screencopy_frame_damage_is_noop() {
-    let conn = dummy_conn();
-    let qh = conn.new_event_queue::<CaptureFrameState>().handle();
-    let frame: ZwlrScreencopyFrameV1 = inert(&conn);
-    let mut state = CaptureFrameState::new(false);
-    <CaptureFrameState as Dispatch<ZwlrScreencopyFrameV1, ()>>::event(
-        &mut state,
-        &frame,
-        zwlr_screencopy_frame_v1::Event::Damage {
-            x: 0,
-            y: 0,
-            width: 10,
-            height: 10,
-        },
-        &(),
-        &conn,
-        &qh,
-    );
-    assert!(state.state.is_none());
-}
-
-#[test]
-fn screencopy_frame_linux_dmabuf_pushes_dma_format() {
-    let conn = dummy_conn();
-    let qh = conn.new_event_queue::<CaptureFrameState>().handle();
-    let frame: ZwlrScreencopyFrameV1 = inert(&conn);
-    let mut state = CaptureFrameState::new(false);
-    <CaptureFrameState as Dispatch<ZwlrScreencopyFrameV1, ()>>::event(
-        &mut state,
-        &frame,
-        zwlr_screencopy_frame_v1::Event::LinuxDmabuf {
-            format: 0x34325241,
-            width: 1920,
-            height: 1080,
-        },
-        &(),
-        &conn,
-        &qh,
-    );
-    assert_eq!(state.dmabuf_formats.len(), 1);
-    assert_eq!(state.dmabuf_formats[0].format, 0x34325241);
-}
-
-#[test]
-fn screencopy_frame_buffer_done_sets_flag() {
-    let conn = dummy_conn();
-    let qh = conn.new_event_queue::<CaptureFrameState>().handle();
-    let frame: ZwlrScreencopyFrameV1 = inert(&conn);
-    let mut state = CaptureFrameState::new(false);
-    <CaptureFrameState as Dispatch<ZwlrScreencopyFrameV1, ()>>::event(
-        &mut state,
-        &frame,
-        zwlr_screencopy_frame_v1::Event::BufferDone,
-        &(),
-        &conn,
-        &qh,
-    );
-    assert!(state.buffer_done.load(std::sync::atomic::Ordering::SeqCst));
 }
 
 // --- LayerShellState + ZwlrLayerSurfaceV1 ---

@@ -1,6 +1,5 @@
-//! `libwayshot` is a convenient wrapper over Wayland screenshot protocols
-//! (`wlr-screencopy` and `ext-image-copy-capture`) that provides a simple API
-//! to take screenshots and screencasts.
+//! `libwayshot` is a convenient wrapper over the Wayland `ext-image-copy-capture`
+//! protocol that provides a simple API to take screenshots and screencasts.
 //!
 //! To get started, look at [`WayshotConnection`].
 

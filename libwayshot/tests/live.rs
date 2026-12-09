@@ -40,7 +40,6 @@ fn refresh_outputs_and_toplevels_and_try_clone_succeed() {
     let _ = conn.get_all_toplevels();
     conn.refresh_toplevels().expect("refresh toplevels");
     let _ = conn.toplevel_capture_support();
-    let _ = conn.image_copy_support();
 
     let cloned = conn.try_clone().expect("try_clone");
     assert_eq!(cloned.get_all_outputs().len(), 1);

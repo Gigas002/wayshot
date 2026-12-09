@@ -2,9 +2,7 @@
 
 #[cfg(feature = "dmabuf")]
 use std::path::Path;
-use std::{
-    cell::RefCell, collections::HashSet, fs::File, os::fd::AsFd, sync::atomic::Ordering, thread,
-};
+use std::{cell::RefCell, collections::HashSet, fs::File, os::fd::AsFd, thread};
 
 #[cfg(feature = "dmabuf")]
 use gbm::{BufferObject, BufferObjectFlags, Device as GBMDevice};
@@ -45,15 +43,9 @@ use wayland_protocols::{
         zxdg_output_manager_v1::ZxdgOutputManagerV1, zxdg_output_v1::ZxdgOutputV1,
     },
 };
-use wayland_protocols_wlr::{
-    layer_shell::v1::client::{
-        zwlr_layer_shell_v1::{Layer, ZwlrLayerShellV1},
-        zwlr_layer_surface_v1::{Anchor, ZwlrLayerSurfaceV1},
-    },
-    screencopy::v1::client::{
-        zwlr_screencopy_frame_v1::ZwlrScreencopyFrameV1,
-        zwlr_screencopy_manager_v1::ZwlrScreencopyManagerV1,
-    },
+use wayland_protocols_wlr::layer_shell::v1::client::{
+    zwlr_layer_shell_v1::{Layer, ZwlrLayerShellV1},
+    zwlr_layer_surface_v1::{Anchor, ZwlrLayerSurfaceV1},
 };
 
 #[cfg(feature = "dmabuf")]
@@ -100,28 +92,19 @@ pub struct WayshotConnection {
     #[cfg(feature = "dmabuf")]
     pub(crate) dmabuf_state: Option<DMABUFState>,
     toplevel_capture_support: bool,
-    image_copy_support: bool,
     #[cfg(feature = "dmabuf")]
     pub(crate) find_dmabuf: bool,
     pub(crate) registers: WayshotRegisters,
 }
 
-/// An in-flight capture frame from either `wlr-screencopy` or `ext-image-copy-capture`.
-pub enum WayshotFrame {
-    /// Frame created via `zwlr_screencopy_manager_v1`.
-    WlrScreenshot(ZwlrScreencopyFrameV1),
-    /// Frame created via `ext_image_copy_capture_session_v1`.
-    ExtImageCopy(ExtImageCopyCaptureFrameV1),
-}
+/// An in-flight capture frame from `ext-image-copy-capture`.
+pub struct WayshotFrame(ExtImageCopyCaptureFrameV1);
 
 impl WayshotFrame {
     /// Destroy a frame that won't be copied (after reading the formats from
     /// its state). `wayland-client` doesn't destroy it when it is dropped.
     pub fn destroy(self) {
-        match self {
-            WayshotFrame::WlrScreenshot(frame) => frame.destroy(),
-            WayshotFrame::ExtImageCopy(frame) => frame.destroy(),
-        }
+        self.0.destroy();
     }
 }
 
@@ -179,9 +162,8 @@ pub(crate) struct WayshotRegisters {
     pub compositor: WlCompositor,
     pub viewporter: Option<WpViewporter>,
     pub shm: WlShm,
-    pub screencopy_manager: Option<ZwlrScreencopyManagerV1>,
-    pub image_copy_capture_manager: Option<ExtImageCopyCaptureManagerV1>,
-    pub output_image_management: Option<ExtOutputImageCaptureSourceManagerV1>,
+    pub image_copy_capture_manager: ExtImageCopyCaptureManagerV1,
+    pub output_image_management: ExtOutputImageCaptureSourceManagerV1,
     pub toplevel_source_manager: Option<ExtForeignToplevelImageCaptureSourceManagerV1>,
 }
 
@@ -197,7 +179,6 @@ impl std::fmt::Debug for WayshotRegisters {
             .field(&self.compositor)
             .field(&self.viewporter)
             .field(&self.shm)
-            .field(&self.screencopy_manager)
             .field(&self.image_copy_capture_manager)
             .field(&self.output_image_management)
             .field(&self.toplevel_source_manager)
@@ -214,12 +195,7 @@ impl WayshotConnection {
     }
 
     fn check_toplevel_protocols(&mut self) {
-        self.toplevel_capture_support = self.registers.image_copy_capture_manager.is_some()
-            && self.registers.toplevel_source_manager.is_some();
-    }
-
-    fn check_ext_image_copy_protocols(&mut self) {
-        self.image_copy_support = self.registers.image_copy_capture_manager.is_some();
+        self.toplevel_capture_support = self.registers.toplevel_source_manager.is_some();
     }
 
     fn init_bindings(conn: &Connection, globals: &GlobalList) -> Result<WayshotRegisters> {
@@ -264,21 +240,18 @@ impl WayshotConnection {
         let viewporter = globals
             .bind::<WpViewporter, _, _>(&layer_event_queue.handle(), 1..=1, ())
             .ok();
-        let screencopy_manager = globals
-            .bind::<ZwlrScreencopyManagerV1, _, _>(&capture_event_queue.handle(), 3..=3, ())
-            .ok();
 
-        let image_copy_capture_manager = globals
-            .bind::<ExtImageCopyCaptureManagerV1, _, _>(&capture_event_queue.handle(), 1..=1, ())
-            .ok();
+        let image_copy_capture_manager = globals.bind::<ExtImageCopyCaptureManagerV1, _, _>(
+            &capture_event_queue.handle(),
+            1..=1,
+            (),
+        )?;
 
-        let output_image_management = globals
-            .bind::<ExtOutputImageCaptureSourceManagerV1, _, _>(
-                &capture_event_queue.handle(),
-                1..=1,
-                (),
-            )
-            .ok();
+        let output_image_management = globals.bind::<ExtOutputImageCaptureSourceManagerV1, _, _>(
+            &capture_event_queue.handle(),
+            1..=1,
+            (),
+        )?;
         let toplevel_source_manager = globals
             .bind::<ExtForeignToplevelImageCaptureSourceManagerV1, _, _>(
                 &capture_event_queue.handle(),
@@ -298,7 +271,6 @@ impl WayshotConnection {
             compositor,
             viewporter,
             shm,
-            screencopy_manager,
             image_copy_capture_manager,
             output_image_management,
             toplevel_source_manager,
@@ -318,12 +290,10 @@ impl WayshotConnection {
             #[cfg(feature = "dmabuf")]
             dmabuf_state: None,
             toplevel_capture_support: false,
-            image_copy_support: false,
             #[cfg(feature = "dmabuf")]
             find_dmabuf: false,
             registers,
         };
-        initial_state.check_ext_image_copy_protocols();
         initial_state.check_toplevel_protocols();
 
         initial_state.refresh_outputs()?;
@@ -351,7 +321,6 @@ impl WayshotConnection {
             shm: self.registers.shm.clone(),
             compositor: self.registers.compositor.clone(),
             viewporter: self.registers.viewporter.clone(),
-            screencopy_manager: self.registers.screencopy_manager.clone(),
             image_copy_capture_manager: self.registers.image_copy_capture_manager.clone(),
             output_image_management: self.registers.output_image_management.clone(),
             toplevel_source_manager: self.registers.toplevel_source_manager.clone(),
@@ -364,7 +333,6 @@ impl WayshotConnection {
             #[cfg(feature = "dmabuf")]
             dmabuf_state: None,
             toplevel_capture_support: self.toplevel_capture_support,
-            image_copy_support: self.image_copy_support,
             #[cfg(feature = "dmabuf")]
             find_dmabuf: false,
             registers,
@@ -413,11 +381,9 @@ impl WayshotConnection {
                 gbmdev: gbm,
             }),
             toplevel_capture_support: false,
-            image_copy_support: false,
             find_dmabuf: false,
             registers,
         };
-        initial_state.check_ext_image_copy_protocols();
         initial_state.check_toplevel_protocols();
 
         initial_state.refresh_outputs()?;
@@ -429,17 +395,6 @@ impl WayshotConnection {
     /// Check if toplevel window capture is supported by the compositor.
     pub fn toplevel_capture_support(&self) -> bool {
         self.toplevel_capture_support
-    }
-
-    /// Check if `ext-image-copy-capture` is supported by the compositor.
-    pub fn image_copy_support(&self) -> bool {
-        self.image_copy_support
-    }
-
-    /// Outputs are captured through ext-image-copy when the compositor has
-    /// it, else through wlr-screencopy. Only the latter can capture a region.
-    fn uses_ext_image_copy(&self) -> bool {
-        self.registers.image_copy_capture_manager.is_some()
     }
 
     /// Fetch all accessible Wayland outputs.
@@ -700,62 +655,6 @@ impl WayshotConnection {
         Ok((frame_format, frame_guard, bo))
     }
 
-    fn capture_output_frame_get_state_wlr(
-        &self,
-        mut state: CaptureFrameState,
-        output: &WlOutput,
-        cursor_overlay: i32,
-        capture_region: Option<EmbeddedRegion>,
-    ) -> Result<(CaptureFrameState, WayshotFrame)> {
-        let mut event_queue = self.registers.capture_event_queue.borrow_mut();
-        let qh = event_queue.handle();
-        let screencopy_manager =
-            self.registers
-                .screencopy_manager
-                .as_ref()
-                .ok_or(Error::ProtocolNotFound(
-                    "ZwlrScreencopyManagerV1".to_string(),
-                ))?;
-
-        tracing::debug!("Capturing output(shm buffer)...");
-        let frame = if let Some(embedded_region) = capture_region {
-            screencopy_manager.capture_output_region(
-                cursor_overlay,
-                output,
-                embedded_region.inner.position.x,
-                embedded_region.inner.position.y,
-                embedded_region.inner.size.width as i32,
-                embedded_region.inner.size.height as i32,
-                &qh,
-                (),
-            )
-        } else {
-            screencopy_manager.capture_output(cursor_overlay, output, &qh, ())
-        };
-
-        // Empty internal event buffer until buffer_done is set to true which is when the Buffer done
-        // event is fired, aka the capture from the compositor is successful.
-        // A compositor may send `failed` instead (output gone, capture
-        // refused): buffer_done never comes then.
-        while !state.buffer_done.load(Ordering::SeqCst) {
-            if state.state.is_some() {
-                frame.destroy();
-                tracing::error!("Frame capture failed before its buffer was described");
-                return Err(Error::FramecopyFailed);
-            }
-            if let Err(e) = event_queue.blocking_dispatch(&mut state) {
-                frame.destroy();
-                return Err(e.into());
-            }
-        }
-
-        tracing::trace!(
-            "Received compositor frame buffer formats: {:#?}",
-            state.formats
-        );
-        Ok((state, WayshotFrame::WlrScreenshot(frame)))
-    }
-
     fn capture_output_frame_get_state_ext(
         &self,
         mut state: CaptureFrameState,
@@ -763,21 +662,9 @@ impl WayshotConnection {
         output: &WlOutput,
     ) -> Result<(CaptureFrameState, WayshotFrame)> {
         let mut event_queue = self.registers.capture_event_queue.borrow_mut();
-        let manager =
-            self.registers
-                .image_copy_capture_manager
-                .as_ref()
-                .ok_or(Error::ProtocolNotFound(
-                    "ExtImageCopyCaptureManagerV1".to_owned(),
-                ))?;
+        let manager = &self.registers.image_copy_capture_manager;
         let qh = event_queue.handle();
-        let output_management =
-            self.registers
-                .output_image_management
-                .as_ref()
-                .ok_or(Error::ProtocolNotFound(
-                    "ExtOutputImageCaptureSourceManagerV1".to_string(),
-                ))?;
+        let output_management = &self.registers.output_image_management;
         let source = output_management.create_source(output, &qh, ());
         let options = Options::from_bits(cursor_overlay.try_into().unwrap_or(0))
             .unwrap_or(Options::PaintCursors);
@@ -800,7 +687,7 @@ impl WayshotConnection {
             state.formats
         );
 
-        Ok((state, WayshotFrame::ExtImageCopy(frame)))
+        Ok((state, WayshotFrame(frame)))
     }
 
     fn capture_output_frame_get_state_shm(
@@ -859,58 +746,24 @@ impl WayshotConnection {
         &self,
         output: &WlOutput,
         cursor_overlay: i32,
-        capture_region: Option<EmbeddedRegion>,
+        _capture_region: Option<EmbeddedRegion>,
     ) -> Result<(CaptureFrameState, WayshotFrame)> {
         let state = CaptureFrameState::new(self.need_try_find_gbm());
-        if self.uses_ext_image_copy() {
-            self.capture_output_frame_get_state_ext(state, cursor_overlay, output)
-        } else {
-            self.capture_output_frame_get_state_wlr(state, output, cursor_overlay, capture_region)
-        }
+        self.capture_output_frame_get_state_ext(state, cursor_overlay, output)
     }
 
     #[allow(clippy::too_many_arguments)]
     #[cfg(feature = "dmabuf")]
     fn capture_output_frame_inner_dmabuf<T: AsFd>(
         &self,
-        state: CaptureFrameState,
+        mut state: CaptureFrameState,
         frame: WayshotFrame,
         frame_format: DMAFrameFormat,
         stride: u32,
         modifier: u64,
         fd: T,
     ) -> Result<DMAFrameGuard> {
-        match frame {
-            WayshotFrame::WlrScreenshot(frame) => self.capture_output_frame_inner_dmabuf_wlr(
-                state,
-                frame,
-                frame_format,
-                stride,
-                modifier,
-                fd,
-            ),
-            WayshotFrame::ExtImageCopy(frame) => self.capture_output_frame_inner_dmabuf_ext(
-                state,
-                frame,
-                frame_format,
-                stride,
-                modifier,
-                fd,
-            ),
-        }
-    }
-
-    #[allow(clippy::too_many_arguments)]
-    #[cfg(feature = "dmabuf")]
-    fn capture_output_frame_inner_dmabuf_ext<T: AsFd>(
-        &self,
-        mut state: CaptureFrameState,
-        frame: ExtImageCopyCaptureFrameV1,
-        frame_format: DMAFrameFormat,
-        stride: u32,
-        modifier: u64,
-        fd: T,
-    ) -> Result<DMAFrameGuard> {
+        let frame = frame.0;
         let _destroy_frame = OnDrop(|| frame.destroy());
         let Some(dmabuf_state) = &self.dmabuf_state else {
             return Err(Error::NoDMAStateError);
@@ -973,81 +826,6 @@ impl WayshotConnection {
         }
     }
 
-    #[allow(clippy::too_many_arguments)]
-    #[cfg(feature = "dmabuf")]
-    fn capture_output_frame_inner_dmabuf_wlr<T: AsFd>(
-        &self,
-        mut state: CaptureFrameState,
-        frame: ZwlrScreencopyFrameV1,
-        frame_format: DMAFrameFormat,
-        stride: u32,
-        modifier: u64,
-        fd: T,
-    ) -> Result<DMAFrameGuard> {
-        let _destroy_frame = OnDrop(|| frame.destroy());
-        let Some(dmabuf_state) = &self.dmabuf_state else {
-            return Err(Error::NoDMAStateError);
-        };
-        let fd = fd.as_fd();
-
-        let mut event_queue = self.registers.capture_event_queue.borrow_mut();
-        let qh = event_queue.handle();
-
-        let linux_dmabuf = &dmabuf_state.linux_dmabuf;
-        let dma_width = frame_format.size.width;
-        let dma_height = frame_format.size.height;
-
-        let dma_params = linux_dmabuf.create_params(&qh, ());
-
-        dma_params.add(
-            fd.as_fd(),
-            0,
-            0,
-            stride,
-            (modifier >> 32) as u32,
-            (modifier & 0xffffffff) as u32,
-        );
-        tracing::trace!("Called ZwpLinuxBufferParamsV1::create_params");
-        let dmabuf_wlbuf = dma_params.create_immed(
-            dma_width as i32,
-            dma_height as i32,
-            frame_format.format,
-            zwp_linux_buffer_params_v1::Flags::empty(),
-            &qh,
-            (),
-        );
-        dma_params.destroy();
-        // Destroyed on failure too.
-        let guard = DMAFrameGuard {
-            buffer: dmabuf_wlbuf,
-        };
-        tracing::trace!("Called ZwpLinuxBufferParamsV1::create_immed to create WlBuffer");
-        frame.copy(&guard.buffer);
-        tracing::debug!("wlr-screencopy copy() with dmabuf complete");
-
-        loop {
-            if let Some(frame_state) = state.state {
-                match frame_state {
-                    FrameState::Failed => {
-                        tracing::error!("Frame copy failed");
-                        return Err(Error::FramecopyFailed);
-                    }
-                    FrameState::FailedWithReason(reason) => {
-                        tracing::error!("Frame copy failed");
-                        return Err(Error::FramecopyFailedWithReason(reason));
-                    }
-                    FrameState::Finished => {
-                        event_queue.roundtrip(&mut state)?;
-                        tracing::trace!("Frame copy finished");
-                        return Ok(guard);
-                    }
-                }
-            }
-
-            event_queue.blocking_dispatch(&mut state)?;
-        }
-    }
-
     fn image_copy_frame_inner<T: AsFd>(
         &self,
         state: CaptureFrameState,
@@ -1055,74 +833,7 @@ impl WayshotConnection {
         frame_format: FrameFormat,
         fd: T,
     ) -> Result<FrameGuard> {
-        match frame {
-            WayshotFrame::WlrScreenshot(frame) => {
-                self.wlr_screencopy_inner(state, frame, frame_format, fd)
-            }
-            WayshotFrame::ExtImageCopy(frame) => {
-                self.ext_image_copy_frame_inner(state, frame, frame_format, fd)
-            }
-        }
-    }
-
-    fn wlr_screencopy_inner<T: AsFd>(
-        &self,
-        mut state: CaptureFrameState,
-        frame: ZwlrScreencopyFrameV1,
-        frame_format: FrameFormat,
-        fd: T,
-    ) -> Result<FrameGuard> {
-        let _destroy_frame = OnDrop(|| frame.destroy());
-        let mut event_queue = self.registers.capture_event_queue.borrow_mut();
-        let qh = event_queue.handle();
-
-        let shm = &self.registers.shm;
-
-        let shm_pool = shm.create_pool(
-            fd.as_fd(),
-            frame_format
-                .byte_size()
-                .try_into()
-                .map_err(|_| Error::BufferTooSmall)?,
-            &qh,
-            (),
-        );
-        let buffer = shm_pool.create_buffer(
-            0,
-            frame_format.size.width as i32,
-            frame_format.size.height as i32,
-            frame_format.stride as i32,
-            frame_format.format,
-            &qh,
-            (),
-        );
-        // Destroyed on failure too.
-        let mut guard = FrameGuard {
-            buffer,
-            shm_pool,
-            size: frame_format.size,
-            transform: None,
-        };
-
-        frame.copy(&guard.buffer);
-        loop {
-            if let Some(frame_state) = state.state {
-                match frame_state {
-                    FrameState::Failed | FrameState::FailedWithReason(_) => {
-                        tracing::error!("Frame copy failed");
-                        return Err(Error::FramecopyFailed);
-                    }
-                    FrameState::Finished => {
-                        event_queue.roundtrip(&mut state)?;
-                        tracing::trace!("Frame copy finished");
-                        guard.transform = state.transform;
-                        return Ok(guard);
-                    }
-                }
-            }
-
-            event_queue.blocking_dispatch(&mut state)?;
-        }
+        self.ext_image_copy_frame_inner(state, frame.0, frame_format, fd)
     }
 
     fn ext_image_copy_frame_inner<T: AsFd>(
@@ -1217,9 +928,8 @@ impl WayshotConnection {
         let transform = frame_guard.transform.unwrap_or(output_info.transform);
         let rotated_physical_size = wl_transform_to_core(transform).rotated_size(frame_format.size);
         // ext-image-copy always returns the whole output: keep the region's part.
-        let crop = capture_region
-            .filter(|_| self.uses_ext_image_copy())
-            .and_then(|region| region::physical_crop(&region, rotated_physical_size));
+        let crop =
+            capture_region.and_then(|region| region::physical_crop(&region, rotated_physical_size));
         let frame_copy = FrameCopy {
             frame_format,
             frame_color_type: image::ColorType::Rgb8,
@@ -1599,13 +1309,7 @@ impl WayshotConnection {
         let mut event_queue = self.registers.capture_event_queue.borrow_mut();
         let qh = event_queue.handle();
 
-        let manager =
-            self.registers
-                .image_copy_capture_manager
-                .as_ref()
-                .ok_or(Error::ProtocolNotFound(
-                    "ExtImageCopyCaptureManagerV1".to_string(),
-                ))?;
+        let manager = &self.registers.image_copy_capture_manager;
         let toplevel_source_manager =
             self.registers
                 .toplevel_source_manager
@@ -1636,7 +1340,7 @@ impl WayshotConnection {
             return Err(Error::FramecopyFailed);
         }
 
-        Ok((state, WayshotFrame::ExtImageCopy(frame)))
+        Ok((state, WayshotFrame(frame)))
     }
 
     /// Captures a toplevel window into a shared memory buffer backed by `fd`.
@@ -1648,10 +1352,7 @@ impl WayshotConnection {
     ) -> Result<(FrameFormat, FrameGuard)> {
         let (state, frame, frame_format) =
             self.capture_toplevel_frame_get_state_shm(toplevel, cursor_overlay)?;
-        let WayshotFrame::ExtImageCopy(frame) = frame else {
-            unreachable!()
-        };
-        let frame_guard = self.ext_image_copy_frame_inner(state, frame, frame_format, fd)?;
+        let frame_guard = self.ext_image_copy_frame_inner(state, frame.0, frame_format, fd)?;
         Ok((frame_format, frame_guard))
     }
 
@@ -1665,9 +1366,6 @@ impl WayshotConnection {
     ) -> Result<FrameGuard> {
         let (state, frame) = self.capture_toplevel_frame_get_state(toplevel, cursor_overlay)?;
 
-        let WayshotFrame::ExtImageCopy(frame) = frame else {
-            unreachable!()
-        };
         if let Some(format) = state
             .formats
             .iter()
@@ -1675,7 +1373,7 @@ impl WayshotConnection {
             .copied()
         {
             let frame_guard: FrameGuard =
-                self.ext_image_copy_frame_inner(state, frame, format, fd)?;
+                self.ext_image_copy_frame_inner(state, frame.0, format, fd)?;
             Ok(frame_guard)
         } else {
             frame.destroy();
@@ -1697,10 +1395,7 @@ impl WayshotConnection {
             return Err(e.into());
         }
 
-        let WayshotFrame::ExtImageCopy(frame) = frame else {
-            unreachable!()
-        };
-        let frame_guard = self.ext_image_copy_frame_inner(state, frame, frame_format, file)?;
+        let frame_guard = self.ext_image_copy_frame_inner(state, frame.0, frame_format, file)?;
 
         Ok((frame_format, frame_guard))
     }

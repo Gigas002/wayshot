@@ -2,7 +2,7 @@ wayshot(7) "github.com/waycrate/wayshot" "Miscellaneous Information Manual"
 
 # NAME
 
-Wayshot - Screenshot tool for compositors implementing zwlr_screencopy_v1 such as sway and river
+Wayshot - Screenshot tool for Wayland compositors implementing ext-image-copy-capture-v1
 
 # SYNOPSIS
 
