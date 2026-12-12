@@ -18,6 +18,9 @@ use waycast_core::{DmabufLayout, GpuBackend, Position, Region};
 use crate::error::vulkan;
 use crate::{Error, format};
 
+#[cfg(test)]
+mod tests;
+
 /// The device extensions a dmabuf import needs.
 const EXTENSIONS: [&CStr; 4] = [
     ash::khr::external_memory_fd::NAME,
