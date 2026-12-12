@@ -403,3 +403,15 @@ benchmarked; the numbers are recorded and the default encoder stays. **Why**: th
 priorities. **Alternatives** asked: font config only / lazy loading only; leaving
 `waycast-vulkan` missing; switching the JPEG XL default on the numbers. **Cost**: a git
 dependency (`waycast-vulkan` can't be published until an `ash` release).
+
+## 2026-12-13 Capturing all outputs at once: measured, not adopted
+
+**Decision** (mine, Next 3): `capture_frames` keeps capturing one output after another.
+**Why**: a version with one event queue per output (every session asked for its
+constraints, then every frame captured, then all awaited) made no difference on a
+private headless sway, 1920x1080 outputs, `screenshot_all` (`scripts/measure.py`):
+1 output 78.3 → 78.2 ms (5 shots), 4 outputs pixman 121.1 → 120.4 ms, 4 outputs GPU
+104.9 → 103.4 ms; per shot 24.8 → 24.4 ms. The time is the compositor copying pixels on
+its one thread, which overlapping requests can't shorten. **Alternatives**: keep it for
+compositors that hold a capture until the output's next vblank (not measurable here).
+**Cost**: none; it can come back with numbers from such a compositor.
