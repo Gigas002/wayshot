@@ -20,9 +20,7 @@ use wayland_client::{
     },
 };
 #[cfg(feature = "dmabuf")]
-use wayland_protocols::wp::linux_dmabuf::zv1::client::{
-    zwp_linux_buffer_params_v1, zwp_linux_dmabuf_v1::ZwpLinuxDmabufV1,
-};
+use wayland_protocols::wp::linux_dmabuf::zv1::client::zwp_linux_buffer_params_v1;
 use wayland_protocols::{
     ext::{
         foreign_toplevel_list::v1::client::ext_foreign_toplevel_handle_v1::ExtForeignToplevelHandleV1,
@@ -335,6 +333,34 @@ impl WayshotConnection {
         })
     }
 
+    /// A `wl_buffer` over the dmabuf `fd` (one plane) in `format` with `modifier`.
+    #[cfg(feature = "dmabuf")]
+    pub(crate) fn dmabuf_buffer(
+        &self,
+        fd: std::os::fd::BorrowedFd<'_>,
+        stride: u32,
+        modifier: u64,
+        format: &DMAFrameFormat,
+    ) -> Result<wayland_client::protocol::wl_buffer::WlBuffer> {
+        let qh = self.registers.registry_queue.handle();
+        let params = self
+            .registers
+            .lists
+            .dmabuf
+            .create_params(&qh)
+            .map_err(|e| Error::ProtocolNotFound(format!("zwp_linux_dmabuf_v1: {e}")))?;
+        params.add(fd, 0, 0, stride, modifier);
+        let (buffer, params) = params.create_immed(
+            format.size.width as i32,
+            format.size.height as i32,
+            format.format,
+            zwp_linux_buffer_params_v1::Flags::empty(),
+            &qh,
+        );
+        params.destroy();
+        Ok(buffer)
+    }
+
     #[cfg(feature = "dmabuf")]
     fn has_gbm(&self) -> bool {
         self.dmabuf_state.is_some()
@@ -362,11 +388,11 @@ impl WayshotConnection {
     ) -> Result<Self> {
         let (globals, registry_queue, lists) = Self::init_registry(&conn)?;
         let registers = Self::init_bindings(&conn, &globals, registry_queue, lists)?;
-        let linux_dmabuf = globals.bind(
-            &registers.capture_event_queue.borrow().handle(),
-            4..=ZwpLinuxDmabufV1::interface().version,
-            (),
-        )?;
+        if registers.lists.dmabuf.version().is_none() {
+            return Err(Error::ProtocolNotFound(
+                "zwp_linux_dmabuf_v1 not found".to_string(),
+            ));
+        }
         let gpu = Card::open(device_path)?;
         // init a GBM device
         let gbm = GBMDevice::new(gpu)?;
@@ -375,10 +401,7 @@ impl WayshotConnection {
             globals,
             output_infos: Vec::new(),
             toplevel_infos: vec![],
-            dmabuf_state: Some(DMABUFState {
-                linux_dmabuf,
-                gbmdev: gbm,
-            }),
+            dmabuf_state: Some(DMABUFState { gbmdev: gbm }),
             toplevel_capture_support: false,
             find_dmabuf: false,
             registers,
@@ -730,38 +753,13 @@ impl WayshotConnection {
     ) -> Result<DMAFrameGuard> {
         let frame = frame.0;
         let _destroy_frame = OnDrop(|| frame.destroy());
-        let Some(dmabuf_state) = &self.dmabuf_state else {
+        if self.dmabuf_state.is_none() {
             return Err(Error::NoDMAStateError);
-        };
+        }
         let fd = fd.as_fd();
 
         let mut event_queue = self.registers.capture_event_queue.borrow_mut();
-        let qh = event_queue.handle();
-
-        let linux_dmabuf = &dmabuf_state.linux_dmabuf;
-        let dma_width = frame_format.size.width;
-        let dma_height = frame_format.size.height;
-
-        let dma_params = linux_dmabuf.create_params(&qh, ());
-
-        dma_params.add(
-            fd.as_fd(),
-            0,
-            0,
-            stride,
-            (modifier >> 32) as u32,
-            (modifier & 0xffffffff) as u32,
-        );
-        tracing::trace!("Called ZwpLinuxBufferParamsV1::create_params");
-        let dmabuf_wlbuf = dma_params.create_immed(
-            dma_width as i32,
-            dma_height as i32,
-            frame_format.format,
-            zwp_linux_buffer_params_v1::Flags::empty(),
-            &qh,
-            (),
-        );
-        dma_params.destroy();
+        let dmabuf_wlbuf = self.dmabuf_buffer(fd, stride, modifier, &frame_format)?;
         // Destroyed on failure too.
         let guard = DMAFrameGuard {
             buffer: dmabuf_wlbuf,

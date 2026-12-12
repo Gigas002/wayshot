@@ -2,6 +2,8 @@
 //! smithay-client-toolkit. Outputs plugged in or out and windows opened or closed show up
 //! at the next dispatch of its queue.
 
+#[cfg(feature = "dmabuf")]
+use smithay_client_toolkit::dmabuf::{DmabufFeedback, DmabufHandler, DmabufState};
 use smithay_client_toolkit::{
     delegate_dispatch2, delegate_registry,
     foreign_toplevel_list::{ForeignToplevelInfo, ForeignToplevelList, ForeignToplevelListHandler},
@@ -24,6 +26,9 @@ pub(crate) struct RegistryLists {
     registry: RegistryState,
     pub(crate) outputs: OutputState,
     toplevels: ForeignToplevelList,
+    /// linux-dmabuf, for capture buffers on the GPU; unbound without the global.
+    #[cfg(feature = "dmabuf")]
+    pub(crate) dmabuf: DmabufState,
 }
 
 impl RegistryLists {
@@ -33,6 +38,8 @@ impl RegistryLists {
             outputs: OutputState::new(globals, qh),
             // Without ext_foreign_toplevel_list_v1 the list stays empty.
             toplevels: ForeignToplevelList::new(globals, qh),
+            #[cfg(feature = "dmabuf")]
+            dmabuf: DmabufState::new(globals, qh),
         }
     }
 
@@ -132,6 +139,50 @@ impl ForeignToplevelListHandler for RegistryLists {
         toplevel: ExtForeignToplevelHandleV1,
     ) {
         tracing::debug!("toplevel closed: {toplevel:?}");
+    }
+}
+
+/// Capture buffers are made with `create_immed` and released by destroying them, so none of
+/// these events needs handling.
+#[cfg(feature = "dmabuf")]
+impl DmabufHandler for RegistryLists {
+    fn dmabuf_state(&mut self) -> &mut DmabufState {
+        &mut self.dmabuf
+    }
+
+    fn dmabuf_feedback(
+        &mut self,
+        _: &Connection,
+        _: &QueueHandle<Self>,
+        _: &wayland_protocols::wp::linux_dmabuf::zv1::client::zwp_linux_dmabuf_feedback_v1::ZwpLinuxDmabufFeedbackV1,
+        _: DmabufFeedback,
+    ) {
+    }
+
+    fn created(
+        &mut self,
+        _: &Connection,
+        _: &QueueHandle<Self>,
+        _: &wayland_protocols::wp::linux_dmabuf::zv1::client::zwp_linux_buffer_params_v1::ZwpLinuxBufferParamsV1,
+        _: wayland_client::protocol::wl_buffer::WlBuffer,
+    ) {
+    }
+
+    fn failed(
+        &mut self,
+        _: &Connection,
+        _: &QueueHandle<Self>,
+        params: &wayland_protocols::wp::linux_dmabuf::zv1::client::zwp_linux_buffer_params_v1::ZwpLinuxBufferParamsV1,
+    ) {
+        tracing::error!("the compositor refused a dmabuf buffer: {params:?}");
+    }
+
+    fn released(
+        &mut self,
+        _: &Connection,
+        _: &QueueHandle<Self>,
+        _: &wayland_client::protocol::wl_buffer::WlBuffer,
+    ) {
     }
 }
 

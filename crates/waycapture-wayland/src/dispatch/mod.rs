@@ -10,12 +10,10 @@ use wayland_client::{
     Connection, Dispatch, QueueHandle,
     WEnum::{self},
     delegate_noop,
-    globals::GlobalListContents,
     protocol::{
         wl_buffer::WlBuffer,
         wl_compositor::WlCompositor,
         wl_output::{self, WlOutput},
-        wl_registry,
         wl_shm::{self, WlShm},
         wl_shm_pool::WlShmPool,
         wl_surface::WlSurface,
@@ -34,13 +32,7 @@ use wayland_protocols::{
             ext_image_copy_capture_session_v1::{self, ExtImageCopyCaptureSessionV1},
         },
     },
-    wp::{
-        linux_dmabuf::zv1::client::{
-            zwp_linux_buffer_params_v1::{self, ZwpLinuxBufferParamsV1},
-            zwp_linux_dmabuf_v1::{self, ZwpLinuxDmabufV1},
-        },
-        viewporter::client::{wp_viewport::WpViewport, wp_viewporter::WpViewporter},
-    },
+    wp::viewporter::client::{wp_viewport::WpViewport, wp_viewporter::WpViewporter},
 };
 use wayland_protocols_wlr::layer_shell::v1::client::{
     zwlr_layer_shell_v1::ZwlrLayerShellV1,
@@ -117,30 +109,6 @@ impl CaptureFrameState {
             },
             ext_session: None,
         }
-    }
-}
-
-impl Dispatch<ZwpLinuxDmabufV1, ()> for CaptureFrameState {
-    fn event(
-        _frame: &mut Self,
-        _proxy: &ZwpLinuxDmabufV1,
-        _event: zwp_linux_dmabuf_v1::Event,
-        _data: &(),
-        _conn: &Connection,
-        _qhandle: &wayland_client::QueueHandle<Self>,
-    ) {
-    }
-}
-
-impl Dispatch<ZwpLinuxBufferParamsV1, ()> for CaptureFrameState {
-    fn event(
-        _state: &mut Self,
-        _proxy: &ZwpLinuxBufferParamsV1,
-        _event: zwp_linux_buffer_params_v1::Event,
-        _data: &(),
-        _conn: &Connection,
-        _qhandle: &QueueHandle<Self>,
-    ) {
     }
 }
 
@@ -287,20 +255,6 @@ delegate_noop!(CaptureFrameState: ignore ExtForeignToplevelImageCaptureSourceMan
 
 // TODO: Create a xdg-shell surface, check for the enter event, grab the output from it.
 
-pub struct WayshotState {}
-delegate_noop!(WayshotState: ignore ZwpLinuxDmabufV1);
-impl wayland_client::Dispatch<wl_registry::WlRegistry, GlobalListContents> for WayshotState {
-    fn event(
-        _: &mut WayshotState,
-        _: &wl_registry::WlRegistry,
-        _: wl_registry::Event,
-        _: &GlobalListContents,
-        _: &Connection,
-        _: &QueueHandle<WayshotState>,
-    ) {
-    }
-}
-
 pub struct LayerShellState {
     pub configured_outputs: HashSet<WlOutput>,
 }
@@ -369,6 +323,5 @@ impl Card {
 #[derive(Debug)]
 #[cfg(feature = "dmabuf")]
 pub(crate) struct DMABUFState {
-    pub linux_dmabuf: ZwpLinuxDmabufV1,
     pub gbmdev: gbm::Device<Card>,
 }

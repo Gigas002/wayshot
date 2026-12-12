@@ -503,3 +503,20 @@ fn dmabuf_screencast_on_a_gpu_sway_captures_multiple_frames() {
         }
     );
 }
+
+#[cfg(feature = "dmabuf")]
+#[test]
+fn a_dmabuf_connection_without_linux_dmabuf_names_the_protocol() {
+    // A pixman sway offers no zwp_linux_dmabuf_v1.
+    let sway = sway_or_skip!(ONE);
+    let Some(node) = waycapture_wayland::testing::render_node() else {
+        return;
+    };
+    let err =
+        waycapture_wayland::WayshotConnection::from_connection_with_dmabuf(sway.connect(), &node)
+            .expect_err("no linux-dmabuf on a pixman sway");
+    assert!(
+        matches!(&err, Error::ProtocolNotFound(name) if name.contains("zwp_linux_dmabuf_v1")),
+        "{err:?}"
+    );
+}

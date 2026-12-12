@@ -31,6 +31,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `RawPool` (memfd, pool and mapping) instead of its own `shm_open` code. Breaking:
   `FrameGuard::shm_pool` is a method, no longer a field. Captures into a caller's fd are
   unchanged.
+- waycapture-wayland: dmabuf capture buffers are made through smithay-client-toolkit's
+  `DmabufState` (linux-dmabuf v3 to v5, bound with the connection). Without linux-dmabuf,
+  `from_connection_with_dmabuf` and `try_init_dmabuf` fail with `Error::ProtocolNotFound`
+  naming `zwp_linux_dmabuf_v1` instead of `Error::Bind`.
 - wayshot: stdout has its own flag, `--stdout`; FILE is a path only, and `-` exits 2 naming
   `--stdout`. Outputs named on the command line replace the config's `[base] file` /
   `[base] stdout`: `wayshot --stdout` saves no file, `wayshot out.png --stdout` writes both.

@@ -4,33 +4,27 @@ use std::os::fd::AsFd;
 
 use gbm::BufferObject;
 use wayland_client::{
-    EventQueue, Proxy,
-    globals::registry_queue_init,
+    EventQueue,
     protocol::{
         wl_buffer::{self, WlBuffer},
         wl_output, wl_shm,
         wl_shm_pool::WlShmPool,
     },
 };
-use wayland_protocols::{
-    ext::{
-        image_capture_source::v1::client::{
-            ext_foreign_toplevel_image_capture_source_manager_v1::ExtForeignToplevelImageCaptureSourceManagerV1,
-            ext_output_image_capture_source_manager_v1::ExtOutputImageCaptureSourceManagerV1,
-        },
-        image_copy_capture::v1::client::{
-            ext_image_copy_capture_frame_v1::ExtImageCopyCaptureFrameV1,
-            ext_image_copy_capture_manager_v1::{ExtImageCopyCaptureManagerV1, Options},
-        },
+use wayland_protocols::ext::{
+    image_capture_source::v1::client::{
+        ext_foreign_toplevel_image_capture_source_manager_v1::ExtForeignToplevelImageCaptureSourceManagerV1,
+        ext_output_image_capture_source_manager_v1::ExtOutputImageCaptureSourceManagerV1,
     },
-    wp::linux_dmabuf::zv1::client::{
-        zwp_linux_buffer_params_v1, zwp_linux_dmabuf_v1::ZwpLinuxDmabufV1,
+    image_copy_capture::v1::client::{
+        ext_image_copy_capture_frame_v1::ExtImageCopyCaptureFrameV1,
+        ext_image_copy_capture_manager_v1::{ExtImageCopyCaptureManagerV1, Options},
     },
 };
 
 use crate::{
     Error, Result, Size, WayshotConnection, WayshotTarget,
-    dispatch::{CaptureFrameState, DMABUFState, FrameState, WayshotState},
+    dispatch::{CaptureFrameState, DMABUFState, FrameState},
     screencopy::OnDrop,
 };
 
@@ -232,16 +226,15 @@ impl WayshotConnection {
         }
         let (mut state, frame) = self.capture_target_frame_get_state(&target, false, None)?;
         frame.destroy();
-        let (globals, evq) = registry_queue_init::<WayshotState>(&self.conn)?;
         let Some(gbm) = state.gbm.take() else {
             return Err(Error::NoDMAStateError);
         };
-        let linux_dmabuf =
-            globals.bind(&evq.handle(), 4..=ZwpLinuxDmabufV1::interface().version, ())?;
-        self.dmabuf_state = Some(DMABUFState {
-            linux_dmabuf,
-            gbmdev: gbm,
-        });
+        if self.registers.lists.dmabuf.version().is_none() {
+            return Err(Error::ProtocolNotFound(
+                "zwp_linux_dmabuf_v1 not found".to_string(),
+            ));
+        }
+        self.dmabuf_state = Some(DMABUFState { gbmdev: gbm });
         Ok(())
     }
 
@@ -293,33 +286,7 @@ impl WayshotConnection {
         );
 
         let fd = bo.fd_for_plane(0)?;
-        // Connecting to wayland environment.
-        let qh = event_queue.handle();
-
-        let linux_dmabuf = &dmabuf_state.linux_dmabuf;
-        let dma_width = frame_format.size.width;
-        let dma_height = frame_format.size.height;
-
-        let dma_params = linux_dmabuf.create_params(&qh, ());
-
-        dma_params.add(
-            fd.as_fd(),
-            0,
-            0,
-            stride,
-            (modifier >> 32) as u32,
-            (modifier & 0xffffffff) as u32,
-        );
-        tracing::trace!("Called  ZwpLinuxBufferParamsV1::create_params ");
-        let buffer = dma_params.create_immed(
-            dma_width as i32,
-            dma_height as i32,
-            frame_format.format,
-            zwp_linux_buffer_params_v1::Flags::empty(),
-            &qh,
-            (),
-        );
-        dma_params.destroy();
+        let buffer = self.dmabuf_buffer(fd.as_fd(), stride, modifier, &frame_format)?;
         let origin_size = Size {
             width: frame_format.size.width as i32,
             height: frame_format.size.height as i32,
