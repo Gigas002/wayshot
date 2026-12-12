@@ -29,7 +29,7 @@ impl SystemBackend {
         match WaylandBackend::connect() {
             Ok(backend) => Ok(Self::Wayland(Box::new(backend))),
             #[cfg(feature = "kwin")]
-            Err(Error::Wayland(waycapture_wayland::Error::Bind(_)))
+            Err(Error::Wayland(waycapture_wayland::Error::ProtocolNotFound(_)))
                 if let Ok(kwin) = KWinBackend::connect() =>
             {
                 Ok(Self::KWin(kwin))

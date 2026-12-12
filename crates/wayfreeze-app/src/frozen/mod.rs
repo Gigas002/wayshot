@@ -56,10 +56,12 @@ impl Frozen {
         match WayshotConnection::new() {
             Ok(conn) => Self::freeze(conn),
             #[cfg(feature = "kwin")]
-            Err(waycapture_wayland::Error::Bind(e)) => match waycapture_kwin::KWin::connect() {
-                Ok(kwin) => Self::freeze_kwin(&kwin),
-                Err(_) => Err(waycapture_wayland::Error::Bind(e).into()),
-            },
+            Err(waycapture_wayland::Error::ProtocolNotFound(name)) => {
+                match waycapture_kwin::KWin::connect() {
+                    Ok(kwin) => Self::freeze_kwin(&kwin),
+                    Err(_) => Err(waycapture_wayland::Error::ProtocolNotFound(name).into()),
+                }
+            }
             Err(e) => Err(e.into()),
         }
     }

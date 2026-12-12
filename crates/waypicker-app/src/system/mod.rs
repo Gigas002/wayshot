@@ -28,7 +28,7 @@ impl SystemSource {
         match WaylandSource::connect() {
             Ok(source) => Ok(Self::Wayland(Box::new(source))),
             #[cfg(feature = "kwin")]
-            Err(Error::Capture(waycapture_wayland::Error::Bind(_)))
+            Err(Error::Capture(waycapture_wayland::Error::ProtocolNotFound(_)))
                 if let Ok(kwin) = KWinSource::connect() =>
             {
                 Ok(Self::KWin(kwin))

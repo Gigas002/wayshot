@@ -46,7 +46,9 @@ pub(crate) fn run(cli: &Cli, out: &mut impl Write) -> Result<(), RunError> {
         Ok(capture) => capture,
         // KDE: no ext-image-copy-capture, but KWin streams to PipeWire itself.
         #[cfg(feature = "kwin")]
-        Err(waycast_app::ConnectError::Bind(_)) if cli.pipewire && !cli.print_format => {
+        Err(waycast_app::ConnectError::ProtocolNotFound(_))
+            if cli.pipewire && !cli.print_format =>
+        {
             return kwin(&request, out);
         }
         Err(e) => return Err(e.into()),

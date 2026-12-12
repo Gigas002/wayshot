@@ -209,17 +209,19 @@ impl WayshotConnection {
     ) -> Result<WayshotRegisters> {
         let capture_event_queue = conn.new_event_queue::<CaptureFrameState>();
 
-        let image_copy_capture_manager = globals.bind::<ExtImageCopyCaptureManagerV1, _, _>(
-            &capture_event_queue.handle(),
-            1..=1,
-            (),
-        )?;
+        // A missing global is named: the compositor can't capture without it.
+        let missing = |name: &'static str| move |_| Error::ProtocolNotFound(name.to_string());
+        let image_copy_capture_manager = globals
+            .bind::<ExtImageCopyCaptureManagerV1, _, _>(&capture_event_queue.handle(), 1..=1, ())
+            .map_err(missing("ext_image_copy_capture_manager_v1"))?;
 
-        let output_image_management = globals.bind::<ExtOutputImageCaptureSourceManagerV1, _, _>(
-            &capture_event_queue.handle(),
-            1..=1,
-            (),
-        )?;
+        let output_image_management = globals
+            .bind::<ExtOutputImageCaptureSourceManagerV1, _, _>(
+                &capture_event_queue.handle(),
+                1..=1,
+                (),
+            )
+            .map_err(missing("ext_output_image_capture_source_manager_v1"))?;
         let toplevel_source_manager = globals
             .bind::<ExtForeignToplevelImageCaptureSourceManagerV1, _, _>(
                 &capture_event_queue.handle(),
@@ -227,8 +229,11 @@ impl WayshotConnection {
                 (),
             )
             .ok();
-        let shm =
-            Shm::from(globals.bind::<WlShm, _, _>(&capture_event_queue.handle(), 1..=1, ())?);
+        let shm = Shm::from(
+            globals
+                .bind::<WlShm, _, _>(&capture_event_queue.handle(), 1..=1, ())
+                .map_err(missing("wl_shm"))?,
+        );
 
         Ok(WayshotRegisters {
             capture_event_queue: RefCell::new(capture_event_queue),
