@@ -324,3 +324,14 @@ keep `clap` in the binary; `--help` and the completions stay byte for byte the s
 (checked against the previous build). **Alternatives**: a mirror enum in the CLI (two
 lists to keep in step); a `clap` feature in wayshot-core (breaks the rule). **Cost**: a new
 format adds its help line in `cli`.
+
+## 2026-12-13 wayfreeze prints `ready` only when it runs no command
+
+**Decision** (the user, QA selector, step D of Next 2): `wayfreeze -- cmd` freezes, runs
+`cmd` and prints nothing of its own; plain `wayfreeze` freezes until it is killed or its
+stdin closes, and prints `ready` on stdout once frozen. **Why**: the child inherits
+stdout, so a `ready` line would corrupt its output (`wayshot --stdout`, waysip's geometry);
+with a command, its start is the signal. Non-error output never goes to stderr.
+**Alternatives**: `ready` on stderr (non-error output on stderr); never print it (nothing
+for a script that isn't wayfreeze's child); always on stdout (corrupts the child's
+output). **Cost**: one more mode to build and test.

@@ -113,7 +113,7 @@ flowchart TD
 | `waycast` | CLI; raw frames to stdout; with `pipewire`, `--pipewire` prints the stream's node id and streams until stopped | D-Bus, portals, video encoding |
 | `wayfreeze-wayland` | One layer-shell surface per output that attaches the captured `wl_buffer` it is given as it is (dmabuf or shm); removing them unfreezes | Capturing, reading or converting pixels |
 | `wayfreeze-app` | Captures every output into a `wl_buffer` (dmabuf when the compositor offers it, else shm), hands it to `wayfreeze-wayland` unconverted, runs the child, unfreezes when the child exits | CLI, `image`, pixel conversion |
-| `wayfreeze` | `wayfreeze -- cmd`; prints `ready` once frozen | Anything but freezing |
+| `wayfreeze` | `wayfreeze -- cmd` runs `cmd` frozen; plain `wayfreeze` freezes until killed or stdin closes and prints `ready` on stdout once frozen | Anything but freezing |
 | `waysip-core` | Colours and the style, the selection's state machine, parsing boxes, over `waycapture-core`'s geometry | IO, Wayland, drawing |
 | `waysip-gui-ui` | The overlay's look, drawn with `vello_cpu` and `parley` from plain values | Wayland, the selection's rules |
 | `waysip-wayland` | One overlay surface per output, the cursor, input as plain events, over `waycapture-wayland`'s connection, outputs and shm pools; with `testing`, virtual-pointer input on `waycapture-wayland`'s headless sway | Drawing, the selection's rules |
