@@ -517,9 +517,9 @@ fn outputs_are_listed_in_place_without_capture_protocols() {
         .iter()
         .map(|o| {
             (
-                o.name.as_str(),
-                o.logical_region.inner.position,
-                o.logical_region.inner.size,
+                o.info.name.as_str(),
+                o.info.logical_region.inner.position,
+                o.info.logical_region.inner.size,
             )
         })
         .collect();

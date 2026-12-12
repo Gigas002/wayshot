@@ -29,7 +29,10 @@ impl KWinBackend {
         let conn = waycapture_wayland::connect(None).map_err(waycapture_wayland::Error::from)?;
         Ok(Self::new(
             KWin::connect()?,
-            waycapture_wayland::list_outputs(&conn)?,
+            waycapture_wayland::list_outputs(&conn)?
+                .into_iter()
+                .map(|output| output.info)
+                .collect(),
         ))
     }
 

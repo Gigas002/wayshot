@@ -4,26 +4,25 @@
 use smithay_client_toolkit::output::{OutputHandler, OutputState};
 use smithay_client_toolkit::registry::{ProvidesRegistryState, RegistryState};
 use smithay_client_toolkit::{delegate_dispatch2, delegate_registry, registry_handlers};
-use waycapture_core::OutputInfo;
 use wayland_client::globals::registry_queue_init;
 use wayland_client::protocol::wl_output;
 use wayland_client::{Connection, QueueHandle};
 
-use crate::{Error, Result};
+use crate::{Error, Output, Result};
 
 struct Listing {
     registry: RegistryState,
     outputs: OutputState,
 }
 
-/// The outputs `conn`'s compositor announces, in its order, each with its place in the
-/// layout (xdg-output).
+/// The outputs `conn`'s compositor announces, in its order, each with its `wl_output` and
+/// its place in the layout (xdg-output).
 ///
 /// # Errors
 ///
 /// [`Error::ProtocolNotFound`] without xdg-output; a dispatch error when the connection
 /// breaks.
-pub fn list_outputs(conn: &Connection) -> Result<Vec<OutputInfo>> {
+pub fn list_outputs(conn: &Connection) -> Result<Vec<Output>> {
     let (globals, mut queue) = registry_queue_init::<Listing>(conn)?;
     let missing = crate::globals::missing(&globals, &["zxdg_output_manager_v1"]);
     if !missing.is_empty() {
@@ -37,14 +36,20 @@ pub fn list_outputs(conn: &Connection) -> Result<Vec<OutputInfo>> {
     // The outputs, then their wl_output and xdg-output events.
     queue.roundtrip(&mut state)?;
     queue.roundtrip(&mut state)?;
-    let mut infos: Vec<_> = state
+    let mut outputs: Vec<_> = state
         .outputs
         .outputs()
-        .filter_map(|wl| state.outputs.info(&wl))
+        .filter_map(|wl| Some((state.outputs.info(&wl)?, wl)))
         .collect();
     // sctk keeps them in no set order: the global's name is the announcement order.
-    infos.sort_by_key(|info| info.id);
-    Ok(infos.iter().map(crate::output::info).collect())
+    outputs.sort_by_key(|(info, _)| info.id);
+    Ok(outputs
+        .into_iter()
+        .map(|(info, wl_output)| Output {
+            wl_output,
+            info: crate::output::info(&info),
+        })
+        .collect())
 }
 
 impl OutputHandler for Listing {

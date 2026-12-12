@@ -87,7 +87,8 @@ pub fn info(info: &smithay_client_toolkit::output::OutputInfo) -> OutputInfo {
 
 /// An output the compositor announced: its `wl_output` and its description.
 ///
-/// Obtain them from [`crate::WayshotConnection::get_all_outputs`].
+/// Obtain them from [`crate::list_outputs`], or `WayshotConnection::get_all_outputs`
+/// with `capture`.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct Output {
     /// The `wl_output` proxy.
