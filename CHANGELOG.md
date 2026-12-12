@@ -39,6 +39,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   unplugged while the overlay shows keeps its index and last description. `Overlay::close`
   no longer destroys the xdg-outputs: they stay bound, with the outputs, until the
   connection closes.
+- waysip-wayland: a surface's pixels are a smithay-client-toolkit `RawPool` instead of its
+  own memfd and mapping; `memmap2` is no longer a dependency, and `rustix` only of the
+  `testing` feature.
 - wayshot: stdout has its own flag, `--stdout`; FILE is a path only, and `-` exits 2 naming
   `--stdout`. Outputs named on the command line replace the config's `[base] file` /
   `[base] stdout`: `wayshot --stdout` saves no file, `wayshot out.png --stdout` writes both.

@@ -13,7 +13,7 @@ use wayland_protocols_wlr::layer_shell::v1::client::{
     zwlr_layer_surface_v1::{Anchor, KeyboardInteractivity, ZwlrLayerSurfaceV1},
 };
 
-use crate::buffer::{self, Buffer};
+use crate::buffer::Buffer;
 use crate::connection::{Raw, State};
 use crate::cursor::Cursor;
 use crate::outputs::OutputInfo;
@@ -43,7 +43,7 @@ pub struct Overlay<C> {
     queue: EventQueue<State>,
     state: State,
     compositor: WlCompositor,
-    shm: WlShm,
+    shm: smithay_client_toolkit::shm::Shm,
     layer_shell: ZwlrLayerShellV1,
     cursor: Cursor,
     surfaces: Vec<Surface<C>>,
@@ -97,7 +97,8 @@ impl<C> Overlay<C> {
 
         let compositor = globals.bind::<WlCompositor, _, _>(&qh, 1..=5, ())?;
         let cursor = Cursor::new(globals.bind::<WpCursorShapeManagerV1, _, _>(&qh, 1..=1, ())?);
-        let shm = globals.bind::<WlShm, _, _>(&qh, 1..=1, ())?;
+        let shm =
+            smithay_client_toolkit::shm::Shm::from(globals.bind::<WlShm, _, _>(&qh, 1..=1, ())?);
         // Version 3 is needed to release the pointer and keyboard again.
         globals.bind::<WlSeat, _, _>(&qh, 1..=5, ())?;
         // smithay-client-toolkit binds xdg-output itself, and does without it: waysip can't.
@@ -241,12 +242,17 @@ impl<C> Overlay<C> {
                     source: std::io::Error::other("too big"),
                 })?,
         );
-        let (memory, file, stride) = Buffer::new(pixels)?;
-        let canvas = make(index, memory, pixels, scale).map_err(|reason| WaylandError::Canvas {
-            output: index,
-            reason,
-        })?;
-        let buffer = buffer::share(&self.shm, &self.queue.handle(), &file, pixels, stride);
+        let (memory, buffer) = Buffer::new(&self.shm, &self.queue.handle(), pixels)?;
+        let canvas = match make(index, memory, pixels, scale) {
+            Ok(canvas) => canvas,
+            Err(reason) => {
+                buffer.destroy();
+                return Err(WaylandError::Canvas {
+                    output: index,
+                    reason,
+                });
+            }
+        };
         Ok((buffer, canvas))
     }
 

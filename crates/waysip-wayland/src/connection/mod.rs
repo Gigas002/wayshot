@@ -13,7 +13,7 @@ use smithay_client_toolkit::{
 
 use wayland_client::protocol::{
     wl_buffer::WlBuffer, wl_compositor::WlCompositor, wl_keyboard::WlKeyboard,
-    wl_pointer::WlPointer, wl_shm::WlShm, wl_shm_pool::WlShmPool, wl_surface::WlSurface,
+    wl_pointer::WlPointer, wl_shm::WlShm, wl_surface::WlSurface,
 };
 use wayland_client::{WEnum, delegate_noop};
 use wayland_protocols::wp::cursor_shape::v1::client::{
@@ -72,7 +72,6 @@ pub(crate) struct State {
 delegate_noop!(State: ignore WlCompositor);
 delegate_noop!(State: ignore WlSurface);
 delegate_noop!(State: ignore WlShm);
-delegate_noop!(State: ignore WlShmPool);
 delegate_noop!(State: ignore ZwlrLayerShellV1);
 delegate_noop!(State: ignore WpCursorShapeManagerV1);
 delegate_noop!(State: ignore WpCursorShapeDeviceV1);
