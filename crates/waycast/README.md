@@ -1,0 +1,34 @@
+# waycast
+
+Streams an output of a Wayland desktop: raw frames on stdout, or a PipeWire stream.
+
+`waycast [-o OUTPUT] [--fps N] [-c] [-G GEOMETRY] [--print-format] [--pipewire]`
+
+- Raw frames (the default): the compositor's pixels as they are, rows packed, and nothing
+  else on stdout, at exactly `--fps` frames a second (30 by default): the last frame
+  repeats while the screen doesn't change, so a reader that counts frames keeps time.
+  `--print-format` prints what they are, `WIDTHxHEIGHT PIX_FMT FPS` with ffmpeg's pixel
+  format name, and exits. Closing stdout stops waycast.
+
+  ```sh
+  read size fmt fps < <(waycast --print-format)
+  waycast | ffmpeg -f rawvideo -video_size "$size" -pix_fmt "$fmt" -framerate "$fps" -i - out.mkv
+  ```
+
+- `--pipewire`: publishes a PipeWire video stream, prints its node id on stdout and streams
+  each change (at most `--fps` a second) until stopped. The compositor's GPU buffers
+  (dmabufs) pass through untouched when it names its GPU; shared memory goes out as memfd
+  buffers. Never converted.
+
+`-G "X,Y WxH"` (a slurp geometry, as `waysip` prints) keeps a region: raw frames are its
+rows; PipeWire frames are whole, with a crop. Frames are never turned: on a rotated output
+they come as the output's buffer lies. A change of the output's size ends the stream with
+an error. The compositor must support `ext-image-copy-capture-v1`.
+
+Features: `pipewire` (default); `egl` reads back frames the compositor offers only as GPU
+buffers.
+
+Exit codes: 0 when the reader closed stdout or `--print-format` printed; 1 when the stream
+failed; 2 bad usage.
+
+License: BSD-2-Clause ([LICENSE](LICENSE)).

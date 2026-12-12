@@ -375,3 +375,10 @@ what passes dmabufs through untouched; the read-back needs no window system.
 threads); copying frames into PipeWire's own buffers (a copy per frame); keeping
 `r-egl-wayland` (a Wayland display only to reach the GPU).
 **Cost**: one thread per stream; frames wait for the next graph cycle.
+
+## 2026-12-13 waycast streams 30 frames a second by default
+
+**Decision** (mine, within step E of Next 2): `--fps` defaults to 30. **Why**: raw frames
+of a 1920x1080 output at 60 a second are about 500 MB/s through a pipe; 30 is the common
+screen-recording rate. **Alternatives**: 60 (smoother, twice the bandwidth). **Cost**: a
+user who wants 60 says so.

@@ -2957,6 +2957,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "waycast"
+version = "1.9.0"
+dependencies = [
+ "clap",
+ "thiserror",
+ "waycapture-wayland",
+ "waycast-app",
+]
+
+[[package]]
 name = "waycast-app"
 version = "1.9.0"
 dependencies = [

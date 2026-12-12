@@ -2,8 +2,7 @@
 # exactly these violations and fails on any entry that matches none.
 
 missing = ["waycapture-kwin",
-    "waycast-vulkan",
-    "waycast"]
+    "waycast-vulkan"]
 
 [waycapture-wayland]
 restricted = ["gl", "r-egl-wayland"]

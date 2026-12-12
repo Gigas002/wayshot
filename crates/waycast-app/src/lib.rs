@@ -9,10 +9,11 @@ pub use error::Error;
 pub use raw::{NoGpu, RawSink};
 pub use stream::{Request, connect, raw_stream_format, stream};
 pub use waycast_core::{
-    FrameSink, GpuBackend, LogicalRegion, Pacing, Region, StreamFormat, StreamParams,
+    CoreError, FrameSink, GpuBackend, LogicalRegion, Pacing, Region, SinkBuffer, StreamFormat,
+    StreamParams, parse_slurp_geometry,
 };
 #[cfg(feature = "egl")]
 pub use waycast_egl::EglBackend;
 #[cfg(feature = "pipewire")]
-pub use waycast_pipewire::PipeWireSink;
+pub use waycast_pipewire::{Error as PipeWireError, PipeWireSink};
 pub use waycast_wayland::{ConnectError, WayshotConnection};

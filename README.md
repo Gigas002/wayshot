@@ -18,7 +18,8 @@
 This workspace also holds [waysip](./crates/waysip), the area selector (imported from
 [waysip](https://github.com/waycrate/waysip) with its history), [waypicker](./crates/waypicker),
 the color picker, [wayfreeze](./crates/wayfreeze), which freezes the screen while a command
-runs (`wayfreeze -- sh -c 'wayshot -G "$(waysip)"'`), and their library crates
+runs (`wayfreeze -- sh -c 'wayshot -G "$(waysip)"'`), [waycast](./crates/waycast), which
+streams an output as raw frames or a PipeWire stream, and their library crates
 ([crates/README.md](./crates/README.md)).
 
 # Portal integration

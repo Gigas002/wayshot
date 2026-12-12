@@ -1,0 +1,33 @@
+[package]
+name = "waycast"
+description = "Stream a Wayland output: raw frames on stdout, or a PipeWire stream"
+version.workspace = true
+authors.workspace = true
+edition.workspace = true
+license = "BSD-2-Clause"
+repository.workspace = true
+homepage.workspace = true
+keywords.workspace = true
+readme = "README.md"
+
+[features]
+default = ["pipewire"]
+# `--pipewire`: publish a PipeWire stream.
+pipewire = ["waycast-app/pipewire"]
+# Read back frames the compositor offers only as dmabufs, on the GPU.
+egl = ["waycast-app/egl"]
+
+[dependencies]
+waycast-app = { workspace = true, default-features = false, features = ["dmabuf"] }
+clap.workspace = true
+thiserror.workspace = true
+
+[dev-dependencies]
+waycapture-wayland = { workspace = true, features = ["testing"] }
+
+[[bin]]
+name = "waycast"
+path = "src/main.rs"
+
+[lints]
+workspace = true

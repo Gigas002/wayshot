@@ -25,6 +25,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - waycapture-wayland: `allocate_dmabuf_buffer` allocates a `DmabufBuffer` (GPU memory with
   a `wl_buffer` over all its planes, its fds and layout) to capture into again and again.
 
+- `waycast`, a new binary: `waycast [-o OUTPUT] [--fps N] [-c] [-G GEOMETRY]
+  [--print-format] [--pipewire]` streams an output as raw frames on stdout at a constant
+  rate (`--print-format` says what they are, in ffmpeg's terms), or with `--pipewire` as a
+  PipeWire stream whose node id it prints, the compositor's dmabufs passed through.
 - `waypicker`, a new binary: `waypicker [-f plain|hex|hexalpha|rgb|rgba|hsl] [X,Y]` prints
   the color of the pixel at a point, taken from the argument or from stdin
   (`waysip -p | waypicker -f hex`); it replaces wayshot's removed `--color`.
