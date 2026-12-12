@@ -246,10 +246,9 @@ impl Sway {
             let conn = sway.try_connect()?;
             let ws = WayshotConnection::from_connection(conn).ok()?;
             let ready = ws.get_all_outputs().len() >= expected
-                && ws
-                    .get_all_outputs()
-                    .iter()
-                    .all(|o| o.physical_size.width > 0 && o.logical_region.inner.size.width > 0);
+                && ws.get_all_outputs().iter().all(|o| {
+                    o.info.physical_size.width > 0 && o.info.logical_region.inner.size.width > 0
+                });
             ready.then_some(())
         });
 

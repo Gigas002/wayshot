@@ -1,26 +1,12 @@
-use crate::output::OutputInfo;
-use crate::region::{LogicalRegion, Position, Region, Size};
 use std::mem;
 use std::os::unix::net::UnixStream;
+
+use waycapture_core::{OutputInfo, Position, Size, Transform};
 use wayland_backend::client::Backend;
 use wayland_client::Proxy;
-use wayland_client::protocol::wl_output::WlOutput;
+use wayland_client::protocol::wl_output::{self, WlOutput};
 
-fn make_output_info(
-    name: &str,
-    description: &str,
-    physical_size: Size,
-    logical_region: LogicalRegion,
-) -> OutputInfo {
-    OutputInfo {
-        wl_output: dummy_wl_output(),
-        name: name.to_string(),
-        description: description.to_string(),
-        transform: wayland_client::protocol::wl_output::Transform::Normal,
-        physical_size,
-        logical_region,
-    }
-}
+use super::{Output, SingleOutputInfo, ToOutput, core_transform_to_wl, info_from_parts};
 
 fn dummy_wl_output() -> WlOutput {
     let (client, server) = UnixStream::pair().expect("unix stream");
@@ -31,271 +17,30 @@ fn dummy_wl_output() -> WlOutput {
     WlOutput::inert(weak)
 }
 
-#[test]
-fn display_formats_name_and_description() {
-    let output_info = make_output_info(
-        "HDMI-A-1",
-        "Main Display",
-        Size {
-            width: 1920,
-            height: 1080,
+fn output() -> Output {
+    Output {
+        wl_output: dummy_wl_output(),
+        info: OutputInfo {
+            name: "HDMI-1".into(),
+            description: "Display".into(),
+            scale: 1,
+            physical_size: (1920, 1080).into(),
+            ..OutputInfo::default()
         },
-        LogicalRegion {
-            inner: Region {
-                position: Position { x: 0, y: 0 },
-                size: Size {
-                    width: 1920,
-                    height: 1080,
-                },
-            },
-        },
-    );
-    assert_eq!(output_info.to_string(), "HDMI-A-1 (Main Display)");
-    mem::forget(output_info);
+    }
 }
 
 #[test]
-fn display_formats_empty_name_and_description() {
-    let output_info = make_output_info(
-        "",
-        "",
-        Size {
-            width: 1920,
-            height: 1080,
-        },
-        LogicalRegion {
-            inner: Region {
-                position: Position { x: 0, y: 0 },
-                size: Size {
-                    width: 1920,
-                    height: 1080,
-                },
-            },
-        },
-    );
-    assert_eq!(output_info.to_string(), " ()");
-    mem::forget(output_info);
+fn an_output_shows_as_its_description() {
+    let output = output();
+    assert_eq!(output.to_string(), "HDMI-1 (Display)");
+    assert!(std::ptr::eq(output.as_ref(), &output.wl_output));
+    mem::forget(output);
 }
 
 #[test]
-fn scale_returns_ratio_between_physical_and_logical_heights() {
-    let output_info = make_output_info(
-        "DP-1",
-        "Secondary Display",
-        Size {
-            width: 3840,
-            height: 2160,
-        },
-        LogicalRegion {
-            inner: Region {
-                position: Position { x: 0, y: 0 },
-                size: Size {
-                    width: 1920,
-                    height: 1080,
-                },
-            },
-        },
-    );
-    assert_eq!(output_info.scale(), 2.0);
-    mem::forget(output_info);
-}
-
-#[test]
-fn scale_returns_correct_ratio_for_various_sizes() {
-    let o1 = make_output_info(
-        "eDP-1",
-        "Laptop Screen",
-        Size {
-            width: 1920,
-            height: 1080,
-        },
-        LogicalRegion {
-            inner: Region {
-                position: Position { x: 0, y: 0 },
-                size: Size {
-                    width: 1920,
-                    height: 1080,
-                },
-            },
-        },
-    );
-    assert_eq!(o1.scale(), 1.0);
-    mem::forget(o1);
-
-    let o15 = make_output_info(
-        "DP-2",
-        "HiDPI Display",
-        Size {
-            width: 3840,
-            height: 2160,
-        },
-        LogicalRegion {
-            inner: Region {
-                position: Position { x: 0, y: 0 },
-                size: Size {
-                    width: 2560,
-                    height: 1440,
-                },
-            },
-        },
-    );
-    assert_eq!(o15.scale(), 1.5);
-    mem::forget(o15);
-}
-
-#[test]
-fn debug_format() {
-    let output_info = make_output_info(
-        "HDMI-1",
-        "Debug Display",
-        Size {
-            width: 800,
-            height: 600,
-        },
-        LogicalRegion {
-            inner: Region {
-                position: Position { x: 0, y: 0 },
-                size: Size {
-                    width: 800,
-                    height: 600,
-                },
-            },
-        },
-    );
-    let debug_str = format!("{:?}", output_info);
-    assert!(debug_str.contains("OutputInfo"));
-    assert!(debug_str.contains("HDMI-1"));
-    assert!(debug_str.contains("Debug Display"));
-    assert!(debug_str.contains("800"));
-    assert!(debug_str.contains("600"));
-    mem::forget(output_info);
-}
-
-#[test]
-fn clone_and_partial_eq() {
-    let o1 = make_output_info(
-        "HDMI-1",
-        "Clone Display",
-        Size {
-            width: 1024,
-            height: 768,
-        },
-        LogicalRegion {
-            inner: Region {
-                position: Position { x: 0, y: 0 },
-                size: Size {
-                    width: 1024,
-                    height: 768,
-                },
-            },
-        },
-    );
-    let o2 = o1.clone();
-    assert_eq!(o1, o2);
-    assert_eq!(o1.name, o2.name);
-    assert_eq!(o1.description, o2.description);
-    assert_eq!(o1.physical_size, o2.physical_size);
-    assert_eq!(o1.logical_region, o2.logical_region);
-    mem::forget(o1);
-    mem::forget(o2);
-}
-
-#[test]
-fn physical_size_returns_physical_size() {
-    let output_info = make_output_info(
-        "DP-1",
-        "Display",
-        Size {
-            width: 3840,
-            height: 2160,
-        },
-        LogicalRegion {
-            inner: Region {
-                position: Position { x: 100, y: 50 },
-                size: Size {
-                    width: 1920,
-                    height: 1080,
-                },
-            },
-        },
-    );
-    let phys = output_info.physical_size();
-    assert_eq!(phys.width, 3840);
-    assert_eq!(phys.height, 2160);
-    mem::forget(output_info);
-}
-
-#[test]
-fn logical_size_returns_logical_size() {
-    let output_info = make_output_info(
-        "eDP-1",
-        "Display",
-        Size {
-            width: 1920,
-            height: 1080,
-        },
-        LogicalRegion {
-            inner: Region {
-                position: Position { x: 0, y: 0 },
-                size: Size {
-                    width: 960,
-                    height: 540,
-                },
-            },
-        },
-    );
-    let log_size = output_info.logical_size();
-    assert_eq!(log_size.width, 960);
-    assert_eq!(log_size.height, 540);
-    mem::forget(output_info);
-}
-
-#[test]
-fn logical_position_returns_position() {
-    let output_info = make_output_info(
-        "HDMI-1",
-        "Display",
-        Size {
-            width: 1920,
-            height: 1080,
-        },
-        LogicalRegion {
-            inner: Region {
-                position: Position { x: -100, y: 200 },
-                size: Size {
-                    width: 1920,
-                    height: 1080,
-                },
-            },
-        },
-    );
-    let pos = output_info.logical_position();
-    assert_eq!(pos.x, -100);
-    assert_eq!(pos.y, 200);
-    mem::forget(output_info);
-}
-
-#[test]
-fn wayshot_target_from_output_info() {
-    use crate::WayshotTarget;
-    let output_info = make_output_info(
-        "HDMI-1",
-        "Display",
-        Size {
-            width: 1920,
-            height: 1080,
-        },
-        LogicalRegion {
-            inner: Region {
-                position: Position { x: 0, y: 0 },
-                size: Size {
-                    width: 1920,
-                    height: 1080,
-                },
-            },
-        },
-    );
-    let target = WayshotTarget::from(output_info);
+fn wayshot_target_from_output() {
+    let target = crate::WayshotTarget::from(output());
     match &target {
         crate::WayshotTarget::Screen(wl_output) => {
             let _ = wl_output.version();
@@ -306,157 +51,67 @@ fn wayshot_target_from_output_info() {
 }
 
 #[test]
-fn to_output_info_for_wl_output_returns_defaults() {
-    use crate::output::ToOutputInfo;
-    let wl_output = dummy_wl_output();
-    let output_info = wl_output.output_info();
-    assert_eq!(output_info.name, "");
-    assert_eq!(output_info.description, "");
-    assert_eq!(
-        output_info.transform,
-        wayland_client::protocol::wl_output::Transform::Normal
-    );
-    assert_eq!(output_info.physical_size, Size::default());
-    assert_eq!(output_info.logical_region, LogicalRegion::default());
-    mem::forget(output_info);
-}
-
-#[test]
-fn to_output_info_for_wl_output_ref_returns_defaults() {
-    use crate::output::ToOutputInfo;
-    let wl_output = dummy_wl_output();
-    let output_info = (&wl_output).output_info();
-    assert_eq!(output_info.name, "");
-    assert_eq!(output_info.physical_size, Size::default());
-    mem::forget(output_info);
-    mem::forget(wl_output);
-}
-
-#[test]
-fn to_output_info_for_owned_output_info_is_identity() {
-    use crate::output::ToOutputInfo;
-    let output_info = make_output_info(
-        "HDMI-1",
-        "Display",
-        Size {
-            width: 1920,
-            height: 1080,
-        },
-        LogicalRegion {
-            inner: Region {
-                position: Position { x: 0, y: 0 },
-                size: Size {
-                    width: 1920,
-                    height: 1080,
-                },
-            },
-        },
-    );
-    let expected_name = output_info.name.clone();
-    let converted = output_info.output_info();
-    assert_eq!(converted.name, expected_name);
-    mem::forget(converted);
-}
-
-#[test]
-fn to_output_info_for_output_info_ref_clones() {
-    use crate::output::ToOutputInfo;
-    let output_info = make_output_info(
-        "HDMI-1",
-        "Display",
-        Size {
-            width: 1920,
-            height: 1080,
-        },
-        LogicalRegion {
-            inner: Region {
-                position: Position { x: 0, y: 0 },
-                size: Size {
-                    width: 1920,
-                    height: 1080,
-                },
-            },
-        },
-    );
-    let converted = (&output_info).output_info();
-    assert_eq!(converted.name, output_info.name);
-    mem::forget(output_info);
-    mem::forget(converted);
-}
-
-#[test]
-fn output_info_as_ref_returns_wl_output() {
-    let output_info = make_output_info(
-        "HDMI-1",
-        "Display",
-        Size {
-            width: 1920,
-            height: 1080,
-        },
-        LogicalRegion {
-            inner: Region {
-                position: Position { x: 0, y: 0 },
-                size: Size {
-                    width: 1920,
-                    height: 1080,
-                },
-            },
-        },
-    );
-    let wl_ref = output_info.as_ref();
-    assert!(std::ptr::eq(wl_ref, &output_info.wl_output));
-    mem::forget(output_info);
-}
-
-/// A rotated output reports its mode unrotated (3840x2160) and its logical
-/// size rotated (1080x1920 at scale 2). Comparing heights gave 2160/1920 =
-/// 1.125, so screenshots of a portrait HiDPI monitor were cut to the
-/// top-left part of the screen.
-#[test]
-fn scale_of_rotated_outputs() {
-    use wayland_client::protocol::wl_output::Transform;
-    let portrait = |transform| {
-        let mut output = make_output_info(
-            "DP-2",
-            "Portrait",
-            Size {
-                width: 3840,
-                height: 2160,
-            },
-            LogicalRegion {
-                inner: Region {
-                    position: Position { x: 0, y: 0 },
-                    size: Size {
-                        width: 1080,
-                        height: 1920,
-                    },
-                },
-            },
+fn a_bare_wl_output_is_an_output_with_defaults() {
+    for converted in [dummy_wl_output().output(), (&dummy_wl_output()).output()] {
+        assert_eq!(
+            converted.info,
+            OutputInfo {
+                scale: 1,
+                ..OutputInfo::default()
+            }
         );
-        output.transform = transform;
-        output
-    };
-    for transform in [
-        Transform::_90,
-        Transform::_270,
-        Transform::Flipped90,
-        Transform::Flipped270,
-    ] {
-        let output = portrait(transform);
-        assert_eq!(output.scale(), 2.0, "{transform:?}");
-        mem::forget(output);
+        mem::forget(converted);
     }
 }
 
-// --- from_parts: sctk's output description to OutputInfo ---
+#[test]
+fn a_single_output_keeps_its_transform() {
+    let single = SingleOutputInfo::new(dummy_wl_output()).transform(wl_output::Transform::_270);
+    let converted = (&single).output();
+    assert_eq!(converted.info.transform, Transform::Rotate270);
+    mem::forget(converted);
+    mem::forget(single);
+}
 
 #[test]
-fn from_parts_maps_every_field() {
-    let info = super::from_parts(
-        dummy_wl_output(),
+fn an_output_converts_to_itself() {
+    let original = output();
+    let by_ref = (&original).output();
+    assert_eq!(by_ref, original);
+    let owned = original.output();
+    assert_eq!(owned.info.name, "HDMI-1");
+    mem::forget(by_ref);
+    mem::forget(owned);
+}
+
+#[test]
+fn transforms_convert_both_ways() {
+    for transform in [
+        wl_output::Transform::Normal,
+        wl_output::Transform::_90,
+        wl_output::Transform::_180,
+        wl_output::Transform::_270,
+        wl_output::Transform::Flipped,
+        wl_output::Transform::Flipped90,
+        wl_output::Transform::Flipped180,
+        wl_output::Transform::Flipped270,
+    ] {
+        assert_eq!(
+            core_transform_to_wl(super::wl_transform_to_core(transform)),
+            transform
+        );
+    }
+}
+
+// --- info_from_parts: what the compositor sent, as an OutputInfo ---
+
+#[test]
+fn info_from_parts_maps_every_field() {
+    let info = info_from_parts(
         Some("DP-1".to_string()),
         Some("Monitor".to_string()),
-        wayland_client::protocol::wl_output::Transform::_90,
+        wl_output::Transform::_90,
+        2,
         Some((2560, 1440)),
         Some((-1440, 200)),
         Some((720, 1280)),
@@ -464,35 +119,21 @@ fn from_parts_maps_every_field() {
     .expect("a named output");
     assert_eq!(info.name, "DP-1");
     assert_eq!(info.description, "Monitor");
-    assert_eq!(
-        info.transform,
-        wayland_client::protocol::wl_output::Transform::_90
-    );
-    assert_eq!(
-        info.physical_size,
-        Size {
-            width: 2560,
-            height: 1440
-        }
-    );
+    assert_eq!(info.transform, Transform::Rotate90);
+    assert_eq!(info.scale, 2);
+    assert_eq!(info.physical_size, (2560, 1440).into());
     assert_eq!(info.logical_position(), Position { x: -1440, y: 200 });
-    assert_eq!(
-        info.logical_size(),
-        Size {
-            width: 720,
-            height: 1280
-        }
-    );
+    assert_eq!(info.logical_size(), (720, 1280).into());
 }
 
 #[test]
-fn from_parts_without_a_name_is_none() {
+fn info_from_parts_without_a_name_is_none() {
     // A wl_output below version 4 has no name: it is skipped, as before.
-    let info = super::from_parts(
-        dummy_wl_output(),
+    let info = info_from_parts(
         None,
         Some("Monitor".to_string()),
-        wayland_client::protocol::wl_output::Transform::Normal,
+        wl_output::Transform::Normal,
+        1,
         Some((1920, 1080)),
         Some((0, 0)),
         Some((1920, 1080)),
@@ -501,18 +142,19 @@ fn from_parts_without_a_name_is_none() {
 }
 
 #[test]
-fn from_parts_defaults_what_was_not_sent() {
-    let info = super::from_parts(
-        dummy_wl_output(),
+fn info_from_parts_defaults_what_was_not_sent() {
+    let info = info_from_parts(
         Some("HDMI-A-1".to_string()),
         None,
-        wayland_client::protocol::wl_output::Transform::Normal,
+        wl_output::Transform::Normal,
+        0,
         None,
         None,
         Some((-5, 10)),
     )
     .expect("a named output");
     assert_eq!(info.description, "");
+    assert_eq!(info.scale, 1, "a scale below 1 is 1");
     assert_eq!(info.physical_size, Size::default());
     assert_eq!(info.logical_position(), Position::default());
     // A negative size from a confused compositor clamps to 0 instead of wrapping.

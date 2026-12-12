@@ -50,7 +50,7 @@ use crate::{
     dispatch::{CaptureFrameState, ExtSessionGuard, FrameState, LayerShellState},
     error::{Error, Result},
     image_util,
-    output::{OutputInfo, ToOutputInfo, wl_transform_to_core},
+    output::{Output, ToOutput, core_transform_to_wl, wl_transform_to_core},
     region::{
         self, AsExtForeignToplevel, EmbeddedRegion, LogicalRegion, Position, Region,
         RegionCapturer, TopLevel,
@@ -77,7 +77,7 @@ pub struct WayshotConnection {
     pub conn: Connection,
     /// Registry globals advertised by the compositor.
     pub globals: GlobalList,
-    output_infos: Vec<OutputInfo>,
+    output_infos: Vec<Output>,
     toplevel_infos: Vec<TopLevel>,
     #[cfg(feature = "dmabuf")]
     pub(crate) dmabuf_state: Option<DMABUFState>,
@@ -107,8 +107,8 @@ pub enum WayshotTarget {
     Toplevel(ExtForeignToplevelHandleV1),
 }
 
-impl From<OutputInfo> for WayshotTarget {
-    fn from(value: OutputInfo) -> Self {
+impl From<Output> for WayshotTarget {
+    fn from(value: Output) -> Self {
         Self::Screen(value.wl_output.clone())
     }
 }
@@ -420,7 +420,7 @@ impl WayshotConnection {
     }
 
     /// Fetch all accessible Wayland outputs.
-    pub fn get_all_outputs(&self) -> &[OutputInfo] {
+    pub fn get_all_outputs(&self) -> &[Output] {
         self.output_infos.as_slice()
     }
 
@@ -871,7 +871,7 @@ impl WayshotConnection {
     #[tracing::instrument(skip_all, fields(output = format!("{output_info}"), region = capture_region.map(|r| format!("{r:}")).unwrap_or("fullscreen".to_string())))]
     fn capture_frame_copy(
         &self,
-        output_info: &OutputInfo,
+        output_info: &Output,
         cursor_overlay: bool,
         capture_region: Option<EmbeddedRegion>,
     ) -> Result<(FrameCopy, FrameGuard)> {
@@ -882,7 +882,9 @@ impl WayshotConnection {
         )?;
         let frame_mmap = frame_guard.map_owned()?;
 
-        let transform = frame_guard.transform.unwrap_or(output_info.transform);
+        let transform = frame_guard
+            .transform
+            .unwrap_or_else(|| core_transform_to_wl(output_info.info.transform));
         let rotated_physical_size = wl_transform_to_core(transform).rotated_size(frame_format.size);
         // ext-image-copy always returns the whole output: keep the region's part.
         let crop =
@@ -894,7 +896,7 @@ impl WayshotConnection {
             transform,
             logical_region: capture_region
                 .map(|capture_region| capture_region.logical())
-                .unwrap_or(output_info.logical_region),
+                .unwrap_or(output_info.info.logical_region),
             physical_size: crop.map_or(rotated_physical_size, |crop| crop.size),
             color_converted: false,
             crop,
@@ -903,12 +905,12 @@ impl WayshotConnection {
         Ok((frame_copy, frame_guard))
     }
 
-    /// Captures each `(OutputInfo, Option<EmbeddedRegion>)` entry into its own `FrameCopy`.
+    /// Captures each `(Output, Option<EmbeddedRegion>)` entry into its own `FrameCopy`.
     pub fn capture_frame_copies(
         &self,
-        output_capture_regions: &[(OutputInfo, Option<EmbeddedRegion>)],
+        output_capture_regions: &[(Output, Option<EmbeddedRegion>)],
         cursor_overlay: bool,
-    ) -> Result<Vec<(FrameCopy, FrameGuard, OutputInfo)>> {
+    ) -> Result<Vec<(FrameCopy, FrameGuard, Output)>> {
         output_capture_regions
             .iter()
             .map(|(output_info, capture_region)| {
@@ -922,7 +924,7 @@ impl WayshotConnection {
     /// and use `callback` to select a region from them.
     fn overlay_frames_and_select_region<F>(
         &self,
-        frames: &[(FrameCopy, FrameGuard, OutputInfo)],
+        frames: &[(FrameCopy, FrameGuard, Output)],
         callback: F,
     ) -> Result<LogicalRegion>
     where
@@ -1013,8 +1015,8 @@ impl WayshotConnection {
                 if let Some(viewporter) = viewporter.as_ref() {
                     let viewport = viewporter.get_viewport(surface, &qh, ());
                     viewport.set_destination(
-                        output_info.logical_region.inner.size.width as i32,
-                        output_info.logical_region.inner.size.height as i32,
+                        output_info.info.logical_region.inner.size.width as i32,
+                        output_info.info.logical_region.inner.size.height as i32,
                     );
                     *viewport_slot = Some(viewport);
                 }
@@ -1042,21 +1044,20 @@ impl WayshotConnection {
         region_capturer: RegionCapturer,
         cursor_overlay: bool,
     ) -> Result<DynamicImage> {
-        let outputs_capture_regions: Vec<(OutputInfo, Option<EmbeddedRegion>)> =
-            match region_capturer {
-                RegionCapturer::Outputs(ref outputs) => outputs
-                    .iter()
-                    .map(|output_info| (output_info.clone(), None))
-                    .collect(),
-                RegionCapturer::Region(capture_region) => {
-                    region::outputs_for_region(self.get_all_outputs(), capture_region)
-                }
-                RegionCapturer::Freeze(_) => self
-                    .get_all_outputs()
-                    .iter()
-                    .map(|output_info| (output_info.clone(), None))
-                    .collect(),
-            };
+        let outputs_capture_regions: Vec<(Output, Option<EmbeddedRegion>)> = match region_capturer {
+            RegionCapturer::Outputs(ref outputs) => outputs
+                .iter()
+                .map(|output_info| (output_info.clone(), None))
+                .collect(),
+            RegionCapturer::Region(capture_region) => {
+                region::outputs_for_region(self.get_all_outputs(), capture_region)
+            }
+            RegionCapturer::Freeze(_) => self
+                .get_all_outputs()
+                .iter()
+                .map(|output_info| (output_info.clone(), None))
+                .collect(),
+        };
 
         let frames = self.capture_frame_copies(&outputs_capture_regions, cursor_overlay)?;
 
@@ -1073,14 +1074,14 @@ impl WayshotConnection {
         let frames: Vec<_> = frames
             .into_iter()
             .filter(|(_, _, output_info)| {
-                EmbeddedRegion::new(capture_region, output_info.logical_region).is_some()
+                EmbeddedRegion::new(capture_region, output_info.info.logical_region).is_some()
             })
             .collect();
 
         thread::scope(|scope| {
             let max_scale = frames
                 .iter()
-                .map(|(_, _, output_info)| output_info.scale())
+                .map(|(_, _, output_info)| output_info.info.pixel_scale())
                 .fold(1.0, f64::max);
 
             tracing::Span::current().record("max_scale", max_scale);
@@ -1193,9 +1194,9 @@ impl WayshotConnection {
         cursor_overlay: bool,
     ) -> Result<DynamicImage>
     where
-        W: ToOutputInfo,
+        W: ToOutput,
     {
-        let output_info = &output_info.output_info();
+        let output_info = &output_info.output();
         let (mut frame_copy, _) = self.capture_frame_copy(output_info, cursor_overlay, None)?;
         frame_copy.get_image()
     }
@@ -1203,7 +1204,7 @@ impl WayshotConnection {
     /// Take a screenshot compositing all of the specified `outputs`.
     pub fn screenshot_outputs(
         &self,
-        outputs: &[OutputInfo],
+        outputs: &[Output],
         cursor_overlay: bool,
     ) -> Result<DynamicImage> {
         if outputs.is_empty() {

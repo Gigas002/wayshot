@@ -22,7 +22,7 @@ pub mod testing;
 pub use crate::{
     connection::{WayshotConnection, WayshotFrame, WayshotTarget},
     error::{Error, Result},
-    output::OutputInfo,
+    output::Output,
     region::{EmbeddedRegion, LogicalRegion, RegionCapturer, Size, TopLevel},
 };
 

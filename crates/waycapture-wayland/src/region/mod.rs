@@ -9,7 +9,7 @@ use wayland_protocols::ext::foreign_toplevel_list::v1::client::ext_foreign_tople
 use crate::{
     WayshotConnection,
     error::{Error, Result},
-    output::OutputInfo,
+    output::Output,
 };
 
 #[cfg(all(test, unix))]
@@ -21,7 +21,7 @@ pub type FreezeCallback = Box<dyn Fn(&WayshotConnection) -> Result<LogicalRegion
 /// Ways to specify which region or outputs a screenshot should capture.
 pub enum RegionCapturer {
     /// Capture all of the given outputs.
-    Outputs(Vec<OutputInfo>),
+    Outputs(Vec<Output>),
     /// Capture an already known [`LogicalRegion`].
     Region(LogicalRegion),
     /// Freeze all outputs on overlay surfaces and run the callback to select a region.
@@ -107,27 +107,27 @@ impl TopLevel {
     }
 }
 
-impl From<&OutputInfo> for LogicalRegion {
-    fn from(output_info: &OutputInfo) -> Self {
-        output_info.logical_region
+impl From<&Output> for LogicalRegion {
+    fn from(output_info: &Output) -> Self {
+        output_info.info.logical_region
     }
 }
 
 /// Computes the bounding [`LogicalRegion`] covering all `outputs`.
-pub fn outputs_bounding_box(outputs: &[OutputInfo]) -> Result<LogicalRegion> {
-    let regions: Vec<LogicalRegion> = outputs.iter().map(|o| o.logical_region).collect();
+pub fn outputs_bounding_box(outputs: &[Output]) -> Result<LogicalRegion> {
+    let regions: Vec<LogicalRegion> = outputs.iter().map(|o| o.info.logical_region).collect();
     waycapture_core::bounding_box(&regions).map_err(Error::from)
 }
 
 /// Returns the outputs that `region` touches, paired with the intersected [`EmbeddedRegion`].
 pub(crate) fn outputs_for_region(
-    outputs: &[OutputInfo],
+    outputs: &[Output],
     region: LogicalRegion,
-) -> Vec<(OutputInfo, Option<EmbeddedRegion>)> {
+) -> Vec<(Output, Option<EmbeddedRegion>)> {
     outputs
         .iter()
         .filter_map(|output| {
-            EmbeddedRegion::new(region, output.logical_region)
+            EmbeddedRegion::new(region, output.info.logical_region)
                 .map(|embedded| (output.clone(), Some(embedded)))
         })
         .collect()

@@ -28,6 +28,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `i32` stays the default) and `Size` converts from a tuple. waysip-core uses both instead
   of its own `Position` and `Size`, whose `T` defaulted to `i32` (`Size` now defaults to
   `u32`).
+- waycapture-core: `OutputInfo` describes an output as plain values (name, description,
+  transform, integer scale, mode size, logical region; `pixel_scale` for the fractional
+  ratio). waycapture-wayland's `OutputInfo` is now `Output { wl_output, info }`,
+  `ToOutputInfo` is `ToOutput` (`.output()`), and `output::info_from_parts` / `output::info`
+  build the description from what the compositor sent.
 - waycapture-wayland: outputs come from smithay-client-toolkit's `OutputState` on one
   long-lived registry queue, so `refresh_outputs` sees outputs plugged in or unplugged since
   the connection opened. Without `zxdg_output_manager_v1` v3 the connection now fails with

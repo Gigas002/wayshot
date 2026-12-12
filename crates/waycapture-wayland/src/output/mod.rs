@@ -1,8 +1,9 @@
-//! Wayland output metadata and transform conversion.
+//! Outputs: each `wl_output` with its description ([`OutputInfo`], from
+//! `waycapture-core`), and transform conversion.
 
 use std::fmt::Display;
 
-use waycapture_core::{LogicalRegion, Position, Region, Size, Transform};
+use waycapture_core::{LogicalRegion, OutputInfo, Position, Region, Size, Transform};
 use wayland_client::protocol::{wl_output, wl_output::WlOutput};
 
 #[cfg(all(test, unix))]
@@ -23,13 +24,28 @@ pub(crate) fn wl_transform_to_core(transform: wl_output::Transform) -> Transform
     }
 }
 
-/// Builds an [`OutputInfo`] from what the compositor sent; `None` without a name (an
-/// output below wl_output v4).
-pub(crate) fn from_parts(
-    wl_output: WlOutput,
+/// Converts a [`waycapture_core::Transform`] back to a Wayland `wl_output::Transform`.
+pub(crate) fn core_transform_to_wl(transform: Transform) -> wl_output::Transform {
+    match transform {
+        Transform::Normal => wl_output::Transform::Normal,
+        Transform::Rotate90 => wl_output::Transform::_90,
+        Transform::Rotate180 => wl_output::Transform::_180,
+        Transform::Rotate270 => wl_output::Transform::_270,
+        Transform::Flipped => wl_output::Transform::Flipped,
+        Transform::Flipped90 => wl_output::Transform::Flipped90,
+        Transform::Flipped180 => wl_output::Transform::Flipped180,
+        Transform::Flipped270 => wl_output::Transform::Flipped270,
+    }
+}
+
+/// An output's description from what the compositor sent: `None` without a name (an
+/// output below `wl_output` v4). What wasn't sent defaults to zero sizes, the layout's
+/// origin, an empty description and scale 1.
+pub fn info_from_parts(
     name: Option<String>,
     description: Option<String>,
     transform: wl_output::Transform,
+    scale: i32,
     mode: Option<(i32, i32)>,
     logical_position: Option<(i32, i32)>,
     logical_size: Option<(i32, i32)>,
@@ -40,10 +56,10 @@ pub(crate) fn from_parts(
     };
     let (x, y) = logical_position.unwrap_or_default();
     Some(OutputInfo {
-        wl_output,
         name: name?,
         description: description.unwrap_or_default(),
-        transform,
+        transform: wl_transform_to_core(transform),
+        scale: scale.max(1),
         physical_size: mode.map(size).unwrap_or_default(),
         logical_region: LogicalRegion {
             inner: Region {
@@ -54,23 +70,29 @@ pub(crate) fn from_parts(
     })
 }
 
-/// Represents an accessible Wayland output.
+/// An output's description from smithay-client-toolkit's: see [`info_from_parts`].
+pub fn info(info: &smithay_client_toolkit::output::OutputInfo) -> Option<OutputInfo> {
+    let mode = info.modes.iter().find(|mode| mode.current);
+    info_from_parts(
+        info.name.clone(),
+        info.description.clone(),
+        info.transform,
+        info.scale_factor,
+        mode.map(|mode| mode.dimensions),
+        info.logical_position,
+        info.logical_size,
+    )
+}
+
+/// An output the compositor announced: its `wl_output` and its description.
 ///
-/// Do not instantiate directly; obtain instances from [`crate::WayshotConnection::get_all_outputs`].
+/// Obtain them from [`crate::WayshotConnection::get_all_outputs`].
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
-pub struct OutputInfo {
-    /// Underlying Wayland `wl_output` proxy.
+pub struct Output {
+    /// The `wl_output` proxy.
     pub wl_output: WlOutput,
-    /// Connector name (e.g. `"DP-1"`).
-    pub name: String,
-    /// Human-readable output description from the compositor.
-    pub description: String,
-    /// Active output transform (rotation / flip).
-    pub transform: wl_output::Transform,
-    /// Unrotated physical mode size in pixels.
-    pub physical_size: Size,
-    /// Logical position and size in the compositor layout.
-    pub logical_region: LogicalRegion,
+    /// What the compositor said about it.
+    pub info: OutputInfo,
 }
 
 /// Lightweight output descriptor carrying only a [`WlOutput`] and [`wl_output::Transform`]
@@ -101,92 +123,59 @@ impl SingleOutputInfo {
     }
 }
 
-impl AsRef<WlOutput> for OutputInfo {
+impl AsRef<WlOutput> for Output {
     fn as_ref(&self) -> &WlOutput {
         &self.wl_output
     }
 }
 
-/// Conversion into an [`OutputInfo`] for single-output capture helpers.
-pub trait ToOutputInfo {
-    /// Converts `self` into an [`OutputInfo`].
-    fn output_info(self) -> OutputInfo;
+/// Conversion into an [`Output`] for single-output capture helpers; what isn't known
+/// takes [`OutputInfo`]'s defaults.
+pub trait ToOutput {
+    /// Converts `self` into an [`Output`].
+    fn output(self) -> Output;
 }
 
-impl ToOutputInfo for WlOutput {
-    fn output_info(self) -> OutputInfo {
-        OutputInfo {
+impl ToOutput for WlOutput {
+    fn output(self) -> Output {
+        Output {
             wl_output: self,
-            name: String::new(),
-            description: String::new(),
-            transform: wl_output::Transform::Normal,
-            physical_size: Size::default(),
-            logical_region: LogicalRegion::default(),
+            info: OutputInfo {
+                scale: 1,
+                ..OutputInfo::default()
+            },
         }
     }
 }
 
-impl ToOutputInfo for &WlOutput {
-    fn output_info(self) -> OutputInfo {
-        self.clone().output_info()
+impl ToOutput for &WlOutput {
+    fn output(self) -> Output {
+        self.clone().output()
     }
 }
 
-impl ToOutputInfo for &SingleOutputInfo {
-    fn output_info(self) -> OutputInfo {
-        OutputInfo {
-            wl_output: self.wl_output.clone(),
-            name: String::new(),
-            description: String::new(),
-            transform: self.transform,
-            physical_size: Size::default(),
-            logical_region: LogicalRegion::default(),
-        }
+impl ToOutput for &SingleOutputInfo {
+    fn output(self) -> Output {
+        let mut output = self.wl_output.clone().output();
+        output.info.transform = wl_transform_to_core(self.transform);
+        output
     }
 }
 
-impl ToOutputInfo for &OutputInfo {
-    fn output_info(self) -> OutputInfo {
+impl ToOutput for &Output {
+    fn output(self) -> Output {
         self.clone()
     }
 }
 
-impl ToOutputInfo for OutputInfo {
-    fn output_info(self) -> OutputInfo {
+impl ToOutput for Output {
+    fn output(self) -> Output {
         self
     }
 }
 
-impl Display for OutputInfo {
+impl Display for Output {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        write!(
-            f,
-            "{name} ({description})",
-            name = self.name,
-            description = self.description
-        )
-    }
-}
-
-impl OutputInfo {
-    /// Physical pixels per logical pixel, accounting for 90°/270° transforms.
-    pub(crate) fn scale(&self) -> f64 {
-        wl_transform_to_core(self.transform)
-            .output_scale(self.physical_size, self.logical_region.inner.size)
-    }
-
-    /// Returns the unrotated physical mode size.
-    pub fn physical_size(&self) -> Size {
-        self.physical_size
-    }
-
-    /// Returns the logical size in compositor layout coordinates.
-    pub fn logical_size(&self) -> Size {
-        self.logical_region.inner.size
-    }
-
-    /// Returns the logical top-left position in compositor layout coordinates.
-    pub fn logical_position(&self) -> Position {
-        self.logical_region.inner.position
+        self.info.fmt(f)
     }
 }

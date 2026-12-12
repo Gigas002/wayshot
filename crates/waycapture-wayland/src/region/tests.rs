@@ -1,24 +1,28 @@
 use crate::error::Error;
-use crate::output::OutputInfo;
+use crate::output::Output;
 use crate::region::{
     EmbeddedRegion, LogicalRegion, Position, Region, Size, TopLevel, outputs_bounding_box,
 };
 use std::mem;
 use std::os::unix::net::UnixStream;
+use waycapture_core::{OutputInfo, Transform};
 use wayland_backend::client::Backend;
 use wayland_client::Proxy;
 use wayland_client::protocol::wl_output::WlOutput;
 use wayland_protocols::ext::foreign_toplevel_list::v1::client::ext_foreign_toplevel_handle_v1::ExtForeignToplevelHandleV1;
 
-fn make_output(name: &str, position: Position, size: Size) -> OutputInfo {
-    OutputInfo {
+fn make_output(name: &str, position: Position, size: Size) -> Output {
+    Output {
         wl_output: dummy_wl_output(),
-        name: name.to_string(),
-        description: format!("{name} description"),
-        transform: wayland_client::protocol::wl_output::Transform::Normal,
-        physical_size: size,
-        logical_region: LogicalRegion {
-            inner: Region { position, size },
+        info: OutputInfo {
+            name: name.to_string(),
+            description: format!("{name} description"),
+            transform: Transform::Normal,
+            scale: 1,
+            physical_size: size,
+            logical_region: LogicalRegion {
+                inner: Region { position, size },
+            },
         },
     }
 }
@@ -206,7 +210,7 @@ fn logical_region_try_from_outputs_spans_all_outputs() {
 
 #[test]
 fn logical_region_try_from_empty_slice_errors() {
-    let empty: [OutputInfo; 0] = [];
+    let empty: [Output; 0] = [];
     let err = outputs_bounding_box(empty.as_slice()).unwrap_err();
     match err {
         Error::NoOutputs => {}
@@ -415,12 +419,12 @@ fn outputs_for_region_keeps_only_intersecting_outputs() {
 
     let on_left = outputs_for_region(&outputs, logical(100, 100, 400, 300));
     assert_eq!(on_left.len(), 1);
-    assert_eq!(on_left[0].0.name, "LEFT");
+    assert_eq!(on_left[0].0.info.name, "LEFT");
     let part = on_left[0].1.expect("embedded region");
     assert_eq!(part.inner, logical(100, 100, 400, 300).inner);
 
     let across = outputs_for_region(&outputs, logical(1800, 0, 300, 100));
-    let names: Vec<_> = across.iter().map(|(o, _)| o.name.as_str()).collect();
+    let names: Vec<_> = across.iter().map(|(o, _)| o.info.name.as_str()).collect();
     assert_eq!(names, ["LEFT", "RIGHT"]);
     let right_part = across[1].1.expect("embedded region");
     assert_eq!(right_part.inner, logical(0, 0, 180, 100).inner);

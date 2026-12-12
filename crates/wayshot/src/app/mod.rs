@@ -159,19 +159,19 @@ impl Backend for WaylandBackend {
             .get_all_outputs()
             .iter()
             .map(|output| DisplayInfo {
-                name: output.name.clone(),
-                description: output.description.clone(),
+                name: output.info.name.clone(),
+                description: output.info.description.clone(),
                 size: SizeInfo {
-                    width: output.physical_size.width,
-                    height: output.physical_size.height,
+                    width: output.info.physical_size.width,
+                    height: output.info.physical_size.height,
                 },
                 logical_size: SizeInfo {
-                    width: output.logical_region.inner.size.width,
-                    height: output.logical_region.inner.size.height,
+                    width: output.info.logical_region.inner.size.width,
+                    height: output.info.logical_region.inner.size.height,
                 },
                 position: PositionInfo {
-                    x: output.logical_region.inner.position.x,
-                    y: output.logical_region.inner.position.y,
+                    x: output.info.logical_region.inner.position.x,
+                    y: output.info.logical_region.inner.position.y,
                 },
             })
             .collect()
@@ -245,7 +245,7 @@ impl Backend for WaylandBackend {
                     .conn
                     .get_all_outputs()
                     .iter()
-                    .find(|o| o.name == *name)
+                    .find(|o| o.info.name == *name)
                     .ok_or_else(|| AppError::NotFound(format!("No output named '{name}' found")))?;
                 Ok((
                     self.conn.screenshot_single_output(output, cursor)?,
@@ -254,7 +254,7 @@ impl Backend for WaylandBackend {
             }
             CaptureMode::ChooseOutput => {
                 let outputs = self.conn.get_all_outputs();
-                let names: Vec<&str> = outputs.iter().map(|o| o.name.as_str()).collect();
+                let names: Vec<&str> = outputs.iter().map(|o| o.info.name.as_str()).collect();
                 let idx = fuzzy_select(&names)
                     .ok_or_else(|| AppError::Selection("No output selected!".to_string()))?;
                 Ok((

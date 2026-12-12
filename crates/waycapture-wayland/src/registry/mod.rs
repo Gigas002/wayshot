@@ -15,7 +15,7 @@ use wayland_client::{Connection, QueueHandle, globals::GlobalList, protocol::wl_
 use wayland_protocols::ext::foreign_toplevel_list::v1::client::ext_foreign_toplevel_handle_v1::ExtForeignToplevelHandleV1;
 
 use crate::{
-    output::{self, OutputInfo},
+    output::{self, Output},
     region::TopLevel,
 };
 
@@ -44,7 +44,7 @@ impl RegistryLists {
     }
 
     /// Every output the compositor described completely (with a name, wl_output v4).
-    pub(crate) fn outputs(&self) -> Vec<OutputInfo> {
+    pub(crate) fn outputs(&self) -> Vec<Output> {
         self.outputs
             .outputs()
             .filter_map(|wl_output| {
@@ -52,16 +52,7 @@ impl RegistryLists {
                     tracing::debug!("skipping an output the compositor has not described yet");
                     return None;
                 };
-                let mode = info.modes.iter().find(|mode| mode.current);
-                let built = output::from_parts(
-                    wl_output,
-                    info.name.clone(),
-                    info.description.clone(),
-                    info.transform,
-                    mode.map(|mode| mode.dimensions),
-                    info.logical_position,
-                    info.logical_size,
-                );
+                let built = output::info(&info).map(|info| Output { wl_output, info });
                 if built.is_none() {
                     tracing::error!("Ignoring a wl_output with version < 4.");
                 }
