@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- README: JPEG XL encoders compared (`jxl` against `jxl-libjxl`): time, memory and size at
+  efforts 1, 3, 7 and 9, lossy and lossless.
 - waysip `-F` takes a font file's path (a name with a `/`) as well as a family: that file is
   the only font loaded, instead of finding every system font (first label 31.7 to 4.9 ms).
   A path that isn't a file is an error naming it. Without `-F` path, the system's fonts

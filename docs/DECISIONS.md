@@ -459,3 +459,31 @@ plan's Next 3 item; finding the system's fonts is the slowest part of waysip's s
 add a config file to waysip for one key (a new file format to document and load);
 a separate `--font-file` flag (two flags for one setting). **Cost**: a family name with a
 `/` in it can't be named (none is known).
+
+## 2026-12-13 JPEG XL: jxl-encoder against libjxl, measured; the default stays
+
+**Decision** (the user's, QA selector: measure, record, keep the default): `jxl`
+(jxl-encoder 0.3) stays the default JPEG XL encoder; `jxl-libjxl` (jpegxl-rs 0.17 over
+the system libjxl 0.13) stays the option. **Numbers**: three 1920x1080 screenshots of
+terminals (code, a coloured git log, two windows; 487 KiB as grim's PNG files) encoded one after
+another, per run (`scripts/measure.py`, 10 runs, 5 at effort 9; wall time including about
+20 ms of PNG decoding; libjxl runs on all cores, jxl-encoder on one), with peak memory and
+the three files' total size:
+
+| Mode, effort | jxl-encoder | libjxl (jpegxl-rs) |
+| ------------ | ----------- | ------------------ |
+| lossy 1 | 303 ms, 114 MB, 852 KiB | 183 ms, 110 MB, 602 KiB |
+| lossy 3 | 388 ms, 114 MB, 521 KiB | 188 ms, 110 MB, 525 KiB |
+| lossy 7 (default) | 2.21 s, 202 MB, 186 KiB | 593 ms, 176 MB, 502 KiB |
+| lossy 9 | 5.99 s, 659 MB, 167 KiB | 7.91 s, 628 MB, 352 KiB |
+| lossless 1 | 370 ms, 112 MB, 3005 KiB | 40 ms, 22 MB, 931 KiB |
+| lossless 3 | 515 ms, 160 MB, 1307 KiB | 307 ms, 127 MB, 992 KiB |
+| lossless 7 | 9.15 s, 603 MB, 194 KiB | 608 ms, 139 MB, 644 KiB |
+| lossless 9 | 116 s, 682 MB, 176 KiB | 4.57 s, 167 MB, 550 KiB |
+
+Every lossless file decoded (`djxl`) to the screenshot exactly; lossy PSNR on the git log
+at effort 7: jxl-encoder 46.7 dB, libjxl 37.6 dB. **Why** keep it: at the default (lossy,
+effort 7) jxl-encoder's files are 2.7 times smaller and closer to the screenshot, at 0.7 s
+a screenshot against 0.2 s, and it needs no system library. libjxl is far faster at
+lossless and at low efforts. **Cost**: a lossless screenshot at effort 7 or more takes
+seconds with jxl-encoder (3 s at 7, 39 s at 9): `jxl-libjxl` is the build for that.
