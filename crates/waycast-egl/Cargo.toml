@@ -13,7 +13,6 @@ readme = "README.md"
 [dependencies]
 waycast-core.workspace = true
 r-egl = { workspace = true, features = ["static"] }
-gl.workspace = true
 thiserror.workspace = true
 
 [lints]

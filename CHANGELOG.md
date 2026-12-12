@@ -73,6 +73,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- waycast-egl loads its OpenGL ES calls through EGL and no longer depends on `gl`.
 - waysip starts faster: canvases start blank instead of painted (the first frame shows the
   backdrop as a scene), `Event::Redraw` also comes when a surface first shows, and frame
   callbacks go on a part of the scene the compositor shows. Two 1080p outputs: 17.2 to

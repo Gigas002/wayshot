@@ -3,6 +3,7 @@
 mod attribs;
 mod backend;
 mod error;
+mod gl;
 
 pub use backend::EglBackend;
 pub use error::Error;

@@ -497,3 +497,14 @@ what was cut (canvases start blank: 17.2 to 11.6 ms on two outputs; a font file 
 the system's fonts: 31.7 to 4.9 ms for the first label). **Alternatives**: binding the
 globals without the registry roundtrip (not possible: their names come from it).
 **Cost**: none.
+
+## 2026-12-13 waycast-egl loads its GL calls itself
+
+**Decision** (mine, Next 4): `waycast-egl` drops the `gl` crate and loads the twelve
+OpenGL ES 2 entry points its read-back makes through `eglGetProcAddress` into a table of
+its own (the `gl` module), with the eight constants they take. **Why**: the plan's Next 4
+("r-egl only"); the guide said one GL call, the read-back makes twelve (textures,
+framebuffers, `glReadPixels`), all as small to declare as the one. A live test on a GPU
+sway now reads a dmabuf back through EGL (there was none). **Alternatives**: keep `gl`
+(a generated binding of all of GL for twelve calls). **Cost**: the signatures are ours
+to keep right (checked by that test).

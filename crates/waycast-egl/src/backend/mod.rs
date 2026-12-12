@@ -6,6 +6,7 @@ use std::os::fd::BorrowedFd;
 use r_egl as egl;
 use waycast_core::{DmabufLayout, GpuBackend, Position, Region};
 
+use crate::gl::{self, Gl};
 use crate::{Error, attribs};
 
 /// `EGL_EXT_platform_device`: a display on an EGL device (a GPU), no window system.
@@ -14,7 +15,6 @@ const PLATFORM_DEVICE_EXT: egl::Enum = 0x313F;
 const PLATFORM_SURFACELESS_MESA: egl::Enum = 0x31DD;
 
 type QueryDevices = unsafe extern "system" fn(egl::Int, *mut *mut c_void, *mut egl::Int) -> u32;
-type ImageTargetTexture2D = unsafe extern "system" fn(gl::types::GLenum, *const c_void);
 
 fn egl_error(call: &'static str) -> impl Fn(egl::Error) -> Error {
     move |e| Error::Egl {
@@ -23,10 +23,10 @@ fn egl_error(call: &'static str) -> impl Fn(egl::Error) -> Error {
     }
 }
 
-fn gl_check(call: &'static str) -> Result<(), Error> {
+fn gl_check(gl: &Gl, call: &'static str) -> Result<(), Error> {
     #[allow(unsafe_code)]
     // SAFETY: the backend's context is current on this thread.
-    let code = unsafe { gl::GetError() };
+    let code = unsafe { (gl.get_error)() };
     if code == gl::NO_ERROR {
         Ok(())
     } else {
@@ -40,7 +40,7 @@ fn gl_check(call: &'static str) -> Result<(), Error> {
 pub struct EglBackend {
     display: egl::Display,
     context: egl::Context,
-    target_texture: ImageTargetTexture2D,
+    gl: Gl,
 }
 
 impl EglBackend {
@@ -86,24 +86,19 @@ impl EglBackend {
             .map_err(egl_error("eglCreateContext"))?;
         api.make_current(display, None, None, Some(context))
             .map_err(egl_error("eglMakeCurrent"))?;
-        gl::load_with(|name| {
-            api.get_proc_address(name)
-                .map_or(std::ptr::null(), |f| f as *const c_void)
-        });
-        let Some(f) = api.get_proc_address("glEGLImageTargetTexture2DOES") else {
-            let _ = api.destroy_context(display, context);
-            let _ = api.terminate(display);
-            return Err(Error::Missing("glEGLImageTargetTexture2DOES"));
+        let gl = match Gl::load(|name| api.get_proc_address(name)) {
+            Ok(gl) => gl,
+            Err(e) => {
+                let _ = api.make_current(display, None, None, None);
+                let _ = api.destroy_context(display, context);
+                let _ = api.terminate(display);
+                return Err(e);
+            }
         };
-        #[allow(unsafe_code)]
-        // SAFETY: `glEGLImageTargetTexture2DOES` (GL_OES_EGL_image) has the C signature
-        // `void (GLenum target, GLeglImageOES image)`.
-        let target_texture =
-            unsafe { std::mem::transmute::<extern "system" fn(), ImageTargetTexture2D>(f) };
         Ok(Self {
             display,
             context,
-            target_texture,
+            gl,
         })
     }
 }
@@ -156,6 +151,7 @@ impl Drop for EglBackend {
 
 /// GL objects deleted on drop.
 struct GlObjects {
+    gl: Gl,
     texture: u32,
     framebuffer: u32,
 }
@@ -165,8 +161,8 @@ impl Drop for GlObjects {
         #[allow(unsafe_code)]
         // SAFETY: the names came from this context's `glGen*`; deleting 0 is a no-op.
         unsafe {
-            gl::DeleteFramebuffers(1, &self.framebuffer);
-            gl::DeleteTextures(1, &self.texture);
+            (self.gl.delete_framebuffers)(1, &self.framebuffer);
+            (self.gl.delete_textures)(1, &self.texture);
         }
     }
 }
@@ -225,7 +221,9 @@ impl GpuBackend for EglBackend {
             display: self.display,
             image,
         };
+        let gl = self.gl;
         let mut objects = GlObjects {
+            gl,
             texture: 0,
             framebuffer: 0,
         };
@@ -237,29 +235,29 @@ impl GpuBackend for EglBackend {
         // texture is bound before the image is attached to it; `out` holds `width * height`
         // RGBA pixels, packed (alignment 1).
         unsafe {
-            gl::GenTextures(1, &mut objects.texture);
-            gl::BindTexture(gl::TEXTURE_2D, objects.texture);
-            (self.target_texture)(gl::TEXTURE_2D, image.image.as_ptr());
-            gl_check("glEGLImageTargetTexture2DOES")?;
-            gl::GenFramebuffers(1, &mut objects.framebuffer);
-            gl::BindFramebuffer(gl::FRAMEBUFFER, objects.framebuffer);
-            gl::FramebufferTexture2D(
+            (gl.gen_textures)(1, &mut objects.texture);
+            (gl.bind_texture)(gl::TEXTURE_2D, objects.texture);
+            (gl.image_target_texture_2d)(gl::TEXTURE_2D, image.image.as_ptr());
+            gl_check(&gl, "glEGLImageTargetTexture2DOES")?;
+            (gl.gen_framebuffers)(1, &mut objects.framebuffer);
+            (gl.bind_framebuffer)(gl::FRAMEBUFFER, objects.framebuffer);
+            (gl.framebuffer_texture_2d)(
                 gl::FRAMEBUFFER,
                 gl::COLOR_ATTACHMENT0,
                 gl::TEXTURE_2D,
                 objects.texture,
                 0,
             );
-            let status = gl::CheckFramebufferStatus(gl::FRAMEBUFFER);
+            let status = (gl.check_framebuffer_status)(gl::FRAMEBUFFER);
             if status != gl::FRAMEBUFFER_COMPLETE {
                 return Err(Error::Gl {
                     call: "glCheckFramebufferStatus",
                     code: status,
                 });
             }
-            gl::PixelStorei(gl::PACK_ALIGNMENT, 1);
+            (gl.pixel_store_i)(gl::PACK_ALIGNMENT, 1);
             // A texture's row 0 is the buffer's first row: no flip.
-            gl::ReadPixels(
+            (gl.read_pixels)(
                 crop.position.x,
                 crop.position.y,
                 width as i32,
@@ -268,8 +266,8 @@ impl GpuBackend for EglBackend {
                 gl::UNSIGNED_BYTE,
                 out.as_mut_ptr().cast(),
             );
-            gl_check("glReadPixels")?;
-            gl::BindFramebuffer(gl::FRAMEBUFFER, 0);
+            gl_check(&gl, "glReadPixels")?;
+            (gl.bind_framebuffer)(gl::FRAMEBUFFER, 0);
         }
         drop(objects);
         drop(image);
