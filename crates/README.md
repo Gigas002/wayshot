@@ -157,13 +157,13 @@ workspace) and shipped as `LICENSE` in its folder, so it can move to its own rep
 | ----- | ---------- | -------------- | ----------------------- |
 | `waycapture-core` |  |  | `image` |
 | `waycapture-wayland` | `waycapture-core` | `waycapture-wayland` | `drm`, `gbm`, `smithay-client-toolkit`, `wayland-backend`, `wayland-client`, `wayland-protocols` |
-| `waycapture-kwin` | `waycapture-core` |  | `zbus` |
+| `waycapture-kwin` | `waycapture-core` | `waycapture-kwin` | `zbus` |
 | `wayshot-core` | `waycapture-core` |  | `image`, `jpegxl-rs`, `jxl-encoder` |
 | `wayshot-app` | `wayshot-core`, `waycapture-core`, `waycapture-wayland`, `waycapture-kwin` |  | `image` |
-| `wayshot` | `wayshot-app` | `waycapture-wayland` | `clap`, `clap_complete`, `clap_complete_nushell`, `dialoguer`, `dirs`, `notify-rust`, `serde_json`, `toml`, `tracing-subscriber` |
+| `wayshot` | `wayshot-app` | `waycapture-wayland`, `waycapture-kwin` | `clap`, `clap_complete`, `clap_complete_nushell`, `dialoguer`, `dirs`, `notify-rust`, `serde_json`, `toml`, `tracing-subscriber` |
 | `waypicker-core` | `waycapture-core` |  |  |
 | `waypicker-app` | `waypicker-core`, `waycapture-core`, `waycapture-wayland`, `waycapture-kwin` |  |  |
-| `waypicker` | `waypicker-app` | `waycapture-wayland` | `clap`, `clap_complete`, `clap_complete_nushell`, `tracing-subscriber` |
+| `waypicker` | `waypicker-app` | `waycapture-wayland`, `waycapture-kwin` | `clap`, `clap_complete`, `clap_complete_nushell`, `tracing-subscriber` |
 | `waycast-core` | `waycapture-core` |  |  |
 | `waycast-wayland` | `waycast-core`, `waycapture-wayland` | `waycapture-wayland` | `smithay-client-toolkit`, `wayland-client`, `wayland-protocols`, `wayland-protocols-plasma` |
 | `waycast-egl` | `waycast-core` |  | `r-egl` |
