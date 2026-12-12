@@ -351,3 +351,27 @@ ffmpeg is the main consumer of raw frames; `-G` is the spec's region parameter.
 on damage (wrong playback speed); DRM fourcc names (mapped by hand); no region.
 **Cost**: scripts run `waycast --print-format` before streaming; an idle screen still
 costs a frame copy per tick.
+
+## 2026-12-13 waycast's PipeWire sink and EGL backend
+
+**Decision** (mine, within step E of Next 2):
+- `waycast-pipewire` uses `pipewire` 0.10 (pipewire-rs, MIT, the maintained bindings) with
+  `v0_3_34` for `pw_stream_trigger_process`. A thread of its own owns the main loop, the
+  stream and the buffers' fds; the sink talks to it over channels, so no `Rc` crosses
+  threads. The stream drives the graph and sends each frame from its process callback
+  (queued before the trigger, a driver's buffer never reached the consumer). Its buffers
+  are the capture session's own (`ALLOC_BUFFERS`); metas: a header (timestamp) and the
+  crop.
+- `waycast-egl` uses `r-egl` directly (its `static` feature), not `r-egl-wayland`: the
+  display is on the GPU (`EGL_EXT_platform_device`, else Mesa's surfaceless platform), so
+  no Wayland display is needed. Its EXCEPTIONS entry is `gl` alone (Next 4), not `gl` and
+  `r-egl-wayland`. With several GPUs it takes the first device; matching the compositor's
+  render node is Next 4's.
+- The waycast crates use `rustix` (unrestricted) for polling the Wayland fd, memfds and
+  timestamps.
+**Why**: no PipeWire object is `Send`; a stream whose buffers are the session's is
+what passes dmabufs through untouched; the read-back needs no window system.
+**Alternatives**: `pw_thread_loop` (unsafe in pipewire-rs 0.10, shares `Rc`s across
+threads); copying frames into PipeWire's own buffers (a copy per frame); keeping
+`r-egl-wayland` (a Wayland display only to reach the GPU).
+**Cost**: one thread per stream; frames wait for the next graph cycle.
