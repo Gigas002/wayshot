@@ -53,3 +53,37 @@ fn wayshot_target_from_toplevel() {
     }
     mem::forget(target);
 }
+
+fn offered(
+    formats: &[wayland_client::protocol::wl_shm::Format],
+) -> Vec<crate::screencopy::FrameFormat> {
+    formats
+        .iter()
+        .map(|&format| crate::screencopy::FrameFormat {
+            format,
+            size: crate::Size::from((4, 4)),
+            stride: 16,
+        })
+        .collect()
+}
+
+#[test]
+fn a_format_in_the_image_s_byte_order_is_picked_over_the_compositor_s_first() {
+    use wayland_client::protocol::wl_shm::Format;
+    let formats = offered(&[Format::Xrgb8888, Format::Argb8888, Format::Xbgr8888]);
+    assert_eq!(
+        super::pick_shm_format(&formats).map(|f| f.format),
+        Some(Format::Xbgr8888)
+    );
+}
+
+#[test]
+fn without_one_the_first_convertible_format_is_picked() {
+    use wayland_client::protocol::wl_shm::Format;
+    let formats = offered(&[Format::Rgb565, Format::Xrgb8888, Format::Argb8888]);
+    assert_eq!(
+        super::pick_shm_format(&formats).map(|f| f.format),
+        Some(Format::Xrgb8888)
+    );
+    assert_eq!(super::pick_shm_format(&offered(&[Format::Rgb565])), None);
+}

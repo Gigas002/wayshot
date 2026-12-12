@@ -54,6 +54,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- waycapture-wayland captures in a shm format already in the image's byte order
+  (XBGR/ABGR8888, BGR888) when the compositor offers one, skipping the conversion (about
+  1 ms a 1080p output); otherwise the first convertible one, as before.
 - Every crate is version 0.1.0, wayshot and the waysip crates included (they share the
   workspace's version).
 - waycapture-wayland's test harness runs at most `GPU_SLOTS` (2) GPU-rendered sways at

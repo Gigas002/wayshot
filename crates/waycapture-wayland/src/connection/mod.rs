@@ -737,23 +737,7 @@ impl WayshotConnection {
     ) -> Result<(CaptureFrameState, WayshotFrame, FrameFormat)> {
         let (state, frame) =
             self.capture_output_frame_get_state(output, cursor_overlay, capture_region)?;
-        // Filter advertised wl_shm formats and select the first one that matches.
-        let Some(frame_format) = state
-            .formats
-            .iter()
-            .find(|frame| {
-                matches!(
-                    frame.format,
-                    wl_shm::Format::Xbgr2101010
-                        | wl_shm::Format::Abgr2101010
-                        | wl_shm::Format::Argb8888
-                        | wl_shm::Format::Xrgb8888
-                        | wl_shm::Format::Xbgr8888
-                        | wl_shm::Format::Bgr888
-                )
-            })
-            .copied()
-        else {
+        let Some(frame_format) = pick_shm_format(&state.formats) else {
             frame.destroy();
             tracing::error!("No suitable frame format found");
             return Err(Error::NoSupportedBufferFormat);
@@ -1190,22 +1174,7 @@ impl WayshotConnection {
         cursor_overlay: bool,
     ) -> Result<(CaptureFrameState, WayshotFrame, FrameFormat)> {
         let (state, frame) = self.capture_toplevel_frame_get_state(toplevel, cursor_overlay)?;
-        let Some(frame_format) = state
-            .formats
-            .iter()
-            .find(|frame| {
-                matches!(
-                    frame.format,
-                    wl_shm::Format::Xbgr2101010
-                        | wl_shm::Format::Abgr2101010
-                        | wl_shm::Format::Argb8888
-                        | wl_shm::Format::Xrgb8888
-                        | wl_shm::Format::Xbgr8888
-                        | wl_shm::Format::Bgr888
-                )
-            })
-            .copied()
-        else {
+        let Some(frame_format) = pick_shm_format(&state.formats) else {
             frame.destroy();
             tracing::error!("No suitable frame format found");
             return Err(Error::NoSupportedBufferFormat);
@@ -1213,4 +1182,30 @@ impl WayshotConnection {
 
         Ok((state, frame, frame_format))
     }
+}
+
+/// The shm format to capture in, from those the compositor offers: one already in the
+/// image's byte order (RGBA or RGB) when there is one, so the frame needs no conversion,
+/// else the first one waycapture can convert, in the compositor's order.
+pub(crate) fn pick_shm_format(offered: &[FrameFormat]) -> Option<FrameFormat> {
+    let as_is = |f: &&FrameFormat| {
+        matches!(
+            f.format,
+            wl_shm::Format::Xbgr8888 | wl_shm::Format::Abgr8888 | wl_shm::Format::Bgr888
+        )
+    };
+    let convertible = |f: &&FrameFormat| {
+        matches!(
+            f.format,
+            wl_shm::Format::Xbgr2101010
+                | wl_shm::Format::Abgr2101010
+                | wl_shm::Format::Argb8888
+                | wl_shm::Format::Xrgb8888
+        )
+    };
+    offered
+        .iter()
+        .find(as_is)
+        .or_else(|| offered.iter().find(convertible))
+        .copied()
 }
