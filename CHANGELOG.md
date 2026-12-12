@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Every crate moved into `crates/`.
 - wayshot's default features are `jpeg`, `webp`, `jxl` and `logger`; `pnm`, `qoi`, `avif`,
   `completions` and `notifications` are opt-in.
 - waysip's default features are `logger`; `completions` is opt-in.

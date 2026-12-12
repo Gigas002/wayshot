@@ -84,7 +84,7 @@ fn load_rejects_unknown_keys_and_values() {
 /// to the exact same values as built-in `Settings::default()`.
 #[test]
 fn example_config_matches_settings_defaults() {
-    let path = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../examples/config.toml");
+    let path = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../examples/config.toml");
     let config = FileConfig::load_required(&path).expect("examples/config.toml must load");
 
     // Resolve with `-` so the timestamped filename does not cause a second-boundary flake.

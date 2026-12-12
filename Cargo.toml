@@ -1,14 +1,14 @@
 [workspace]
 resolver = "3"
 members = [
-	"wayshot-core",
-	"libwayshot",
-	"wayshot",
-	"waysip",
-	"libwaysip",
-	"waysip-core",
-	"waysip-gui-ui",
-	"waysip-wayland",
+	"crates/wayshot-core",
+	"crates/libwayshot",
+	"crates/wayshot",
+	"crates/waysip",
+	"crates/libwaysip",
+	"crates/waysip-core",
+	"crates/waysip-gui-ui",
+	"crates/waysip-wayland",
 ]
 
 [workspace.package]
@@ -21,12 +21,12 @@ version = "1.9.0"
 edition = "2024"
 
 [workspace.dependencies]
-wayshot-core = { version = "1.9.0", path = "./wayshot-core" }
-libwayshot = { version = "1.9.0", path = "./libwayshot", default-features = false }
-libwaysip = { version = "0.9.0", path = "./libwaysip", default-features = false }
-waysip-core = { version = "0.9.0", path = "./waysip-core" }
-waysip-gui-ui = { version = "0.9.0", path = "./waysip-gui-ui" }
-waysip-wayland = { version = "0.9.0", path = "./waysip-wayland" }
+wayshot-core = { version = "1.9.0", path = "./crates/wayshot-core" }
+libwayshot = { version = "1.9.0", path = "./crates/libwayshot", default-features = false }
+libwaysip = { version = "0.9.0", path = "./crates/libwaysip", default-features = false }
+waysip-core = { version = "0.9.0", path = "./crates/waysip-core" }
+waysip-gui-ui = { version = "0.9.0", path = "./crates/waysip-gui-ui" }
+waysip-wayland = { version = "0.9.0", path = "./crates/waysip-wayland" }
 clap = { version = "4.6", features = ["derive"] }
 clap_complete = "4.6"
 clap_complete_nushell = "4.6"

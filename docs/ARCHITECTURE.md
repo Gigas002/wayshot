@@ -19,8 +19,8 @@ onto this repository.
 | `libwaysip` | Frontend (library) | The selection overlay as a library (`WaySip`) |
 | `waysip` | Frontend (binary) | The command line: flags, output formatting, completions, logging, `--freeze` |
 
-What each may depend on, and who owns what: [CRATES.md](CRATES.md). The crates sit at the
-repository root, not in `crates/` (§2).
+What each may depend on, and who owns what: [CRATES.md](CRATES.md). The crates sit in
+`crates/` (§2).
 
 ### Migration pending
 
@@ -151,8 +151,7 @@ crates/
 ```
 
 Names are the project's: an existing `lib<name>` or `<name>-cli` keeps its name, as long as
-the layers stay apart. **This repository** keeps its crates at the root, not in `crates/`:
-§0 lists them. Shared dependency versions live in `[workspace.dependencies]`, the
+the layers stay apart. **This repository**'s crates: §0. Shared dependency versions live in `[workspace.dependencies]`, the
 workspace's own crates included; crates use `name.workspace = true`. Every crate has
 `[lints] workspace = true`.
 
