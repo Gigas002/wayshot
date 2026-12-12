@@ -14,10 +14,13 @@ readme = "README.md"
 default = ["dmabuf"]
 # Capture into GPU buffers on the compositor's device when it names one (else shm).
 dmabuf = ["waycapture-wayland/dmabuf"]
+# On KDE, freeze on KWin's ScreenShot2 images when the compositor lacks ext-image-copy-capture.
+kwin = ["dep:waycapture-kwin"]
 
 [dependencies]
 waycapture-wayland = { workspace = true, features = ["capture"] }
 wayfreeze-wayland.workspace = true
+waycapture-kwin = { workspace = true, optional = true }
 thiserror.workspace = true
 
 [lints]

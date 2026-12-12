@@ -8,6 +8,10 @@ pub enum Error {
     /// Connecting or capturing failed.
     #[error(transparent)]
     Capture(#[from] waycapture_wayland::Error),
+    /// Capturing through KWin's ScreenShot2 failed.
+    #[cfg(feature = "kwin")]
+    #[error(transparent)]
+    KWin(#[from] waycapture_kwin::Error),
     /// Showing the captures failed.
     #[error(transparent)]
     Freeze(#[from] wayfreeze_wayland::Error),

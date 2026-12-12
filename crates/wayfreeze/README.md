@@ -19,7 +19,10 @@ wayfreeze -- sh -c 'waysip -p | waypicker'    # pick a color from a frozen scree
 
 The captures are shown as they are, never read or converted: GPU buffers (dmabuf) when the
 compositor names its device, shared memory otherwise. The compositor must support
-`ext-image-copy-capture-v1` and `wlr-layer-shell-unstable-v1`.
+`ext-image-copy-capture-v1` and `wlr-layer-shell-unstable-v1`. Built with `kwin`, wayfreeze
+freezes KDE too, which has no ext-image-copy-capture: KWin's ScreenShot2 sends images, which
+are copied into shared memory (install `data/wayfreeze.desktop` to
+`/usr/share/applications`: KWin may answer only programs it grants).
 
 Exit codes: the command's; 0 when unfrozen without one; 1 when freezing or starting the
 command failed; 2 bad usage.

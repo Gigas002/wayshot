@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=wayfreeze
+Comment=Freezes the screen of a Wayland desktop
+Exec=wayfreeze
+Terminal=true
+NoDisplay=true
+Categories=Utility;
+X-KDE-DBUS-Restricted-Interfaces=org.kde.KWin.ScreenShot2

@@ -11,11 +11,23 @@ use crate::Error;
 /// Every output frozen on its own capture. Dropping it unfreezes.
 #[derive(Debug)]
 pub struct Frozen {
-    // Fields drop in order: the overlays go before the buffers they show, and those
-    // before the connection they live on.
+    // Fields drop in order: the overlays go before the buffers they show.
     freeze: Freeze,
-    buffers: Vec<(Output, CapturedBuffer)>,
-    conn: WayshotConnection,
+    held: Held,
+}
+
+/// What the overlays show, kept until they are gone.
+#[derive(Debug)]
+enum Held {
+    /// Captured buffers, before the connection they live on (held, never read; boxed: the
+    /// larger by far).
+    Buffers {
+        buffers: Vec<(Output, CapturedBuffer)>,
+        _conn: Box<WayshotConnection>,
+    },
+    /// KWin's images, uploaded: the `Freeze` holds them; how many outputs.
+    #[cfg(feature = "kwin")]
+    Images(usize),
 }
 
 /// `output` in a buffer: a dmabuf when the connection has a device and the compositor
@@ -34,9 +46,64 @@ fn capture(conn: &WayshotConnection, output: &Output) -> Result<CapturedBuffer, 
 }
 
 impl Frozen {
-    /// Connects to the compositor of `WAYLAND_DISPLAY` and freezes every output.
+    /// Connects to the compositor of `WAYLAND_DISPLAY` and freezes every output; with
+    /// `kwin`, through KWin's ScreenShot2 when the compositor lacks ext-image-copy-capture.
+    ///
+    /// # Errors
+    ///
+    /// The Wayland error when neither capture works.
     pub fn connect() -> Result<Self, Error> {
-        Self::freeze(WayshotConnection::new()?)
+        match WayshotConnection::new() {
+            Ok(conn) => Self::freeze(conn),
+            #[cfg(feature = "kwin")]
+            Err(waycapture_wayland::Error::Bind(e)) => match waycapture_kwin::KWin::connect() {
+                Ok(kwin) => Self::freeze_kwin(&kwin),
+                Err(_) => Err(waycapture_wayland::Error::Bind(e).into()),
+            },
+            Err(e) => Err(e.into()),
+        }
+    }
+
+    /// Freezes every output of the compositor of `WAYLAND_DISPLAY` on `kwin`'s screenshot
+    /// of it, uploaded into shared memory.
+    ///
+    /// # Errors
+    ///
+    /// When the compositor or KWin can't be reached, or KWin sends no image.
+    #[cfg(feature = "kwin")]
+    pub fn freeze_kwin(kwin: &waycapture_kwin::KWin) -> Result<Self, Error> {
+        let conn = waycapture_wayland::connect(None).map_err(waycapture_wayland::Error::from)?;
+        let outputs = waycapture_wayland::list_outputs(&conn)?;
+        let shots = outputs
+            .iter()
+            .map(|output| {
+                kwin.capture(
+                    &waycapture_kwin::Target::Screen(output.info.name.clone()),
+                    false,
+                )
+            })
+            .collect::<Result<Vec<_>, _>>()?;
+        let images: Vec<_> = outputs
+            .into_iter()
+            .zip(&shots)
+            .map(|(output, shot)| {
+                (
+                    output,
+                    waycapture_wayland::shm::Image {
+                        format: shot.format,
+                        width: shot.size.width,
+                        height: shot.size.height,
+                        stride: shot.stride,
+                        data: &shot.data,
+                    },
+                )
+            })
+            .collect();
+        let freeze = wayfreeze_wayland::freeze_images(&conn, &images)?;
+        Ok(Self {
+            freeze,
+            held: Held::Images(images.len()),
+        })
     }
 
     /// Freezes every output of `conn`'s compositor with its own capture, without the cursor.
@@ -53,31 +120,33 @@ impl Frozen {
         let freeze = freeze(&conn, &buffers)?;
         Ok(Self {
             freeze,
-            buffers,
-            conn,
+            held: Held::Buffers {
+                buffers,
+                _conn: Box::new(conn),
+            },
         })
     }
 
     /// How many outputs are frozen, and how many of them on GPU buffers.
     pub fn outputs(&self) -> (usize, usize) {
-        let dmabuf = self
-            .buffers
-            .iter()
-            .filter(|(_, buffer)| buffer.is_dmabuf())
-            .count();
-        (self.buffers.len(), dmabuf)
+        match &self.held {
+            Held::Buffers { buffers, .. } => (
+                buffers.len(),
+                buffers
+                    .iter()
+                    .filter(|(_, buffer)| buffer.is_dmabuf())
+                    .count(),
+            ),
+            #[cfg(feature = "kwin")]
+            Held::Images(count) => (*count, 0),
+        }
     }
 
     /// Takes the overlays away and waits until the compositor has.
     pub fn unfreeze(self) -> Result<(), Error> {
-        let Self {
-            freeze,
-            buffers,
-            conn,
-        } = self;
+        let Self { freeze, held } = self;
         freeze.unfreeze()?;
-        drop(buffers);
-        drop(conn);
+        drop(held);
         Ok(())
     }
 }

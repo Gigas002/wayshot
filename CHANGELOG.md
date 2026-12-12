@@ -9,6 +9,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- wayfreeze: `kwin` feature, freezing on KDE on KWin's ScreenShot2 images, uploaded into
+  shared memory, when the compositor lacks ext-image-copy-capture; `data/wayfreeze.desktop`
+  grants it.
 - wayfreeze-wayland: `freeze_images` freezes outputs on images the CPU has, uploaded into
   shared memory (waycapture-wayland's `shm::Image`).
 - waypicker: `kwin` feature, pixels on KDE through KWin's ScreenShot2 when the compositor

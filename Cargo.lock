@@ -3228,6 +3228,7 @@ name = "wayfreeze"
 version = "0.1.0"
 dependencies = [
  "clap",
+ "waycapture-kwin",
  "waycapture-wayland",
  "wayfreeze-app",
 ]
@@ -3237,6 +3238,7 @@ name = "wayfreeze-app"
 version = "0.1.0"
 dependencies = [
  "thiserror",
+ "waycapture-kwin",
  "waycapture-wayland",
  "wayfreeze-wayland",
 ]

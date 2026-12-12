@@ -14,6 +14,10 @@ readme = "README.md"
 default = ["dmabuf"]
 # Freeze on GPU buffers when the compositor names its device (else shm).
 dmabuf = ["wayfreeze-app/dmabuf"]
+# On KDE, freeze on KWin's ScreenShot2 images when the compositor lacks ext-image-copy-capture.
+# KWin may answer only programs with a .desktop file granting it: install
+# data/wayfreeze.desktop to /usr/share/applications.
+kwin = ["wayfreeze-app/kwin"]
 
 [dependencies]
 wayfreeze-app.workspace = true
@@ -21,6 +25,8 @@ clap.workspace = true
 
 [dev-dependencies]
 waycapture-wayland = { workspace = true, features = ["capture", "testing"] }
+# The KWin live tests (`kwin`).
+waycapture-kwin = { workspace = true, features = ["testing"] }
 
 [[bin]]
 name = "wayfreeze"

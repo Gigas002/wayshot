@@ -581,3 +581,16 @@ output, an area and everything at their sizes.
 `#000000` for the empty screen: that proves the path and the read, not colors (a headless
 KWin shows no window for the test to color; the color conversion is the one the Wayland
 tests check).
+
+## 2026-12-13 wayfreeze on KDE: screenshots uploaded into shared memory
+
+**Decision** (the plan's upload; the rest mine, Next 6): `Frozen::connect` falls back, as
+wayshot's backend does, to `Frozen::freeze_kwin` when binding ext-image-copy-capture fails
+and KWin answers: one `CaptureScreen` per output listed over Wayland, each image given to
+`wayfreeze_wayland::freeze_images`, which copies it into a pool and shows it upright,
+viewported to the output's logical size. Uploads use ARGB or XRGB8888 only, red and blue
+swapped for KWin's RGBX/RGBA images: wl_shm requires only those two, and KWin 6.8.4 refused
+its own screenshots' XBGR8888. **Verified**: on sway, a red image uploaded as XBGR8888 shows
+red on both outputs (scales 1 and 2) until unfrozen; on a headless KWin, the `wayfreeze`
+binary freezes, runs a command and holds a freeze until stdin closes. Not verified: that
+KWin shows the uploaded image (its headless screen and screenshot are both black).
