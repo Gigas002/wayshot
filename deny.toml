@@ -48,5 +48,9 @@ allow-wildcard-paths = true
 unknown-registry = "deny"
 unknown-git = "deny"
 allow-registry = ["https://github.com/rust-lang/crates.io-index"]
-# `ash` until a release with Vulkan 1.4 (waycast-vulkan).
-allow-git = ["https://github.com/ash-rs/ash"]
+allow-git = [
+    # `ash` until a release with Vulkan 1.4 (waycast-vulkan).
+    "https://github.com/ash-rs/ash",
+    # `gbm` on `drm` 0.15 until a crates.io release (waycapture-wayland).
+    "https://github.com/alterization/g",
+]

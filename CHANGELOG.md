@@ -77,6 +77,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- waycapture-wayland's `gbm` is the fork https://github.com/alterization/g (gbm 0.18 on
+  `drm` 0.15): one `drm` is built instead of two.
 - waycast-egl loads its OpenGL ES calls through EGL and no longer depends on `gl`.
 - waysip starts faster: canvases start blank instead of painted (the first frame shows the
   backdrop as a scene), `Event::Redraw` also comes when a surface first shows, and frame

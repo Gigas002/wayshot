@@ -529,3 +529,13 @@ RGBA (a second image and a render or blit pass, for a swap the CPU does in one l
 multi-plane formats (none of waycast's capture formats has two planes). **Cost**: a git
 dependency: neither `waycast-vulkan` nor anything depending on it publishes to crates.io
 until an `ash` release.
+
+## 2026-12-13 gbm from the alterization/g fork
+
+**Decision** (the user's plan, Next 5): `gbm = { version = "0.18.0", git =
+alterization/g, branch = "master" }` (gbm 0.18.0 with `drm` 0.15, its commit of
+2026-11-23); `deny.toml` allows the source. **Why**: crates.io `gbm` 0.18 depends on
+`drm` 0.14 while waycapture-wayland uses `drm` 0.15, so two `drm` versions were built;
+now `Cargo.lock` has one. Back to crates.io `gbm` once it releases on `drm` 0.15.
+**Cost**: a git dependency: waycapture-wayland (and what depends on it) can't publish to
+crates.io until then.
