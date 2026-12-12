@@ -14,7 +14,7 @@ default = ["capture", "egl", "screencast"]
 # cursor. Without it the crate holds only what every family shares (outputs, shm pools).
 # Frames come back as `waycapture_core::Frame`s: making an image of them is
 # `waycapture-core`'s `image` feature, encoding it the caller's.
-capture = ["dep:memmap2", "dep:tracing", "dep:wayland-protocols-wlr"]
+capture = ["dep:memmap2", "dep:tracing"]
 dmabuf = ["capture", "dep:gbm", "dep:drm"]
 egl = ["dep:gl", "dep:r-egl-wayland", "dmabuf"]
 screencast = ["dmabuf"]
@@ -34,7 +34,6 @@ wayland-protocols = { workspace = true, features = [
 	"staging",
 	"unstable",
 ] }
-wayland-protocols-wlr = { workspace = true, optional = true }
 wayland-backend.workspace = true
 
 gbm = { workspace = true, optional = true }

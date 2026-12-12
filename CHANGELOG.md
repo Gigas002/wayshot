@@ -155,6 +155,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Removed
 
+- waycapture-wayland's freeze: `screenshot_freeze`, `RegionCapturer::Freeze`,
+  `FreezeCallback`, `Error::FreezeCallbackError` and its layer-shell, `wl_compositor` and
+  viewporter bindings, with the `wayland-protocols-wlr` dependency. Freezing is
+  `wayfreeze`'s (`wayfreeze-wayland` shows the captures).
+
 - waysip-wayland: `OutputInfo::logical_name` and `logical_description`, xdg-output's copies
   of `screen.name` and `screen.description` (deprecated since xdg-output v3); output panels
   show `screen.name` and `screen.description`.

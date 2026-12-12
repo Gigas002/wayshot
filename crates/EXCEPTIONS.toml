@@ -6,7 +6,7 @@ missing = ["waycapture-kwin",
     "waycast-app", "waycast"]
 
 [waycapture-wayland]
-restricted = ["gl", "r-egl-wayland", "wayland-protocols-wlr"]
+restricted = ["gl", "r-egl-wayland"]
 
 [waysip]
 restricted = ["image"]

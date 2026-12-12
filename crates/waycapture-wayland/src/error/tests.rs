@@ -166,15 +166,6 @@ fn test_display_protocol_not_found() {
 }
 
 #[test]
-fn test_display_freeze_callback_error() {
-    let err = Error::FreezeCallbackError("some callback info".to_string());
-    assert_eq!(
-        err.to_string(),
-        "error occurred in freeze callback: some callback info"
-    );
-}
-
-#[test]
 fn test_display_no_dma_state_error() {
     let err = Error::NoDMAStateError;
     let expected_msg = "dmabuf configuration not initialized. Did you not use Wayshot::from_connection_with_dmabuf()?";

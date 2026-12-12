@@ -61,9 +61,6 @@ pub enum Error {
     /// A required Wayland protocol global is missing from the compositor.
     #[error("Cannot find required wayland protocol: {0}")]
     ProtocolNotFound(String),
-    /// The user-provided freeze selection callback returned an error.
-    #[error("error occurred in freeze callback: {0}")]
-    FreezeCallbackError(String),
     /// DMA-BUF capture was requested without initializing DMA-BUF support.
     #[error(
         "dmabuf configuration not initialized. Did you not use Wayshot::from_connection_with_dmabuf()?"

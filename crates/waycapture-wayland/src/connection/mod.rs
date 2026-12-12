@@ -2,42 +2,32 @@
 
 #[cfg(feature = "dmabuf")]
 use std::path::Path;
-use std::{cell::RefCell, collections::HashSet, os::fd::AsFd};
+use std::{cell::RefCell, os::fd::AsFd};
 
 #[cfg(feature = "dmabuf")]
 use gbm::{BufferObject, Device as GBMDevice};
 use smithay_client_toolkit::shm::Shm;
-use tracing::debug;
 use wayland_client::{
     Connection, EventQueue, Proxy,
     globals::{GlobalList, registry_queue_init},
     protocol::{
-        wl_compositor::WlCompositor,
         wl_output::WlOutput,
         wl_shm::{self, WlShm},
-        wl_surface::WlSurface,
+    },
+};
+use wayland_protocols::ext::{
+    foreign_toplevel_list::v1::client::ext_foreign_toplevel_handle_v1::ExtForeignToplevelHandleV1,
+    image_capture_source::v1::client::{
+        ext_foreign_toplevel_image_capture_source_manager_v1::ExtForeignToplevelImageCaptureSourceManagerV1,
+        ext_output_image_capture_source_manager_v1::ExtOutputImageCaptureSourceManagerV1,
+    },
+    image_copy_capture::v1::client::{
+        ext_image_copy_capture_frame_v1::ExtImageCopyCaptureFrameV1,
+        ext_image_copy_capture_manager_v1::{ExtImageCopyCaptureManagerV1, Options},
     },
 };
 #[cfg(feature = "dmabuf")]
 use wayland_protocols::wp::linux_dmabuf::zv1::client::zwp_linux_buffer_params_v1;
-use wayland_protocols::{
-    ext::{
-        foreign_toplevel_list::v1::client::ext_foreign_toplevel_handle_v1::ExtForeignToplevelHandleV1,
-        image_capture_source::v1::client::{
-            ext_foreign_toplevel_image_capture_source_manager_v1::ExtForeignToplevelImageCaptureSourceManagerV1,
-            ext_output_image_capture_source_manager_v1::ExtOutputImageCaptureSourceManagerV1,
-        },
-        image_copy_capture::v1::client::{
-            ext_image_copy_capture_frame_v1::ExtImageCopyCaptureFrameV1,
-            ext_image_copy_capture_manager_v1::{ExtImageCopyCaptureManagerV1, Options},
-        },
-    },
-    wp::viewporter::client::{wp_viewport::WpViewport, wp_viewporter::WpViewporter},
-};
-use wayland_protocols_wlr::layer_shell::v1::client::{
-    zwlr_layer_shell_v1::{Layer, ZwlrLayerShellV1},
-    zwlr_layer_surface_v1::{Anchor, ZwlrLayerSurfaceV1},
-};
 
 #[cfg(feature = "dmabuf")]
 use crate::dispatch::{Card, DMABUFState};
@@ -50,9 +40,9 @@ use waycapture_core::Frame;
 use crate::buffer::{CapturedBuffer, Memory};
 
 use crate::{
-    dispatch::{CaptureFrameState, ExtSessionGuard, FrameState, LayerShellState},
+    dispatch::{CaptureFrameState, ExtSessionGuard, FrameState},
     error::{Error, Result},
-    output::{Output, ToOutput, core_transform_to_wl, wl_transform_to_core},
+    output::{Output, ToOutput, wl_transform_to_core},
     region::{
         self, AsExtForeignToplevel, EmbeddedRegion, LogicalRegion, Position, Region,
         RegionCapturer, TopLevel,
@@ -145,13 +135,9 @@ impl WayshotTarget {
 }
 
 pub(crate) struct WayshotRegisters {
-    pub layer_event_queue: RefCell<EventQueue<LayerShellState>>,
     pub capture_event_queue: RefCell<EventQueue<CaptureFrameState>>,
     pub registry_queue: EventQueue<RegistryLists>,
     pub lists: RegistryLists,
-    pub layer_shell: Option<ZwlrLayerShellV1>,
-    pub compositor: WlCompositor,
-    pub viewporter: Option<WpViewporter>,
     pub shm: Shm,
     pub image_copy_capture_manager: ExtImageCopyCaptureManagerV1,
     pub output_image_management: ExtOutputImageCaptureSourceManagerV1,
@@ -161,13 +147,9 @@ pub(crate) struct WayshotRegisters {
 impl std::fmt::Debug for WayshotRegisters {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.debug_tuple("wayshot_registers")
-            .field(&format_args!("layer_event_queue"))
             .field(&format_args!("capture_event_queue"))
             .field(&format_args!("registry_queue"))
             .field(&self.lists.outputs)
-            .field(&self.layer_shell)
-            .field(&self.compositor)
-            .field(&self.viewporter)
             .field(&self.shm)
             .field(&self.image_copy_capture_manager)
             .field(&self.output_image_management)
@@ -227,29 +209,7 @@ impl WayshotConnection {
         registry_queue: EventQueue<RegistryLists>,
         lists: RegistryLists,
     ) -> Result<WayshotRegisters> {
-        let layer_event_queue: EventQueue<LayerShellState> =
-            conn.new_event_queue::<LayerShellState>();
         let capture_event_queue = conn.new_event_queue::<CaptureFrameState>();
-
-        let layer_shell = globals
-            .bind::<ZwlrLayerShellV1, _, _>(&layer_event_queue.handle(), 1..=1, ())
-            .ok();
-        let compositor =
-            match globals.bind::<WlCompositor, _, _>(&layer_event_queue.handle(), 3..=3, ()) {
-                Ok(x) => x,
-                Err(e) => {
-                    tracing::error!(
-                        "Failed to create compositor. Does your compositor implement WlCompositor?"
-                    );
-                    tracing::error!("err: {e}");
-                    return Err(Error::ProtocolNotFound(
-                        "WlCompositor not found".to_string(),
-                    ));
-                }
-            };
-        let viewporter = globals
-            .bind::<WpViewporter, _, _>(&layer_event_queue.handle(), 1..=1, ())
-            .ok();
 
         let image_copy_capture_manager = globals.bind::<ExtImageCopyCaptureManagerV1, _, _>(
             &capture_event_queue.handle(),
@@ -273,13 +233,9 @@ impl WayshotConnection {
             Shm::from(globals.bind::<WlShm, _, _>(&capture_event_queue.handle(), 1..=1, ())?);
 
         Ok(WayshotRegisters {
-            layer_event_queue: RefCell::new(layer_event_queue),
             capture_event_queue: RefCell::new(capture_event_queue),
             registry_queue,
             lists,
-            layer_shell,
-            compositor,
-            viewporter,
             shm,
             image_copy_capture_manager,
             output_image_management,
@@ -317,18 +273,12 @@ impl WayshotConnection {
     pub fn try_clone(&self) -> Result<Self> {
         let conn = self.conn.clone();
         let (globals, registry_queue, lists) = Self::init_registry(&conn)?;
-        let layer_event_queue: EventQueue<LayerShellState> =
-            conn.new_event_queue::<LayerShellState>();
         let capture_event_queue = conn.new_event_queue::<CaptureFrameState>();
         let registers = WayshotRegisters {
-            layer_event_queue: RefCell::new(layer_event_queue),
             capture_event_queue: RefCell::new(capture_event_queue),
             registry_queue,
             lists,
-            layer_shell: self.registers.layer_shell.clone(),
             shm: Shm::from(self.registers.shm.wl_shm().clone()),
-            compositor: self.registers.compositor.clone(),
-            viewporter: self.registers.viewporter.clone(),
             image_copy_capture_manager: self.registers.image_copy_capture_manager.clone(),
             output_image_management: self.registers.output_image_management.clone(),
             toplevel_source_manager: self.registers.toplevel_source_manager.clone(),
@@ -996,123 +946,6 @@ impl WayshotConnection {
             .collect()
     }
 
-    /// Create a layer shell surface for each output, render the screen captures on them,
-    /// and use `callback` to select a region from them.
-    fn overlay_frames_and_select_region<F>(
-        &self,
-        frames: &[(Frame<FrameMemory>, FrameGuard, Output)],
-        callback: F,
-    ) -> Result<LogicalRegion>
-    where
-        F: Fn(&WayshotConnection) -> Result<LogicalRegion, Error>,
-    {
-        let mut state = LayerShellState {
-            configured_outputs: HashSet::new(),
-        };
-        let mut layer_event_queue = self.registers.layer_event_queue.borrow_mut();
-        let qh = layer_event_queue.handle();
-
-        let compositor = &self.registers.compositor;
-
-        let layer_shell = match self.registers.layer_shell.clone() {
-            Some(x) => x,
-            None => {
-                tracing::error!(
-                    "Failed to create layer shell. Does your compositor implement WlrLayerShellV1?"
-                );
-                return Err(Error::ProtocolNotFound(
-                    "WlrLayerShellV1 not found".to_string(),
-                ));
-            }
-        };
-
-        let viewporter = &self.registers.viewporter;
-        if viewporter.is_none() {
-            tracing::info!(
-                "Compositor does not support wp_viewporter, display scaling may be inaccurate."
-            );
-        }
-
-        struct FreezeOverlays(Vec<(WlSurface, ZwlrLayerSurfaceV1, Option<WpViewport>)>);
-
-        impl Drop for FreezeOverlays {
-            fn drop(&mut self) {
-                debug!("Unmapping and destroying layer shell surfaces.");
-                for (surface, layer_surface, viewport) in self.0.drain(..) {
-                    if let Some(vp) = viewport {
-                        vp.destroy();
-                    }
-                    surface.attach(None, 0, 0);
-                    surface.commit(); // unmap surface by committing a null buffer
-                    layer_surface.destroy();
-                    surface.destroy();
-                }
-            }
-        }
-
-        let mut overlays = FreezeOverlays(Vec::with_capacity(frames.len()));
-
-        for (frame_copy, frame_guard, output_info) in frames {
-            tracing::span!(
-                tracing::Level::DEBUG,
-                "overlay_frames::surface",
-                output = format!("{output_info}")
-            )
-            .in_scope(|| -> Result<()> {
-                let surface = compositor.create_surface(&qh, ());
-
-                let layer_surface = layer_shell.get_layer_surface(
-                    &surface,
-                    Some(&output_info.wl_output),
-                    Layer::Overlay,
-                    "wayshot".to_string(),
-                    &qh,
-                    output_info.wl_output.clone(),
-                );
-
-                layer_surface.set_exclusive_zone(-1);
-                layer_surface.set_anchor(Anchor::all());
-
-                // Track immediately so early returns still unmap and destroy this surface.
-                overlays.0.push((surface, layer_surface, None));
-                let (surface, _, viewport_slot) = overlays.0.last_mut().expect("just pushed");
-
-                debug!("Committing surface creation changes.");
-                surface.commit();
-
-                debug!("Waiting for layer surface to be configured.");
-                while !state.configured_outputs.contains(&output_info.wl_output) {
-                    layer_event_queue.blocking_dispatch(&mut state)?;
-                }
-
-                surface.set_buffer_transform(core_transform_to_wl(frame_copy.transform));
-                surface.attach(Some(&frame_guard.buffer), 0, 0);
-
-                if let Some(viewporter) = viewporter.as_ref() {
-                    let viewport = viewporter.get_viewport(surface, &qh, ());
-                    viewport.set_destination(
-                        output_info.info.logical_region.inner.size.width as i32,
-                        output_info.info.logical_region.inner.size.height as i32,
-                    );
-                    *viewport_slot = Some(viewport);
-                }
-
-                debug!("Committing surface with attached buffer.");
-                surface.commit();
-                layer_event_queue.roundtrip(&mut state)?;
-
-                Ok(())
-            })?;
-        }
-
-        let callback_result = callback(self);
-
-        drop(overlays);
-        layer_event_queue.roundtrip(&mut state)?;
-
-        callback_result
-    }
-
     /// Take a screenshot from the specified region.
     #[tracing::instrument(skip_all, fields(max_scale = tracing::field::Empty))]
     fn screenshot_region_capturer(
@@ -1128,11 +961,6 @@ impl WayshotConnection {
             RegionCapturer::Region(capture_region) => {
                 region::outputs_for_region(self.get_all_outputs(), capture_region)
             }
-            RegionCapturer::Freeze(_) => self
-                .get_all_outputs()
-                .iter()
-                .map(|output_info| (output_info.clone(), None))
-                .collect(),
         };
 
         let frames = self.capture_frames(&outputs_capture_regions, cursor_overlay)?;
@@ -1140,13 +968,9 @@ impl WayshotConnection {
         let capture_region: LogicalRegion = match region_capturer {
             RegionCapturer::Outputs(outputs) => region::outputs_bounding_box(&outputs)?,
             RegionCapturer::Region(region) => region,
-            RegionCapturer::Freeze(callback) => {
-                self.overlay_frames_and_select_region(&frames, callback)?
-            }
         };
 
-        // Frozen outputs were all captured for the overlay; only those the
-        // selection touches go into the result, and set its scale.
+        // Only the outputs the region touches go into the result, and set its scale.
         let frames: Vec<_> = frames
             .into_iter()
             .filter(|(_, _, output_info)| {
@@ -1173,15 +997,6 @@ impl WayshotConnection {
     /// Take a screenshot of the given logical region across all intersecting outputs.
     pub fn screenshot(&self, capture_region: LogicalRegion, cursor_overlay: bool) -> Result<Shot> {
         self.screenshot_region_capturer(RegionCapturer::Region(capture_region), cursor_overlay)
-    }
-
-    /// Take a screenshot, overlay the screenshot on all outputs, run `callback`, and then
-    /// unfreeze the outputs and return the selected region.
-    pub fn screenshot_freeze<F>(&self, callback: F, cursor_overlay: bool) -> Result<Shot>
-    where
-        F: Fn(&WayshotConnection) -> Result<LogicalRegion> + 'static,
-    {
-        self.screenshot_region_capturer(RegionCapturer::Freeze(Box::new(callback)), cursor_overlay)
     }
 
     /// Take a screenshot from a single output.

@@ -1,6 +1,5 @@
 #[cfg(feature = "dmabuf")]
 use drm::node::DrmNode;
-use std::collections::HashSet;
 #[cfg(feature = "dmabuf")]
 use std::{
     os::fd::{AsFd, BorrowedFd},
@@ -12,31 +11,22 @@ use wayland_client::{
     delegate_noop,
     protocol::{
         wl_buffer::WlBuffer,
-        wl_compositor::WlCompositor,
-        wl_output::{self, WlOutput},
+        wl_output,
         wl_shm::{self, WlShm},
         wl_shm_pool::WlShmPool,
-        wl_surface::WlSurface,
     },
 };
-use wayland_protocols::{
-    ext::{
-        image_capture_source::v1::client::{
-            ext_foreign_toplevel_image_capture_source_manager_v1::ExtForeignToplevelImageCaptureSourceManagerV1,
-            ext_image_capture_source_v1::ExtImageCaptureSourceV1,
-            ext_output_image_capture_source_manager_v1::ExtOutputImageCaptureSourceManagerV1,
-        },
-        image_copy_capture::v1::client::{
-            ext_image_copy_capture_frame_v1::{self, ExtImageCopyCaptureFrameV1, FailureReason},
-            ext_image_copy_capture_manager_v1::ExtImageCopyCaptureManagerV1,
-            ext_image_copy_capture_session_v1::{self, ExtImageCopyCaptureSessionV1},
-        },
+use wayland_protocols::ext::{
+    image_capture_source::v1::client::{
+        ext_foreign_toplevel_image_capture_source_manager_v1::ExtForeignToplevelImageCaptureSourceManagerV1,
+        ext_image_capture_source_v1::ExtImageCaptureSourceV1,
+        ext_output_image_capture_source_manager_v1::ExtOutputImageCaptureSourceManagerV1,
     },
-    wp::viewporter::client::{wp_viewport::WpViewport, wp_viewporter::WpViewporter},
-};
-use wayland_protocols_wlr::layer_shell::v1::client::{
-    zwlr_layer_shell_v1::ZwlrLayerShellV1,
-    zwlr_layer_surface_v1::{self, ZwlrLayerSurfaceV1},
+    image_copy_capture::v1::client::{
+        ext_image_copy_capture_frame_v1::{self, ExtImageCopyCaptureFrameV1, FailureReason},
+        ext_image_copy_capture_manager_v1::ExtImageCopyCaptureManagerV1,
+        ext_image_copy_capture_session_v1::{self, ExtImageCopyCaptureSessionV1},
+    },
 };
 
 use crate::{
@@ -253,49 +243,6 @@ delegate_noop!(CaptureFrameState: ignore ExtOutputImageCaptureSourceManagerV1);
 delegate_noop!(CaptureFrameState: ignore ExtImageCaptureSourceV1);
 delegate_noop!(CaptureFrameState: ignore ExtForeignToplevelImageCaptureSourceManagerV1);
 
-// TODO: Create a xdg-shell surface, check for the enter event, grab the output from it.
-
-pub struct LayerShellState {
-    pub configured_outputs: HashSet<WlOutput>,
-}
-
-delegate_noop!(LayerShellState: ignore WlCompositor);
-delegate_noop!(LayerShellState: ignore WlShm);
-delegate_noop!(LayerShellState: ignore WlShmPool);
-delegate_noop!(LayerShellState: ignore WlBuffer);
-delegate_noop!(LayerShellState: ignore ZwlrLayerShellV1);
-delegate_noop!(LayerShellState: ignore WlSurface);
-delegate_noop!(LayerShellState: ignore WpViewport);
-delegate_noop!(LayerShellState: ignore WpViewporter);
-
-impl wayland_client::Dispatch<ZwlrLayerSurfaceV1, WlOutput> for LayerShellState {
-    // No need to instrument here, span from lib.rs is automatically used.
-    fn event(
-        state: &mut Self,
-        proxy: &ZwlrLayerSurfaceV1,
-        event: <ZwlrLayerSurfaceV1 as wayland_client::Proxy>::Event,
-        data: &WlOutput,
-        _conn: &Connection,
-        _qhandle: &QueueHandle<Self>,
-    ) {
-        match event {
-            zwlr_layer_surface_v1::Event::Configure {
-                serial,
-                width: _,
-                height: _,
-            } => {
-                tracing::debug!("Acking configure");
-                state.configured_outputs.insert(data.clone());
-                proxy.ack_configure(serial);
-                tracing::trace!("Acked configure");
-            }
-            zwlr_layer_surface_v1::Event::Closed => {
-                tracing::debug!("Closed")
-            }
-            _ => {}
-        }
-    }
-}
 #[cfg(feature = "dmabuf")]
 pub(crate) struct Card(std::fs::File);
 

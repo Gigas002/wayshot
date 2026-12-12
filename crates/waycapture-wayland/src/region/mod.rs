@@ -7,7 +7,6 @@ pub use waycapture_core::{EmbeddedRegion, LogicalRegion, Position, Region, Size}
 use wayland_protocols::ext::foreign_toplevel_list::v1::client::ext_foreign_toplevel_handle_v1::ExtForeignToplevelHandleV1;
 
 use crate::{
-    WayshotConnection,
     error::{Error, Result},
     output::Output,
 };
@@ -15,17 +14,12 @@ use crate::{
 #[cfg(all(test, unix))]
 mod tests;
 
-/// Callback invoked while outputs are frozen on layer-shell overlays to choose a region.
-pub type FreezeCallback = Box<dyn Fn(&WayshotConnection) -> Result<LogicalRegion>>;
-
 /// Ways to specify which region or outputs a screenshot should capture.
 pub enum RegionCapturer {
     /// Capture all of the given outputs.
     Outputs(Vec<Output>),
     /// Capture an already known [`LogicalRegion`].
     Region(LogicalRegion),
-    /// Freeze all outputs on overlay surfaces and run the callback to select a region.
-    Freeze(FreezeCallback),
 }
 
 /// Metadata and handle for a Wayland foreign toplevel (window).

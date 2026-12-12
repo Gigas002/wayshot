@@ -105,7 +105,7 @@ fn screenshot_all_single_output_and_region_produce_expected_sizes() {
 }
 
 #[test]
-fn available_formats_frame_copies_and_freeze_callback_succeed() {
+fn available_formats_and_frame_captures_succeed() {
     let sway = sway_or_skip!(ONE);
     let conn = sway.wayshot();
     let outputs = conn.get_all_outputs().to_vec();
@@ -120,13 +120,6 @@ fn available_formats_frame_copies_and_freeze_callback_succeed() {
         .capture_frames(&requests, false)
         .expect("capture_frames");
     assert_eq!(copies.len(), 1);
-
-    let expected_region = LogicalRegion::from(&outputs[0]);
-    let frozen = conn
-        .screenshot_freeze(move |_conn| Ok(expected_region), false)
-        .expect("screenshot_freeze")
-        .image();
-    assert_eq!((frozen.width(), frozen.height()), (1280, 720));
 }
 
 #[test]
@@ -218,12 +211,11 @@ fn shm_screencast_captures_multiple_frames() {
     screencast.screencast().expect("second frame");
 }
 
-/// Regression test: `screenshot_freeze` previously leaked `wp_viewport` and `wl_surface`
-/// proxies, and `capture_output_frame_shm_fd_with_format` leaked its capture frame on
-/// `Error::NoSupportedBufferFormat`. Run a child under `WAYLAND_DEBUG=1` and assert
-/// every created object is destroyed.
+/// Regression test: `capture_output_frame_shm_fd_with_format` leaked its capture frame on
+/// `Error::NoSupportedBufferFormat` (the freeze's half of this test is wayfreeze-wayland's
+/// now). Run a child under `WAYLAND_DEBUG=1` and assert every created object is destroyed.
 #[test]
-fn freeze_and_unsupported_format_destroy_all_protocol_objects() {
+fn captures_and_unsupported_formats_destroy_all_protocol_objects() {
     use std::process::Command;
 
     let sway = sway_or_skip!(ONE);
@@ -247,9 +239,6 @@ fn freeze_and_unsupported_format_destroy_all_protocol_objects() {
     );
 
     for iface in [
-        "wl_surface",
-        "zwlr_layer_surface_v1",
-        "wp_viewport",
         "ext_image_copy_capture_frame_v1",
         "ext_image_copy_capture_session_v1",
         "wl_buffer",
@@ -273,18 +262,14 @@ fn freeze_and_unsupported_format_destroy_all_protocol_objects() {
 }
 
 #[test]
-#[ignore = "helper invoked by freeze_and_unsupported_format_destroy_all_protocol_objects"]
+#[ignore = "helper invoked by captures_and_unsupported_formats_destroy_all_protocol_objects"]
 fn protocol_balance_child() {
     use wayland_client::protocol::wl_shm;
 
     let conn = waycapture_wayland::WayshotConnection::new().expect("connect to private sway");
     let outputs = conn.get_all_outputs().to_vec();
-    let expected = LogicalRegion::from(&outputs[0]);
-    let frozen = conn
-        .screenshot_freeze(move |_| Ok(expected), false)
-        .expect("screenshot_freeze")
-        .image();
-    assert_eq!((frozen.width(), frozen.height()), (1280, 720));
+    let shot = conn.screenshot_all(false).expect("screenshot_all").image();
+    assert_eq!((shot.width(), shot.height()), (1280, 720));
 
     let tmp = tempfile::tempfile().expect("temp shm file");
     let err = conn.capture_output_frame_shm_fd_with_format(

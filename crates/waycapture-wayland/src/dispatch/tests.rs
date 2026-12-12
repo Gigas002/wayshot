@@ -1,19 +1,13 @@
-use crate::dispatch::{CaptureFrameState, FrameState, LayerShellState};
+use crate::dispatch::{CaptureFrameState, FrameState};
 use crate::region::Size;
 use crate::screencopy::{DMAFrameFormat, FrameFormat};
 use std::os::unix::net::UnixStream;
 use wayland_backend::client::Backend;
-use wayland_client::protocol::{
-    wl_output::{self, WlOutput},
-    wl_shm,
-};
+use wayland_client::protocol::{wl_output, wl_shm};
 use wayland_client::{Connection, Dispatch, Proxy, WEnum};
 use wayland_protocols::ext::image_copy_capture::v1::client::{
     ext_image_copy_capture_frame_v1::{self, ExtImageCopyCaptureFrameV1, FailureReason},
     ext_image_copy_capture_session_v1::{self, ExtImageCopyCaptureSessionV1},
-};
-use wayland_protocols_wlr::layer_shell::v1::client::zwlr_layer_surface_v1::{
-    self, ZwlrLayerSurfaceV1,
 };
 
 fn dummy_conn() -> Connection {
@@ -436,52 +430,4 @@ fn session_dmabuf_device_with_unknown_drm_node_is_ignored() {
         &qh,
     );
     assert!(state.gbm.is_none());
-}
-
-// --- LayerShellState + ZwlrLayerSurfaceV1 ---
-
-#[test]
-fn layer_surface_configure_inserts_output_and_acks() {
-    let conn = dummy_conn();
-    let qh = conn.new_event_queue::<LayerShellState>().handle();
-    let surface: ZwlrLayerSurfaceV1 = inert(&conn);
-    let wl_output: WlOutput = inert(&conn);
-    let mut state = LayerShellState {
-        configured_outputs: Default::default(),
-    };
-    <LayerShellState as Dispatch<ZwlrLayerSurfaceV1, WlOutput>>::event(
-        &mut state,
-        &surface,
-        zwlr_layer_surface_v1::Event::Configure {
-            serial: 1,
-            width: 100,
-            height: 100,
-        },
-        &wl_output,
-        &conn,
-        &qh,
-    );
-    assert!(state.configured_outputs.contains(&wl_output));
-    std::mem::forget(state);
-}
-
-#[test]
-fn layer_surface_closed_is_noop() {
-    let conn = dummy_conn();
-    let qh = conn.new_event_queue::<LayerShellState>().handle();
-    let surface: ZwlrLayerSurfaceV1 = inert(&conn);
-    let wl_output: WlOutput = inert(&conn);
-    let mut state = LayerShellState {
-        configured_outputs: Default::default(),
-    };
-    <LayerShellState as Dispatch<ZwlrLayerSurfaceV1, WlOutput>>::event(
-        &mut state,
-        &surface,
-        zwlr_layer_surface_v1::Event::Closed,
-        &wl_output,
-        &conn,
-        &qh,
-    );
-    assert!(state.configured_outputs.is_empty());
-    std::mem::forget(wl_output);
 }
