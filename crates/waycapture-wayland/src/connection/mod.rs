@@ -146,8 +146,8 @@ impl WayshotTarget {
 pub(crate) struct WayshotRegisters {
     pub layer_event_queue: RefCell<EventQueue<LayerShellState>>,
     pub capture_event_queue: RefCell<EventQueue<CaptureFrameState>>,
-    pub output_event_queue: EventQueue<RegistryLists>,
-    pub outputs: RegistryLists,
+    pub registry_queue: EventQueue<RegistryLists>,
+    pub lists: RegistryLists,
     pub layer_shell: Option<ZwlrLayerShellV1>,
     pub compositor: WlCompositor,
     pub viewporter: Option<WpViewporter>,
@@ -162,8 +162,8 @@ impl std::fmt::Debug for WayshotRegisters {
         f.debug_tuple("wayshot_registers")
             .field(&format_args!("layer_event_queue"))
             .field(&format_args!("capture_event_queue"))
-            .field(&format_args!("output_event_queue"))
-            .field(&self.outputs.outputs)
+            .field(&format_args!("registry_queue"))
+            .field(&self.lists.outputs)
             .field(&self.layer_shell)
             .field(&self.compositor)
             .field(&self.viewporter)
@@ -189,10 +189,10 @@ impl WayshotConnection {
 
     /// The registry, its globals and the outputs, on one queue so outputs plugged in or out
     /// are seen at the next refresh.
-    fn init_outputs(
+    fn init_registry(
         conn: &Connection,
     ) -> Result<(GlobalList, EventQueue<RegistryLists>, RegistryLists)> {
-        let (globals, output_event_queue) = registry_queue_init::<RegistryLists>(conn)?;
+        let (globals, registry_queue) = registry_queue_init::<RegistryLists>(conn)?;
         let has_xdg_output = globals.contents().with_list(|list| {
             list.iter()
                 .any(|g| g.interface == "zxdg_output_manager_v1" && g.version >= 3)
@@ -205,15 +205,15 @@ impl WayshotConnection {
                 "zxdg_output_manager_v1 version 3 not found".to_string(),
             ));
         }
-        let outputs = RegistryLists::new(&globals, &output_event_queue.handle());
-        Ok((globals, output_event_queue, outputs))
+        let lists = RegistryLists::new(&globals, &registry_queue.handle());
+        Ok((globals, registry_queue, lists))
     }
 
     fn init_bindings(
         conn: &Connection,
         globals: &GlobalList,
-        output_event_queue: EventQueue<RegistryLists>,
-        outputs: RegistryLists,
+        registry_queue: EventQueue<RegistryLists>,
+        lists: RegistryLists,
     ) -> Result<WayshotRegisters> {
         let layer_event_queue: EventQueue<LayerShellState> =
             conn.new_event_queue::<LayerShellState>();
@@ -263,8 +263,8 @@ impl WayshotConnection {
         Ok(WayshotRegisters {
             layer_event_queue: RefCell::new(layer_event_queue),
             capture_event_queue: RefCell::new(capture_event_queue),
-            output_event_queue,
-            outputs,
+            registry_queue,
+            lists,
             layer_shell,
             compositor,
             viewporter,
@@ -277,8 +277,8 @@ impl WayshotConnection {
 
     /// Recommended if you already have a [`wayland_client::Connection`].
     pub fn from_connection(conn: Connection) -> Result<Self> {
-        let (globals, output_event_queue, outputs) = Self::init_outputs(&conn)?;
-        let registers = Self::init_bindings(&conn, &globals, output_event_queue, outputs)?;
+        let (globals, registry_queue, lists) = Self::init_registry(&conn)?;
+        let registers = Self::init_bindings(&conn, &globals, registry_queue, lists)?;
 
         let mut initial_state = Self {
             conn,
@@ -304,15 +304,15 @@ impl WayshotConnection {
     /// and bound protocol proxies, with fresh event queues and reset DMA-BUF state.
     pub fn try_clone(&self) -> Result<Self> {
         let conn = self.conn.clone();
-        let (globals, output_event_queue, outputs) = Self::init_outputs(&conn)?;
+        let (globals, registry_queue, lists) = Self::init_registry(&conn)?;
         let layer_event_queue: EventQueue<LayerShellState> =
             conn.new_event_queue::<LayerShellState>();
         let capture_event_queue = conn.new_event_queue::<CaptureFrameState>();
         let registers = WayshotRegisters {
             layer_event_queue: RefCell::new(layer_event_queue),
             capture_event_queue: RefCell::new(capture_event_queue),
-            output_event_queue,
-            outputs,
+            registry_queue,
+            lists,
             layer_shell: self.registers.layer_shell.clone(),
             shm: Shm::from(self.registers.shm.wl_shm().clone()),
             compositor: self.registers.compositor.clone(),
@@ -360,8 +360,8 @@ impl WayshotConnection {
         conn: Connection,
         device_path: P,
     ) -> Result<Self> {
-        let (globals, output_event_queue, outputs) = Self::init_outputs(&conn)?;
-        let registers = Self::init_bindings(&conn, &globals, output_event_queue, outputs)?;
+        let (globals, registry_queue, lists) = Self::init_registry(&conn)?;
+        let registers = Self::init_bindings(&conn, &globals, registry_queue, lists)?;
         let linux_dmabuf = globals.bind(
             &registers.capture_event_queue.borrow().handle(),
             4..=ZwpLinuxDmabufV1::interface().version,
@@ -406,13 +406,9 @@ impl WayshotConnection {
         let registers = &mut self.registers;
         // The first roundtrip delivers outputs plugged in or out since the last one (and
         // binds the new ones); the second, the new outputs' descriptions.
-        registers
-            .output_event_queue
-            .roundtrip(&mut registers.outputs)?;
-        registers
-            .output_event_queue
-            .roundtrip(&mut registers.outputs)?;
-        let outputs = registers.outputs.outputs();
+        registers.registry_queue.roundtrip(&mut registers.lists)?;
+        registers.registry_queue.roundtrip(&mut registers.lists)?;
+        let outputs = registers.lists.outputs();
 
         if outputs.is_empty() {
             tracing::error!("Compositor did not advertise any wl_output devices!");
@@ -433,10 +429,8 @@ impl WayshotConnection {
     pub fn refresh_toplevels(&mut self) -> Result<()> {
         let registers = &mut self.registers;
         // Delivers windows opened or closed since the last dispatch, described.
-        registers
-            .output_event_queue
-            .roundtrip(&mut registers.outputs)?;
-        self.toplevel_infos = registers.outputs.toplevels();
+        registers.registry_queue.roundtrip(&mut registers.lists)?;
+        self.toplevel_infos = registers.lists.toplevels();
         Ok(())
     }
 
