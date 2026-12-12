@@ -126,6 +126,30 @@ data of `waycast-egl` and `waycast-vulkan` lives in `waycast-core`. A portal
 backend drives `waycast --pipewire` from a script and passes the node id on. Each family
 moves to its own repository later; the others then use `waycapture-*` from crates.io.
 
+## Licenses
+
+Each crate has its own license, set in its `Cargo.toml` (never inherited from the
+workspace) and shipped as `LICENSE` in its folder, so it can move to its own repository.
+
+- A crate takes the license of the code it came from: libwayshot's BSD-2-Clause, wayshot's
+  GPL-3.0-or-later, waysip's MIT.
+- Code under different permissive licenses in one crate: all of them, as an SPDX `AND`
+  expression (`BSD-2-Clause AND MIT`), with every text shipped.
+- Copyleft wins: a crate containing GPL code, or depending on a GPL library, is
+  GPL-3.0-or-later.
+- New code takes its family's license.
+
+| Crate | License | From |
+| ----- | ------- | ---- |
+| `waycapture-core`, `waycapture-wayland` | BSD-2-Clause AND MIT | libwayshot and wayshot-core; waysip's shared geometry and Wayland code |
+| `waycapture-kwin` | BSD-2-Clause | new code of the family |
+| `wayshot-core`, `wayshot-app`, `wayshot` | GPL-3.0-or-later | wayshot; `jpegxl-rs` is GPL |
+| `waypicker-core` | BSD-2-Clause | wayshot-core's color formatting |
+| `waypicker-app`, `waypicker` | GPL-3.0-or-later | wayshot's color picker |
+| `waycast-*` | BSD-2-Clause | libwayshot's screencast and EGL; new crates of the family |
+| `wayfreeze-*` | BSD-2-Clause AND MIT | libwayshot's and waysip's freeze |
+| `waysip-*` | MIT | waysip |
+
 ## The rules
 
 <!-- crates:begin -->
@@ -245,6 +269,9 @@ and what comes next. Each step is one commit with its tests, docs (README, `docs
    (`--no-default-features --features wayshot/jxl-libjxl`), CI installs `libjxl`,
    `deny.toml` allows GPL-3.0 for `jpegxl-rs` and `jpegxl-sys`. The JXL test checks the
    JPEG XL signature (`FF 0A`, or the `JXL ` container box).
+10. **Licenses**: each crate keeps its license in its own `Cargo.toml` and gets a `LICENSE`
+   file in its folder (BSD text from `LICENSE-BSD`, GPL from `LICENSE-GPL`, MIT from
+   waysip's `LICENSE`); the rules are in [Licenses](#licenses).
 
 ### Next
 
