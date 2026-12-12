@@ -54,6 +54,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   and `screenshot`, `wait_for_change` and `input` come from the `SwayExt` trait. The shared
   harness requires sway when `WAYSHOT_LIVE_TESTS=1` or `WAYSIP_LIVE_TESTS=1`
   (`testing::live_tests_required`).
+- waycapture-core and waycapture-wayland are `BSD-2-Clause AND MIT`, shipping both texts in
+  their `LICENSE`, now that they hold waysip's shared geometry and Wayland code.
 - waycapture-wayland: outputs come from smithay-client-toolkit's `OutputState` on one
   long-lived registry queue, so `refresh_outputs` sees outputs plugged in or unplugged since
   the connection opened. Without `zxdg_output_manager_v1` v3 the connection now fails with
