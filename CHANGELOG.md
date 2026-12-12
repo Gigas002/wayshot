@@ -22,6 +22,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   long-lived registry queue, so `refresh_outputs` sees outputs plugged in or unplugged since
   the connection opened. Without `zxdg_output_manager_v1` v3 the connection now fails with
   `Error::ProtocolNotFound` instead of `Error::Bind`.
+- waycapture-wayland: the shared memory it captures into is a smithay-client-toolkit
+  `RawPool` (memfd, pool and mapping) instead of its own `shm_open` code. Breaking:
+  `FrameGuard::shm_pool` is a method, no longer a field. Captures into a caller's fd are
+  unchanged.
 - wayshot: stdout has its own flag, `--stdout`; FILE is a path only, and `-` exits 2 naming
   `--stdout`. Outputs named on the command line replace the config's `[base] file` /
   `[base] stdout`: `wayshot --stdout` saves no file, `wayshot out.png --stdout` writes both.

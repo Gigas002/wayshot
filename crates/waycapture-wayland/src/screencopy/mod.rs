@@ -1,27 +1,22 @@
 //! Shared-memory and DMA-BUF frame formats, lifecycle guards, and image extraction.
 
-use std::{
-    ffi::CString,
-    os::fd::OwnedFd,
-    time::{SystemTime, UNIX_EPOCH},
-};
+use std::os::fd::AsFd;
 
 #[cfg(feature = "dmabuf")]
 use gbm::BufferObject;
 use image::{ColorType, DynamicImage, EncodableLayout, RgbImage, RgbaImage};
 use memmap2::MmapMut;
-use rustix::{
-    fs::{self, SealFlags},
-    io, shm,
-};
+use smithay_client_toolkit::shm::{Shm, raw::RawPool};
 use waycapture_core::{ColorFormat, extract_frame_pixels};
-use wayland_client::protocol::{
-    wl_buffer::WlBuffer, wl_output, wl_shm::Format, wl_shm_pool::WlShmPool,
+use wayland_client::{
+    QueueHandle,
+    protocol::{wl_buffer::WlBuffer, wl_output, wl_shm::Format, wl_shm_pool::WlShmPool},
 };
 
 use crate::{
     Error, Result,
     convert::create_converter,
+    dispatch::CaptureFrameState,
     output::wl_transform_to_core,
     region::{LogicalRegion, Region, Size},
 };
@@ -38,22 +33,95 @@ impl<F: FnMut()> Drop for OnDrop<F> {
     }
 }
 
+/// The `wl_shm_pool` behind a [`FrameGuard`]'s buffer.
+pub(crate) enum FramePool {
+    /// A pool over memory the caller passed as a file descriptor.
+    Fd(WlShmPool),
+    /// A pool over memory smithay-client-toolkit created, owned here (destroyed on drop).
+    Owned(RawPool),
+}
+
+impl FramePool {
+    /// A pool of `len` bytes over new anonymous shared memory.
+    pub(crate) fn owned(shm: &Shm, len: u64) -> Result<Self> {
+        let len = usize::try_from(len).map_err(|_| Error::BufferTooSmall)?;
+        let pool = RawPool::new(len, shm).map_err(|e| match e {
+            smithay_client_toolkit::shm::CreatePoolError::Create(e) => Error::Io(e),
+            smithay_client_toolkit::shm::CreatePoolError::Global(e) => {
+                Error::ProtocolNotFound(e.to_string())
+            }
+        })?;
+        Ok(Self::Owned(pool))
+    }
+
+    /// A `wl_buffer` of `format`'s size at the start of the pool.
+    pub(crate) fn create_buffer(
+        &mut self,
+        format: &FrameFormat,
+        qh: &QueueHandle<CaptureFrameState>,
+    ) -> WlBuffer {
+        let (width, height, stride) = (
+            format.size.width as i32,
+            format.size.height as i32,
+            format.stride as i32,
+        );
+        match self {
+            Self::Fd(pool) => pool.create_buffer(0, width, height, stride, format.format, qh, ()),
+            Self::Owned(pool) => {
+                pool.create_buffer(0, width, height, stride, format.format, (), qh)
+            }
+        }
+    }
+
+    fn wl_shm_pool(&self) -> &WlShmPool {
+        match self {
+            Self::Fd(pool) => pool,
+            Self::Owned(pool) => pool.pool(),
+        }
+    }
+}
+
 /// RAII guard owning a captured SHM `wl_buffer` and its `wl_shm_pool`, destroying both on drop.
 pub struct FrameGuard {
     /// Captured Wayland shared-memory buffer.
     pub buffer: WlBuffer,
-    /// Shared-memory pool backing `buffer`.
-    pub shm_pool: WlShmPool,
+    pub(crate) pool: FramePool,
     /// Pixel dimensions of the captured buffer.
     pub size: Size,
     /// Optional buffer transform reported by the capture protocol.
     pub transform: Option<wl_output::Transform>,
 }
 
+impl FrameGuard {
+    /// The shared-memory pool backing `buffer`.
+    pub fn shm_pool(&self) -> &WlShmPool {
+        self.pool.wl_shm_pool()
+    }
+
+    /// Maps the pool's memory, when this crate created it, to read the captured pixels.
+    pub(crate) fn map_owned(&self) -> Result<MmapMut> {
+        let FramePool::Owned(pool) = &self.pool else {
+            return Err(Error::Unsupported(
+                "the frame's memory belongs to the caller".to_string(),
+            ));
+        };
+        #[allow(unsafe_code)]
+        // SAFETY: the pool's file is an anonymous shared-memory file smithay-client-toolkit
+        // created (sealed against shrinking where supported) with the frame's byte size, and
+        // the compositor has finished writing to it once the frame was captured. Nothing else
+        // mutates it while the mapping lives.
+        let mmap = unsafe { MmapMut::map_mut(&pool.as_fd())? };
+        Ok(mmap)
+    }
+}
+
 impl Drop for FrameGuard {
     fn drop(&mut self) {
         self.buffer.destroy();
-        self.shm_pool.destroy();
+        // An owned pool destroys its wl_shm_pool when it drops.
+        if let FramePool::Fd(pool) = &self.pool {
+            pool.destroy();
+        }
     }
 }
 
@@ -199,60 +267,5 @@ impl TryFrom<&FrameCopy> for DynamicImage {
 
     fn try_from(value: &FrameCopy) -> Result<Self> {
         value.allocate_image()
-    }
-}
-
-fn get_mem_file_handle() -> String {
-    format!(
-        "/waycapture-wayland-{}",
-        SystemTime::now()
-            .duration_since(UNIX_EPOCH)
-            .map(|time| time.subsec_nanos().to_string())
-            .unwrap_or_else(|_| "unknown".into())
-    )
-}
-
-/// Creates an anonymous shared-memory file descriptor (`memfd_create` on Linux/FreeBSD,
-/// falling back to `shm_open`).
-///
-/// # Errors
-///
-/// Returns an [`std::io::Error`] if creating or unlinking the shared-memory object fails.
-pub fn create_shm_fd() -> std::io::Result<OwnedFd> {
-    #[cfg(any(target_os = "linux", target_os = "freebsd"))]
-    loop {
-        match fs::memfd_create(
-            CString::new("waycapture-wayland")?.as_c_str(),
-            fs::MemfdFlags::CLOEXEC | fs::MemfdFlags::ALLOW_SEALING,
-        ) {
-            Ok(fd) => {
-                let _ = fs::fcntl_add_seals(&fd, fs::SealFlags::SHRINK | SealFlags::SEAL);
-                return Ok(fd);
-            }
-            Err(io::Errno::INTR) => continue,
-            Err(io::Errno::NOSYS) => break,
-            Err(errno) => return Err(std::io::Error::from(errno)),
-        }
-    }
-
-    let mut mem_file_handle = get_mem_file_handle();
-    loop {
-        let open_result = shm::open(
-            mem_file_handle.as_str(),
-            shm::OFlags::CREATE | shm::OFlags::EXCL | shm::OFlags::RDWR,
-            fs::Mode::RUSR | fs::Mode::WUSR,
-        );
-        match open_result {
-            Ok(fd) => match shm::unlink(mem_file_handle.as_str()) {
-                Ok(_) => return Ok(fd),
-                Err(errno) => return Err(std::io::Error::from(errno)),
-            },
-            Err(io::Errno::EXIST) => {
-                mem_file_handle = get_mem_file_handle();
-                continue;
-            }
-            Err(io::Errno::INTR) => continue,
-            Err(errno) => return Err(std::io::Error::from(errno)),
-        }
     }
 }

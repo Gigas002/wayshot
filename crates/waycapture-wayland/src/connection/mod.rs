@@ -2,12 +2,12 @@
 
 #[cfg(feature = "dmabuf")]
 use std::path::Path;
-use std::{cell::RefCell, collections::HashSet, fs::File, os::fd::AsFd, thread};
+use std::{cell::RefCell, collections::HashSet, os::fd::AsFd, thread};
 
 #[cfg(feature = "dmabuf")]
 use gbm::{BufferObject, BufferObjectFlags, Device as GBMDevice};
 use image::DynamicImage;
-use memmap2::MmapMut;
+use smithay_client_toolkit::shm::Shm;
 use tracing::debug;
 use wayland_client::{
     Connection, EventQueue, Proxy,
@@ -60,7 +60,7 @@ use crate::{
         self, AsExtForeignToplevel, EmbeddedRegion, LogicalRegion, Position, Region,
         RegionCapturer, TopLevel,
     },
-    screencopy::{FrameCopy, FrameData, FrameFormat, FrameGuard, OnDrop, create_shm_fd},
+    screencopy::{FrameCopy, FrameData, FrameFormat, FrameGuard, FramePool, OnDrop},
 };
 
 #[cfg(all(test, unix))]
@@ -155,7 +155,7 @@ pub(crate) struct WayshotRegisters {
     pub layer_shell: Option<ZwlrLayerShellV1>,
     pub compositor: WlCompositor,
     pub viewporter: Option<WpViewporter>,
-    pub shm: WlShm,
+    pub shm: Shm,
     pub image_copy_capture_manager: ExtImageCopyCaptureManagerV1,
     pub output_image_management: ExtOutputImageCaptureSourceManagerV1,
     pub toplevel_source_manager: Option<ExtForeignToplevelImageCaptureSourceManagerV1>,
@@ -265,7 +265,8 @@ impl WayshotConnection {
                 (),
             )
             .ok();
-        let shm = globals.bind::<WlShm, _, _>(&capture_event_queue.handle(), 1..=1, ())?;
+        let shm =
+            Shm::from(globals.bind::<WlShm, _, _>(&capture_event_queue.handle(), 1..=1, ())?);
 
         Ok(WayshotRegisters {
             layer_event_queue: RefCell::new(layer_event_queue),
@@ -323,7 +324,7 @@ impl WayshotConnection {
             outputs,
             toplevel_list: self.registers.toplevel_list.clone(),
             layer_shell: self.registers.layer_shell.clone(),
-            shm: self.registers.shm.clone(),
+            shm: Shm::from(self.registers.shm.wl_shm().clone()),
             compositor: self.registers.compositor.clone(),
             viewporter: self.registers.viewporter.clone(),
             image_copy_capture_manager: self.registers.image_copy_capture_manager.clone(),
@@ -510,22 +511,24 @@ impl WayshotConnection {
         Ok((frame_format, frame_guard))
     }
 
-    fn capture_output_frame_shm_from_file(
+    /// Captures `output` into shared memory this crate creates, read with
+    /// [`FrameGuard::map_owned`].
+    fn capture_output_frame_shm_owned(
         &self,
         output: &WlOutput,
         cursor_overlay: bool,
-        file: &File,
         capture_region: Option<EmbeddedRegion>,
     ) -> Result<(FrameFormat, FrameGuard)> {
         let (state, frame, frame_format) =
             self.capture_output_frame_get_state_shm(output, cursor_overlay as i32, capture_region)?;
-
-        if let Err(e) = file.set_len(frame_format.byte_size()) {
-            frame.destroy();
-            return Err(e.into());
-        }
-
-        let frame_guard = self.image_copy_frame_inner(state, frame, frame_format, file)?;
+        let pool = match FramePool::owned(&self.registers.shm, frame_format.byte_size()) {
+            Ok(pool) => pool,
+            Err(e) => {
+                frame.destroy();
+                return Err(e);
+            }
+        };
+        let frame_guard = self.ext_image_copy_frame_inner(state, frame.0, frame_format, pool)?;
 
         Ok((frame_format, frame_guard))
     }
@@ -817,6 +820,21 @@ impl WayshotConnection {
         }
     }
 
+    /// A pool over the caller's `fd`, sized for `frame_format`.
+    fn fd_pool<T: AsFd>(&self, fd: T, frame_format: &FrameFormat) -> Result<FramePool> {
+        let size = frame_format
+            .byte_size()
+            .try_into()
+            .map_err(|_| Error::BufferTooSmall)?;
+        let qh = self.registers.capture_event_queue.borrow().handle();
+        let pool = self
+            .registers
+            .shm
+            .wl_shm()
+            .create_pool(fd.as_fd(), size, &qh, ());
+        Ok(FramePool::Fd(pool))
+    }
+
     fn image_copy_frame_inner<T: AsFd>(
         &self,
         state: CaptureFrameState,
@@ -824,43 +842,32 @@ impl WayshotConnection {
         frame_format: FrameFormat,
         fd: T,
     ) -> Result<FrameGuard> {
-        self.ext_image_copy_frame_inner(state, frame.0, frame_format, fd)
+        let pool = match self.fd_pool(fd, &frame_format) {
+            Ok(pool) => pool,
+            Err(e) => {
+                frame.destroy();
+                return Err(e);
+            }
+        };
+        self.ext_image_copy_frame_inner(state, frame.0, frame_format, pool)
     }
 
-    fn ext_image_copy_frame_inner<T: AsFd>(
+    fn ext_image_copy_frame_inner(
         &self,
         mut state: CaptureFrameState,
         frame: ExtImageCopyCaptureFrameV1,
         frame_format: FrameFormat,
-        fd: T,
+        mut pool: FramePool,
     ) -> Result<FrameGuard> {
         let _destroy_frame = OnDrop(|| frame.destroy());
         let mut event_queue = self.registers.capture_event_queue.borrow_mut();
         let qh = event_queue.handle();
 
-        let shm = &self.registers.shm;
-        let shm_pool = shm.create_pool(
-            fd.as_fd(),
-            frame_format
-                .byte_size()
-                .try_into()
-                .map_err(|_| Error::BufferTooSmall)?,
-            &qh,
-            (),
-        );
-        let buffer = shm_pool.create_buffer(
-            0,
-            frame_format.size.width as i32,
-            frame_format.size.height as i32,
-            frame_format.stride as i32,
-            frame_format.format,
-            &qh,
-            (),
-        );
+        let buffer = pool.create_buffer(&frame_format, &qh);
         // Destroyed on failure too.
         let mut guard = FrameGuard {
             buffer,
-            shm_pool,
+            pool,
             size: frame_format.size,
             transform: None,
         };
@@ -899,22 +906,12 @@ impl WayshotConnection {
         cursor_overlay: bool,
         capture_region: Option<EmbeddedRegion>,
     ) -> Result<(FrameCopy, FrameGuard)> {
-        let fd = create_shm_fd()?;
-        let mem_file = File::from(fd);
-
-        let (frame_format, frame_guard) = self.capture_output_frame_shm_from_file(
+        let (frame_format, frame_guard) = self.capture_output_frame_shm_owned(
             &output_info.wl_output,
             cursor_overlay,
-            &mem_file,
             capture_region,
         )?;
-
-        #[allow(unsafe_code)]
-        // SAFETY: `mem_file` is an anonymous SHM file created by `create_shm_fd` (sealed
-        // against shrinking on Linux/FreeBSD) whose length was set to `frame_format.byte_size()`,
-        // and the compositor has already finished writing to it before `capture_output_frame_shm_from_file`
-        // returned. No other code mutates this mapping concurrently.
-        let frame_mmap = unsafe { MmapMut::map_mut(&mem_file)? };
+        let frame_mmap = frame_guard.map_owned()?;
 
         let transform = frame_guard.transform.unwrap_or(output_info.transform);
         let rotated_physical_size = wl_transform_to_core(transform).rotated_size(frame_format.size);
@@ -1258,20 +1255,9 @@ impl WayshotConnection {
         toplevel: T,
         cursor_overlay: bool,
     ) -> Result<DynamicImage> {
-        let fd = create_shm_fd()?;
-        let memfile = File::from(fd);
-        let (frame_format, guard) = self.capture_toplevel_frame_shm_from_file(
-            cursor_overlay,
-            toplevel.toplevel(),
-            &memfile,
-        )?;
-
-        #[allow(unsafe_code)]
-        // SAFETY: `memfile` is an anonymous SHM file created by `create_shm_fd` (sealed
-        // against shrinking on Linux/FreeBSD) whose length was set to `frame_format.byte_size()`,
-        // and the compositor has already finished writing to it before `capture_toplevel_frame_shm_from_file`
-        // returned. No other code mutates this mapping concurrently.
-        let frame_mmap = unsafe { MmapMut::map_mut(&memfile)? };
+        let (frame_format, guard) =
+            self.capture_toplevel_frame_shm_owned(cursor_overlay, toplevel.toplevel())?;
+        let frame_mmap = guard.map_owned()?;
         let mut frame_copy = FrameCopy {
             frame_format,
             frame_color_type: image::ColorType::Rgb8,
@@ -1343,7 +1329,7 @@ impl WayshotConnection {
     ) -> Result<(FrameFormat, FrameGuard)> {
         let (state, frame, frame_format) =
             self.capture_toplevel_frame_get_state_shm(toplevel, cursor_overlay)?;
-        let frame_guard = self.ext_image_copy_frame_inner(state, frame.0, frame_format, fd)?;
+        let frame_guard = self.image_copy_frame_inner(state, frame, frame_format, fd)?;
         Ok((frame_format, frame_guard))
     }
 
@@ -1363,8 +1349,7 @@ impl WayshotConnection {
             .find(|f| f.format == frame_format)
             .copied()
         {
-            let frame_guard: FrameGuard =
-                self.ext_image_copy_frame_inner(state, frame.0, format, fd)?;
+            let frame_guard: FrameGuard = self.image_copy_frame_inner(state, frame, format, fd)?;
             Ok(frame_guard)
         } else {
             frame.destroy();
@@ -1372,21 +1357,23 @@ impl WayshotConnection {
         }
     }
 
-    fn capture_toplevel_frame_shm_from_file(
+    /// Captures `toplevel` into shared memory this crate creates, read with
+    /// [`FrameGuard::map_owned`].
+    fn capture_toplevel_frame_shm_owned(
         &self,
         cursor_overlay: bool,
         toplevel: &ExtForeignToplevelHandleV1,
-        file: &File,
     ) -> Result<(FrameFormat, FrameGuard)> {
         let (state, frame, frame_format) =
             self.capture_toplevel_frame_get_state_shm(toplevel, cursor_overlay)?;
-
-        if let Err(e) = file.set_len(frame_format.byte_size()) {
-            frame.destroy();
-            return Err(e.into());
-        }
-
-        let frame_guard = self.ext_image_copy_frame_inner(state, frame.0, frame_format, file)?;
+        let pool = match FramePool::owned(&self.registers.shm, frame_format.byte_size()) {
+            Ok(pool) => pool,
+            Err(e) => {
+                frame.destroy();
+                return Err(e);
+            }
+        };
+        let frame_guard = self.ext_image_copy_frame_inner(state, frame.0, frame_format, pool)?;
 
         Ok((frame_format, frame_guard))
     }

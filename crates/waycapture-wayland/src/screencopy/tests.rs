@@ -1,7 +1,5 @@
 use crate::region::{LogicalRegion, Size};
-use crate::screencopy::{
-    DMAFrameFormat, FrameCopy, FrameData, FrameFormat, FrameGuard, create_shm_fd,
-};
+use crate::screencopy::{DMAFrameFormat, FrameCopy, FrameData, FrameFormat, FrameGuard, FramePool};
 use image::ColorType;
 use memmap2::MmapOptions;
 use std::os::unix::net::UnixStream;
@@ -168,11 +166,37 @@ fn frame_copy_get_image_succeeds_for_supported_format() {
     assert_eq!(img.height(), 4);
 }
 
-#[cfg(any(target_os = "linux", target_os = "freebsd"))]
 #[test]
-fn create_shm_fd_returns_valid_fd() {
-    let result = create_shm_fd();
-    assert!(result.is_ok());
+fn owned_pool_maps_its_memory_for_reading() {
+    // An inert wl_shm still gets real memory: the pool request goes nowhere, the memfd exists.
+    let conn = dummy_conn();
+    let shm = smithay_client_toolkit::shm::Shm::from(inert::<wl_shm::WlShm>(&conn));
+    let pool = FramePool::owned(&shm, 4096).expect("an owned pool");
+    let guard = FrameGuard {
+        buffer: inert(&conn),
+        pool,
+        size: Size {
+            width: 32,
+            height: 32,
+        },
+        transform: None,
+    };
+    let mmap = guard.map_owned().expect("map the owned pool");
+    assert_eq!(mmap.len(), 4096);
+}
+
+#[test]
+fn owned_pool_too_large_for_memory_is_an_error() {
+    let conn = dummy_conn();
+    let shm = smithay_client_toolkit::shm::Shm::from(inert::<wl_shm::WlShm>(&conn));
+    if usize::BITS < 64 {
+        assert!(matches!(
+            FramePool::owned(&shm, u64::MAX),
+            Err(crate::Error::BufferTooSmall)
+        ));
+    } else {
+        assert!(FramePool::owned(&shm, u64::MAX).is_err());
+    }
 }
 
 fn dummy_conn() -> wayland_client::Connection {
@@ -269,7 +293,7 @@ fn frame_guard_drop_destroys_buffer_and_pool() {
     let shm_pool: WlShmPool = inert(&conn);
     let guard = FrameGuard {
         buffer,
-        shm_pool,
+        pool: FramePool::Fd(shm_pool),
         size: Size {
             width: 1,
             height: 1,
@@ -432,4 +456,22 @@ fn image_from_frame_crop_matches_cropping_the_full_image() {
             assert_eq!((cropped.width(), cropped.height()), (2, 1));
         }
     }
+}
+
+#[test]
+fn caller_fd_frame_guard_maps_nothing() {
+    let conn = dummy_conn();
+    let guard = FrameGuard {
+        buffer: inert(&conn),
+        pool: FramePool::Fd(inert(&conn)),
+        size: Size {
+            width: 1,
+            height: 1,
+        },
+        transform: None,
+    };
+    assert!(matches!(
+        guard.map_owned(),
+        Err(crate::Error::Unsupported(_))
+    ));
 }

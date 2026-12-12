@@ -26,7 +26,6 @@ waycapture-core.workspace = true
 tracing.workspace = true
 image.workspace = true
 memmap2.workspace = true
-rustix = { workspace = true, features = ["fs", "shm"] }
 thiserror.workspace = true
 smithay-client-toolkit.workspace = true
 
@@ -48,6 +47,8 @@ tempfile = { workspace = true, optional = true }
 
 [dev-dependencies]
 waycapture-wayland = { path = ".", features = ["testing"] }
+# A caller-owned memfd for the fd capture API in the live tests.
+rustix = { workspace = true, features = ["fs"] }
 
 [lints]
 workspace = true
