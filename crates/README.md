@@ -236,6 +236,15 @@ and what comes next. Each step is one commit with its tests, docs (README, `docs
    `--stdout`. Outputs named on the command line replace the config's `[base] file` /
    `[base] stdout`: `wayshot` follows the config, `wayshot --stdout` saves no file,
    `wayshot out.png --stdout` writes both.
+9. **`jxl-libjxl`**: a second JPEG XL backend, `jpegxl-rs = { version = "0.17",
+   default-features = false }` over the system libjxl, beside `jxl` (jxl-encoder). With both
+   on, `jxl` is used (`#[cfg(all(feature = "jxl-libjxl", not(feature = "jxl")))]`); the
+   format itself is gated on either. Same `[encoding.jxl]` settings: effort 1–10 → libjxl
+   speed tiers (Lightning … Glacier), distance → quality, `uses_original_profile` when
+   lossless, `ThreadsRunner` for all cores. A gate and CI level `libjxl`
+   (`--no-default-features --features wayshot/jxl-libjxl`), CI installs `libjxl`,
+   `deny.toml` allows GPL-3.0 for `jpegxl-rs` and `jpegxl-sys`. The JXL test checks the
+   JPEG XL signature (`FF 0A`, or the `JXL ` container box).
 
 ### Next
 
