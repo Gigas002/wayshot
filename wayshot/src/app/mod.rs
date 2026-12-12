@@ -25,8 +25,6 @@ use crate::listing::{
 };
 #[cfg(feature = "notifications")]
 use crate::notification::{self, Delivery};
-#[cfg(feature = "selector")]
-use crate::selector;
 use crate::settings::{Command, Settings};
 
 #[cfg(test)]
@@ -45,12 +43,6 @@ pub(crate) enum ShotResult {
 /// How the screenshot target is determined.
 #[derive(Debug, PartialEq, Eq)]
 pub(crate) enum CaptureMode {
-    /// Interactive area/region selection via `libwaysip`.
-    #[cfg(feature = "selector")]
-    Geometry {
-        foreground_color: Option<String>,
-        background_color: Option<String>,
-    },
     /// A fixed region parsed from a slurp/waysip geometry string.
     GeometryRegion(LogicalRegion),
     /// A specific toplevel window by its identifier string.
@@ -219,23 +211,12 @@ impl Backend for WaylandBackend {
             .collect()
     }
 
-    #[cfg_attr(not(feature = "selector"), allow(unused_variables))]
     fn capture(
         &mut self,
         mode: &CaptureMode,
         cursor: bool,
     ) -> Result<(DynamicImage, ShotResult), AppError> {
         match mode {
-            #[cfg(feature = "selector")]
-            CaptureMode::Geometry {
-                foreground_color,
-                background_color,
-            } => capture_geometry(
-                &self.conn,
-                cursor,
-                foreground_color.clone(),
-                background_color.clone(),
-            ),
             CaptureMode::GeometryRegion(region) => {
                 let image = self.conn.screenshot(*region, cursor)?;
                 Ok((image, ShotResult::Area))
@@ -342,23 +323,6 @@ impl Backend for WaylandBackend {
     fn sleep(&mut self, duration: Duration) {
         std::thread::sleep(duration);
     }
-}
-
-#[cfg(feature = "selector")]
-fn capture_geometry(
-    conn: &WayshotConnection,
-    cursor: bool,
-    foreground_color: Option<String>,
-    background_color: Option<String>,
-) -> Result<(DynamicImage, ShotResult), AppError> {
-    let image = conn.screenshot_freeze(
-        move |w_conn| {
-            selector::get_region_area(w_conn, foreground_color.clone(), background_color.clone())
-                .map_err(libwayshot::Error::FreezeCallbackError)
-        },
-        cursor,
-    )?;
-    Ok((image, ShotResult::Area))
 }
 
 fn fuzzy_select<T: ToString + std::fmt::Display>(items: &[T]) -> Option<usize> {

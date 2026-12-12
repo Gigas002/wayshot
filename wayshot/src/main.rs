@@ -19,8 +19,6 @@ mod listing;
 mod logger;
 #[cfg(feature = "notifications")]
 mod notification;
-#[cfg(feature = "selector")]
-mod selector;
 mod settings;
 
 use std::io::{self, BufWriter};

@@ -30,18 +30,10 @@ NOTE: Read `man 5 wayshot` for [config file](./examples/config.toml) information
 
 NOTE: Read `man wayshot` for flag information.
 
-Interactively select a region to capture (requires `selector` feature):
+wayshot selects nothing itself. Capture a region selected with `waysip` (or `slurp`):
 
 ```bash
-wayshot -g
-# optionally, with custom background/foreground colors:
-wayshot FILE -g --geometry-background-color 00000050 --geometry-foreground-color ffffffff
-```
-
-Capture a region using a geometry string (compatible with `slurp`/`waysip`):
-
-```bash
-wayshot FILE -G "$(slurp)"
+wayshot FILE -G "$(waysip)"
 # or with a literal geometry string:
 wayshot -G "783,746 177x251"
 ```
@@ -108,7 +100,6 @@ cargo build --no-default-features --features clipboard,logger,notifications
 | `jxl`           | JPEG-XL encoding (`--encoding` / `.jxl`)                            | `jxl-encoder`             |
 | `logger`        | `--log-level` flag, tracing output to stderr                        | tracing-subscriber        |
 | `notifications` | Desktop notifications after each capture; configurable click action | notify-rust, libc         |
-| `selector`      | `--geometry` flag, interactive region selection                     | libwaysip                 |
 | `completions`   | `--completions <SHELL>` flag, generate shell completion scripts     | clap_complete (+ nushell) |
 
 ## Clipboard without the built-in feature

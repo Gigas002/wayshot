@@ -22,13 +22,6 @@ mod tests;
 
 /// Built-in `strftime` pattern for auto-named screenshots.
 pub(crate) const DEFAULT_FILE_NAME_FORMAT: &str = "wayshot-%Y_%m_%d-%H_%M_%S";
-/// Built-in foreground color for interactive region selection.
-#[cfg(feature = "selector")]
-pub(crate) const DEFAULT_GEOMETRY_FOREGROUND: &str = "#000000ff";
-/// Built-in background color for interactive region selection.
-#[cfg(feature = "selector")]
-pub(crate) const DEFAULT_GEOMETRY_BACKGROUND: &str = "#66666680";
-
 /// The top-level operation to perform, fully resolved from CLI + config.
 #[derive(Debug, PartialEq, Eq)]
 pub(crate) enum Command {
@@ -111,7 +104,6 @@ impl Settings {
         let defaults = Self::default();
         let base = config.base.as_ref();
         let file_section = config.file.as_ref();
-        let geometry = config.geometry.as_ref();
         let encoding_cfg = config.encoding.as_ref();
 
         let cursor = cli.cursor || base.and_then(|b| b.cursor).unwrap_or(defaults.cursor);
@@ -148,7 +140,7 @@ impl Settings {
             &mut stdout_print,
         )?;
 
-        let command = resolve_command(cli, base, geometry)?;
+        let command = resolve_command(cli, base)?;
 
         let jxl = resolve_jxl(encoding_cfg.and_then(|e| e.jxl.as_ref()));
         let png = resolve_png(encoding_cfg.and_then(|e| e.png.as_ref()));
@@ -240,11 +232,7 @@ pub(crate) fn resolve_png(cfg: Option<&config::PngConfig>) -> PngSettings {
     }
 }
 
-fn resolve_command(
-    cli: &Cli,
-    base: Option<&BaseConfig>,
-    geometry: Option<&config::GeometryConfig>,
-) -> Result<Command, UsageError> {
+fn resolve_command(cli: &Cli, base: Option<&BaseConfig>) -> Result<Command, UsageError> {
     if cli.list_outputs {
         return Ok(Command::ListOutputs);
     }
@@ -265,48 +253,16 @@ fn resolve_command(
         .output
         .clone()
         .or_else(|| base.and_then(|b| b.output.clone()));
-    let mode = resolve_capture_mode(cli, base, geometry, output)?;
+    let mode = resolve_capture_mode(cli, output)?;
     Ok(Command::Screenshot(mode))
 }
 
-fn resolve_capture_mode(
-    cli: &Cli,
-    base: Option<&BaseConfig>,
-    geometry: Option<&config::GeometryConfig>,
-    output: Option<String>,
-) -> Result<CaptureMode, UsageError> {
+fn resolve_capture_mode(cli: &Cli, output: Option<String>) -> Result<CaptureMode, UsageError> {
     if let Some(region_str) = &cli.geometry_string {
         let region = parse_slurp_geometry(region_str)
             .map_err(|e| UsageError::InvalidGeometry(e.to_string()))?;
         return Ok(CaptureMode::GeometryRegion(region));
     }
-    if cli.geometry {
-        #[cfg(feature = "selector")]
-        {
-            // `[base] geometry_*_color` (older key names) count when `[geometry]` omits them.
-            let foreground_color = cli
-                .geometry_foreground_color
-                .clone()
-                .or_else(|| geometry.and_then(|g| g.foreground_color.clone()))
-                .or_else(|| base.and_then(|b| b.geometry_foreground_color.clone()))
-                .or_else(|| Some(DEFAULT_GEOMETRY_FOREGROUND.to_string()));
-            let background_color = cli
-                .geometry_background_color
-                .clone()
-                .or_else(|| geometry.and_then(|g| g.background_color.clone()))
-                .or_else(|| base.and_then(|b| b.geometry_background_color.clone()))
-                .or_else(|| Some(DEFAULT_GEOMETRY_BACKGROUND.to_string()));
-            return Ok(CaptureMode::Geometry {
-                foreground_color,
-                background_color,
-            });
-        }
-        #[cfg(not(feature = "selector"))]
-        return Err(UsageError::SelectorUnavailable);
-    }
-    #[cfg(not(feature = "selector"))]
-    let _ = (base, geometry);
-
     if let Some(name) = &cli.toplevel {
         Ok(CaptureMode::Toplevel(name.clone()))
     } else if cli.choose_toplevel {

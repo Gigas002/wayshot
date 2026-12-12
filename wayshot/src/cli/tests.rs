@@ -26,10 +26,7 @@ fn no_args_uses_defaults() {
     assert!(!cli.list_outputs_info);
     assert!(!cli.list_toplevels);
     assert!(!cli.list_toplevels_json);
-    assert!(!cli.geometry);
     assert!(cli.geometry_string.is_none());
-    assert!(cli.geometry_background_color.is_none());
-    assert!(cli.geometry_foreground_color.is_none());
     assert!(cli.output.is_none());
     assert!(!cli.choose_output);
     assert!(cli.toplevel.is_none());
@@ -118,22 +115,12 @@ fn choose_output_flag() {
 }
 
 #[test]
-fn geometry_flag() {
-    assert!(parse(&["-g"]).unwrap().geometry);
-    assert!(parse(&["--geometry"]).unwrap().geometry);
-}
-
-#[test]
-fn geometry_flag_does_not_take_a_value() {
-    let cli = parse(&["-g", "-c"]).unwrap();
-    assert!(cli.geometry);
-    assert!(cli.cursor);
-    let cli = parse(&["-g", "out.png"]).unwrap();
-    assert!(cli.geometry);
-    assert_eq!(cli.file, Some(PathBuf::from("out.png")));
-    let cli = parse(&["-g", "-"]).unwrap();
-    assert!(cli.geometry);
-    assert_eq!(cli.file, Some(PathBuf::from("-")));
+fn interactive_selection_flags_are_unknown() {
+    // A region comes from `wayshot -G "$(waysip)"`.
+    assert!(parse(&["-g"]).is_err());
+    assert!(parse(&["--geometry"]).is_err());
+    assert!(parse(&["--geometry-foreground-color", "#ffffffff"]).is_err());
+    assert!(parse(&["--geometry-background-color", "#00000050"]).is_err());
 }
 
 #[test]
@@ -159,28 +146,18 @@ fn geometry_string_requires_a_value() {
 }
 
 #[test]
-fn geometry_string_conflicts_with_geometry() {
-    assert!(parse(&["-g", "-G", "0,0 10x10"]).is_err());
-    assert!(parse(&["-G", "0,0 10x10", "-g"]).is_err());
-}
-
-#[test]
 fn geometry_conflicts_with_output() {
-    assert!(parse(&["-g", "-o", "eDP-1"]).is_err());
-    assert!(parse(&["-o", "eDP-1", "-g"]).is_err());
     assert!(parse(&["-G", "0,0 10x10", "-o", "eDP-1"]).is_err());
 }
 
 #[test]
 fn choose_output_conflicts_with_geometry_and_output() {
-    assert!(parse(&["--choose-output", "-g"]).is_err());
     assert!(parse(&["--choose-output", "-G", "0,0 10x10"]).is_err());
     assert!(parse(&["--choose-output", "-o", "eDP-1"]).is_err());
 }
 
 #[test]
 fn toplevel_conflicts_with_geometry_output_and_choose_flags() {
-    assert!(parse(&["--toplevel", "x", "-g"]).is_err());
     assert!(parse(&["--toplevel", "x", "-G", "0,0 10x10"]).is_err());
     assert!(parse(&["--toplevel", "x", "-o", "eDP-1"]).is_err());
     assert!(parse(&["--toplevel", "x", "--choose-output"]).is_err());
@@ -268,19 +245,6 @@ fn config_and_no_config_flags() {
     assert!(cli.config.is_none());
 
     assert!(parse(&["--no-config", "--config", "/tmp/a.toml"]).is_err());
-}
-
-#[test]
-fn geometry_color_flags() {
-    let cli = parse(&[
-        "--geometry-foreground-color",
-        "#ffffffff",
-        "--geometry-background-color",
-        "#00000050",
-    ])
-    .unwrap();
-    assert_eq!(cli.geometry_foreground_color.as_deref(), Some("#ffffffff"));
-    assert_eq!(cli.geometry_background_color.as_deref(), Some("#00000050"));
 }
 
 #[test]

@@ -93,19 +93,47 @@ fn bad_usage_and_config_exit_2() {
 /// Options of the selection that left wayshot exit 2, naming the option, before Wayland.
 #[test]
 fn removed_selection_options_exit_2() {
-    let out = wayshot(&["--no-freeze"]);
-    assert_eq!(out.status.code(), Some(2));
-    assert!(String::from_utf8_lossy(&out.stderr).contains("--no-freeze"));
+    for (flag, args) in [
+        ("--no-freeze", &["--no-freeze"][..]),
+        ("-g", &["-g"][..]),
+        ("--geometry", &["--geometry"][..]),
+        (
+            "--geometry-foreground-color",
+            &["--geometry-foreground-color", "#ffffffff"][..],
+        ),
+        (
+            "--geometry-background-color",
+            &["--geometry-background-color", "#00000050"][..],
+        ),
+        ("--color", &["--color"][..]),
+    ] {
+        let out = wayshot(args);
+        assert_eq!(out.status.code(), Some(2), "{flag}");
+        let err = String::from_utf8_lossy(&out.stderr);
+        assert!(err.contains(flag), "{flag}: {err}");
+    }
 
-    let (_home, home) = testing::temp_home();
-    let cfg_dir = home.join("config/wayshot");
-    std::fs::create_dir_all(&cfg_dir).unwrap();
-    let cfg_path = cfg_dir.join("config.toml");
-    std::fs::write(&cfg_path, "[base]\nfreeze = true\n").unwrap();
-    let out = wayshot_in(&home, &["--list-outputs"]);
-    assert_eq!(out.status.code(), Some(2));
-    let err = String::from_utf8_lossy(&out.stderr);
-    assert!(err.contains("freeze"), "{err}");
+    for (key, config) in [
+        ("freeze", "[base]\nfreeze = true\n"),
+        (
+            "geometry_foreground_color",
+            "[base]\ngeometry_foreground_color = \"#ffffffff\"\n",
+        ),
+        (
+            "geometry_background_color",
+            "[base]\ngeometry_background_color = \"#00000050\"\n",
+        ),
+        ("geometry", "[geometry]\nforeground_color = \"#ffffffff\"\n"),
+    ] {
+        let (_home, home) = testing::temp_home();
+        let cfg_dir = home.join("config/wayshot");
+        std::fs::create_dir_all(&cfg_dir).unwrap();
+        std::fs::write(cfg_dir.join("config.toml"), config).unwrap();
+        let out = wayshot_in(&home, &["--list-outputs"]);
+        assert_eq!(out.status.code(), Some(2), "{key}");
+        let err = String::from_utf8_lossy(&out.stderr);
+        assert!(err.contains(key), "{key}: {err}");
+    }
 }
 
 #[test]

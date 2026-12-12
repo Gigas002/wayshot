@@ -10,17 +10,10 @@ Wayshot - Screenshot tool for Wayland compositors implementing ext-image-copy-ca
 
 # REGION SELECTION
 
-Interactively select a screen region using the waysip overlay (requires *selector* feature):
+wayshot selects nothing itself: select a region with *waysip*(1) (or *slurp*(1)) and pass
+it as a geometry string in slurp/grim format "_x_,_y_ _width_x_height_":
 
-	wayshot -g
-
-Optionally, with custom background/foreground colors:
-
-	wayshot -g --geometry-background-color 00000050 --geometry-foreground-color ffffffff
-
-Capture a region using a geometry string in slurp/grim format "_x_,_y_ _width_x_height_":
-
-	wayshot FILE -G "$(slurp)"
+	wayshot FILE -G "$(waysip)"
 	wayshot -G "783,746 177x251"
 
 # CAPTURE FULLSCREEN
@@ -57,15 +50,15 @@ Capture all connected outputs:
 
 # PICK A HEX COLOR CODE, USING IMAGEMAGICK
 
-	wayshot -g - | convert - -format '%[pixel:p{0,0}]' txt:-|grep -E "#([A-Fa-f0-9]{6}|[A-Fa-f0-9]{3})" -o
+	wayshot -G "$(waysip -p)" - | convert - -format '%[pixel:p{0,0}]' txt:-|grep -E "#([A-Fa-f0-9]{6}|[A-Fa-f0-9]{3})" -o
 
 # PICK A HEX COLOR CODE WITHOUT USING IMAGEMAGICK
 
-	wayshot -g - --encoding ppm | tail -c 3 | od -An -tuC | xargs printf '#%02X%02X%02X\n'
+	wayshot -G "$(waysip -p)" - --encoding ppm | tail -c 3 | od -An -tuC | xargs printf '#%02X%02X%02X\n'
 
 # PICK A COLOR, USING IMAGEMAGICK
 
-	wayshot -g - | convert - -format '%[pixel:p{0,0}]' txt:-
+	wayshot -G "$(waysip -p)" - | convert - -format '%[pixel:p{0,0}]' txt:-
 
 # SHELL COMPLETIONS
 

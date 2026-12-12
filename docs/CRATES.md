@@ -34,7 +34,6 @@ flowchart TD
 
     wayshot --> libwayshot
     wayshot --> wayshot_core
-    wayshot --> libwaysip
     libwayshot --> wayshot_core
 
     waysip --> libwaysip
@@ -53,7 +52,7 @@ flowchart TD
 | ----- | ---------- | -------------- | ----------------------- |
 | `wayshot-core` |  |  |  |
 | `libwayshot` | `wayshot-core` | `libwayshot` | `drm`, `gbm`, `gl`, `image`, `r-egl-wayland`, `wayland-backend`, `wayland-client`, `wayland-protocols`, `wayland-protocols-wlr` |
-| `wayshot` | `libwayshot`, `wayshot-core`, `libwaysip` | `libwayshot` | `clap`, `clap_complete`, `clap_complete_nushell`, `dialoguer`, `dirs`, `image`, `jxl-encoder`, `notify-rust`, `serde_json`, `toml`, `tracing-subscriber`, `wl-clipboard-rs` |
+| `wayshot` | `libwayshot`, `wayshot-core` | `libwayshot` | `clap`, `clap_complete`, `clap_complete_nushell`, `dialoguer`, `dirs`, `image`, `jxl-encoder`, `notify-rust`, `serde_json`, `toml`, `tracing-subscriber`, `wl-clipboard-rs` |
 | `waysip-core` |  |  |  |
 | `waysip-gui-ui` | `waysip-core` |  | `parley`, `vello_cpu` |
 | `waysip-wayland` | `waysip-core` | `waysip-wayland` | `wayland-client`, `wayland-protocols`, `wayland-protocols-misc`, `wayland-protocols-wlr` |
@@ -80,7 +79,7 @@ flowchart TD
 | ----- | ----- | ---- | ----- |
 | `wayshot-core` | Domain | Regions, embedded intersections, physical crop, 8 transforms, output scale, pixel conversion, stride extraction, resize filter planning, slurp geometry parsing, opaque alpha stripping, color formatting | IO, Wayland, image codecs, CLI, `unsafe` |
 | `libwayshot` | Platform (capture library) | Wayland connection, outputs, toplevels, ext-image-copy, dmabuf/GBM, EGL, screencast, layer-shell freeze; with `testing`, private headless sway harness | CLI flags, config files, clipboard, notifications |
-| `wayshot` | Frontend (binary) | CLI flags, TOML config, settings resolution, logging, output formatting, encoding, clipboard, notifications, interactive selection | Wayland capture protocol code |
+| `wayshot` | Frontend (binary) | CLI flags, TOML config, settings resolution, logging, output formatting, encoding, clipboard, notifications | Wayland capture protocol code, selection |
 | `waysip-core` | Domain | Geometry, colours and the style, outputs as plain values, the selection's state machine | IO, Wayland, drawing |
 | `waysip-gui-ui` | Design system | How the overlay looks, drawn with vello_cpu and parley from plain values: the backdrop, boxes, the selection, handles, the label, the output panel | Wayland, the selection's rules |
 | `waysip-wayland` | Platform | The Wayland connection, outputs, overlay surfaces and their shared-memory buffers, the cursor, input as plain events; with `testing`, the fake compositor live tests use | drawing, the selection's rules |
@@ -92,5 +91,5 @@ How these crates map onto the template's layers: [ARCHITECTURE.md](ARCHITECTURE.
 **Headless first**: everything wayshot and waysip do runs without a desktop session in unit tests,
 through pure domain logic and ports with hand-written fakes.
 
-`wayshot`'s `libwaysip` is still the crates.io release 0.7, and `waysip`'s `libwayshot` the
-crates.io release 0.10, under the same names as the workspace's crates.
+`waysip`'s `libwayshot` is still the crates.io release 0.10, under the same name as the
+workspace's crate.

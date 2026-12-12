@@ -20,7 +20,6 @@ mod tests;
 pub(crate) struct FileConfig {
     pub(crate) base: Option<BaseConfig>,
     pub(crate) file: Option<FileSection>,
-    pub(crate) geometry: Option<GeometryConfig>,
     pub(crate) encoding: Option<EncodingConfig>,
     pub(crate) notification: Option<NotificationConfig>,
 }
@@ -136,8 +135,6 @@ pub(crate) struct BaseConfig {
     pub(crate) stdout: Option<bool>,
     pub(crate) log_level: Option<String>,
     pub(crate) notifications: Option<bool>,
-    pub(crate) geometry_foreground_color: Option<String>,
-    pub(crate) geometry_background_color: Option<String>,
 }
 
 /// `[file]` table in `config.toml`.
@@ -147,14 +144,6 @@ pub(crate) struct FileSection {
     pub(crate) path: Option<PathBuf>,
     pub(crate) name_format: Option<String>,
     pub(crate) encoding: Option<EncodingFormat>,
-}
-
-/// `[geometry]` table in `config.toml`.
-#[derive(Clone, Debug, Default, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub(crate) struct GeometryConfig {
-    pub(crate) foreground_color: Option<String>,
-    pub(crate) background_color: Option<String>,
 }
 
 /// `[encoding]` table in `config.toml`.

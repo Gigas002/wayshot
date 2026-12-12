@@ -11,8 +11,6 @@ use crate::app::CaptureMode;
 use crate::cli::Cli;
 #[cfg(feature = "jxl")]
 use crate::config::FileSection;
-#[cfg(feature = "selector")]
-use crate::config::GeometryConfig;
 use crate::config::{BaseConfig, FileConfig, JxlConfig, PngCompression, PngConfig};
 use crate::encoding::EncodingFormat;
 
@@ -283,65 +281,6 @@ fn geometry_string_parses_and_rejects_invalid() {
     }
 
     assert!(Settings::resolve(&cli(&["-G", "not-valid"]), &FileConfig::default()).is_err());
-}
-
-#[cfg(feature = "selector")]
-#[test]
-fn interactive_geometry_color_precedence_and_legacy_fallback() {
-    let config = FileConfig {
-        geometry: Some(GeometryConfig {
-            foreground_color: Some("#111111ff".to_string()),
-            background_color: Some("#222222ff".to_string()),
-        }),
-        ..FileConfig::default()
-    };
-    let settings = Settings::resolve(
-        &cli(&[
-            "-g",
-            "--geometry-foreground-color",
-            "#aaaaaaaa",
-            "--geometry-background-color",
-            "#bbbbbbbb",
-        ]),
-        &config,
-    )
-    .unwrap();
-    assert_eq!(
-        settings.command,
-        Command::Screenshot(CaptureMode::Geometry {
-            foreground_color: Some("#aaaaaaaa".to_string()),
-            background_color: Some("#bbbbbbbb".to_string()),
-        })
-    );
-
-    let settings = Settings::resolve(&cli(&["-g"]), &config).unwrap();
-    assert_eq!(
-        settings.command,
-        Command::Screenshot(CaptureMode::Geometry {
-            foreground_color: Some("#111111ff".to_string()),
-            background_color: Some("#222222ff".to_string()),
-        })
-    );
-
-    let legacy: FileConfig = toml::from_str(
-        "[base]\ngeometry_foreground_color = \"#010101ff\"\n\
-         geometry_background_color = \"#020202ff\"\n\
-         [geometry]\nbackground_color = \"#030303ff\"\n",
-    )
-    .unwrap();
-    assert_eq!(
-        Settings::resolve(&cli(&["-g"]), &legacy).unwrap().command,
-        Command::Screenshot(CaptureMode::Geometry {
-            foreground_color: Some("#010101ff".to_string()),
-            background_color: Some("#030303ff".to_string()),
-        })
-    );
-}
-
-#[cfg(not(feature = "selector"))]
-#[test]
-fn geometry_without_selector_feature_returns_usage_error() {
-    assert!(Settings::resolve(&cli(&["-g"]), &FileConfig::default()).is_err());
 }
 
 // ─── clipboard / notifications / logger / encoder settings ─────────────────

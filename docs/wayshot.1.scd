@@ -52,24 +52,11 @@ Wayshot - Screenshot tool for compositors implementing zwlr_screencopy_v1 such a
 
 ## Capture target (what to capture)
 
-*-g*, *--geometry*
-	Interactively select a screen region to capture. The screen is frozen before the
-	selection overlay is shown, giving a stable view for precise selection. _Requires the_
-	*selector* _feature._
-
-	To capture a region you already know (e.g. from *slurp*(1)), use *--geometry-string* instead.
-
 *-G*, *--geometry-string* <_GEOMETRY_>
 	Capture the fixed region described by _GEOMETRY_, a string in slurp/grim format
 	"_x_,_y_ _width_x_height_" (e.g. "100,200 300x400"). Coordinates may be negative, as on
 	outputs placed left of or above the origin (e.g. "-1920,0 1920x1080").
-	Compatible with the output of *slurp*(1). Example: *wayshot -G "$(slurp)"*
-
-*--geometry-background-color <RGBA_HEX_COLOR>*
-	Background color (rgba hex) while selecting a region (*--geometry*). Example: #00000050
-
-*--geometry-foreground-color <RGBA_HEX_COLOR>*
-	Foreground color (rgba hex) while selecting a region (*--geometry*). Example: #ffffffff
+	Compatible with the output of *waysip*(1) and *slurp*(1). Example: *wayshot -G "$(waysip)"*
 
 *-o*, *--output <OUTPUT>*
 	Capture a specific output/display by name. Use *--list-outputs* to discover names.
@@ -160,7 +147,7 @@ To build with a reduced set, use *--no-default-features* together with *--featur
 
 	cargo build --no-default-features --features clipboard,logger
 
-Available features: *avif*, *clipboard*, *completions*, *jpeg*, *jxl*, *logger*, *notifications*, *pnm*, *qoi*, *selector*, *webp*
+Available features: *avif*, *clipboard*, *completions*, *jpeg*, *jxl*, *logger*, *notifications*, *pnm*, *qoi*, *webp*
 
 # EXIT STATUS
 

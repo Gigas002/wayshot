@@ -38,13 +38,6 @@ pub(crate) enum UsageError {
     /// `--file-name-format` (or `[file] name_format`) has an invalid `strftime` directive.
     #[error("invalid file name format '{format}': {reason}")]
     InvalidFileNameFormat { format: String, reason: String },
-    /// Interactive `-g` / `--geometry` was requested in a binary compiled without `selector`.
-    #[cfg(not(feature = "selector"))]
-    #[error(
-        "interactive geometry selection requires the selector feature; \
-         provide a geometry string instead, e.g. wayshot --geometry-string \"$(slurp)\""
-    )]
-    SelectorUnavailable,
 }
 
 /// Errors raised during Wayland capture, encoding, or delivery (exit code 1; `BrokenPipe` exits 0).

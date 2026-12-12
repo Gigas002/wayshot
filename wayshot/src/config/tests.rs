@@ -33,7 +33,6 @@ fn default_file_config_is_all_none() {
     let config = FileConfig::default();
     assert!(config.base.is_none());
     assert!(config.file.is_none());
-    assert!(config.geometry.is_none());
     assert!(config.encoding.is_none());
     assert!(config.notification.is_none());
 }
@@ -88,8 +87,7 @@ fn example_config_matches_settings_defaults() {
     let path = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../examples/config.toml");
     let config = FileConfig::load_required(&path).expect("examples/config.toml must load");
 
-    // Resolve with `-` so the timestamped filename does not cause a second-boundary flake,
-    // and check geometry colors via `-g` as well.
+    // Resolve with `-` so the timestamped filename does not cause a second-boundary flake.
     let from_example = Settings::resolve(&Cli::parse_from(["wayshot", "-"]), &config).unwrap();
     let from_empty =
         Settings::resolve(&Cli::parse_from(["wayshot", "-"]), &FileConfig::default()).unwrap();
@@ -119,18 +117,6 @@ fn example_config_matches_settings_defaults() {
         file.name_format.as_deref(),
         Some(crate::settings::DEFAULT_FILE_NAME_FORMAT)
     );
-
-    #[cfg(feature = "selector")]
-    {
-        let geom_example =
-            Settings::resolve(&Cli::parse_from(["wayshot", "-g", "-"]), &config).unwrap();
-        let geom_empty = Settings::resolve(
-            &Cli::parse_from(["wayshot", "-g", "-"]),
-            &FileConfig::default(),
-        )
-        .unwrap();
-        assert_eq!(geom_example.command, geom_empty.command);
-    }
 }
 
 #[test]
@@ -150,10 +136,6 @@ notifications = false
 path = "/tmp"
 name_format = "custom-%s"
 encoding = "png"
-
-[geometry]
-foreground_color = "#111111ff"
-background_color = "#222222ff"
 "##;
     let path = write_temp_toml("full", toml);
     let config = FileConfig::load_required(&path);
@@ -169,10 +151,6 @@ background_color = "#222222ff"
 
     let file = config.file.expect("file section present");
     assert_eq!(file.name_format.as_deref(), Some("custom-%s"));
-
-    let geometry = config.geometry.expect("geometry section present");
-    assert_eq!(geometry.foreground_color.as_deref(), Some("#111111ff"));
-    assert_eq!(geometry.background_color.as_deref(), Some("#222222ff"));
 }
 
 #[test]
@@ -184,7 +162,6 @@ fn load_parses_a_partial_config_file() {
 
     assert!(config.base.is_some());
     assert!(config.file.is_none());
-    assert!(config.geometry.is_none());
     assert!(config.encoding.is_none());
     assert!(config.notification.is_none());
 }
@@ -204,4 +181,24 @@ fn removed_freeze_key_is_rejected_by_name() {
     let err = FileConfig::load_required(&path).unwrap_err();
     let _ = std::fs::remove_file(&path);
     assert!(err.to_string().contains("freeze"), "{err}");
+}
+
+#[test]
+fn removed_selection_keys_are_rejected_by_name() {
+    for (key, toml) in [
+        (
+            "geometry_foreground_color",
+            "[base]\ngeometry_foreground_color = \"#ffffffff\"\n",
+        ),
+        (
+            "geometry_background_color",
+            "[base]\ngeometry_background_color = \"#00000050\"\n",
+        ),
+        ("geometry", "[geometry]\nforeground_color = \"#ffffffff\"\n"),
+    ] {
+        let path = write_temp_toml(key, toml);
+        let err = FileConfig::load_required(&path).unwrap_err();
+        let _ = std::fs::remove_file(&path);
+        assert!(err.to_string().contains(key), "{err}");
+    }
 }

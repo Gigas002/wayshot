@@ -79,11 +79,6 @@ pub(crate) struct Cli {
     pub(crate) list_toplevels_json: bool,
 
     // ─── Capture target (what to capture) ────────────────────────────────────
-    /// Interactively select a screen region to capture (requires the `selector` feature).
-    /// To capture a known geometry (e.g. from slurp), use --geometry-string (-G) instead.
-    #[arg(short, long, verbatim_doc_comment)]
-    pub(crate) geometry: bool,
-
     /// Capture a fixed screen region given as a geometry string in slurp/grim
     /// format "x,y widthxheight". Coordinates may be negative.
     ///   Example: wayshot -G "$(slurp)" or wayshot -G "783,746 177x251"
@@ -94,35 +89,24 @@ pub(crate) struct Cli {
         long,
         value_name = "GEOMETRY",
         allow_hyphen_values = true,
-        conflicts_with = "geometry",
         verbatim_doc_comment
     )]
     pub(crate) geometry_string: Option<String>,
 
-    /// Background color (rgba hex) while selecting a region (geometry).
-    /// Example: #00000050
-    #[arg(long, value_name = "HEX_COLOR")]
-    pub(crate) geometry_background_color: Option<String>,
-
-    /// Foreground color (rgba hex) while selecting a region (geometry).
-    /// Example: #ffffffff
-    #[arg(long, value_name = "HEX_COLOR")]
-    pub(crate) geometry_foreground_color: Option<String>,
-
     /// Capture a specific output/display by name.
-    #[arg(short, long, conflicts_with_all = ["geometry", "geometry_string"])]
+    #[arg(short, long, conflicts_with = "geometry_string")]
     pub(crate) output: Option<String>,
 
     /// Interactively choose an output/display to capture.
-    #[arg(long, alias = "choose-output", conflicts_with_all = ["geometry", "geometry_string", "output"])]
+    #[arg(long, alias = "choose-output", conflicts_with_all = ["geometry_string", "output"])]
     pub(crate) choose_output: bool,
 
     /// Capture a specific toplevel window by its identifier string.
-    #[arg(long, alias = "window", conflicts_with_all = ["geometry", "geometry_string", "output", "choose_output", "choose_toplevel"])]
+    #[arg(long, alias = "window", conflicts_with_all = ["geometry_string", "output", "choose_output", "choose_toplevel"])]
     pub(crate) toplevel: Option<String>,
 
     /// Interactively choose a toplevel window to capture.
-    #[arg(long, alias = "choose-window", conflicts_with_all = ["geometry", "geometry_string", "output", "choose_output", "toplevel"])]
+    #[arg(long, alias = "choose-window", conflicts_with_all = ["geometry_string", "output", "choose_output", "toplevel"])]
     pub(crate) choose_toplevel: bool,
 
     // ─── Capture options (how to capture) ────────────────────────────────────
