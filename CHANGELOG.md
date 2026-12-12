@@ -59,7 +59,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - New crate `waycast-core` (BSD-2-Clause): waycast's domain: the pixel formats' DRM
   fourccs and ffmpeg names, and `StreamParams` / `StreamFormat` (with the
   `--print-format` line), `Pacer` (a constant frame rate), `RateLimit` (a cap), the
-  buffer layouts (`BufferLayout`) and `buffer_crop` (a region on the unrotated buffer).
+  buffer layouts (`BufferLayout`), `buffer_crop` (a region on the unrotated buffer) and
+  the `FrameSink` and `GpuBackend` ports.
 
 - New crate `wayshot-core`: wayshot's encoding formats, their codecs and encoder settings
   move there from the binary (its `jpeg`, `pnm`, `qoi`, `webp`, `avif`, `jxl` and
