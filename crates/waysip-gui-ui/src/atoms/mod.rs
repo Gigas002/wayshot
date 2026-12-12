@@ -2,12 +2,10 @@
 //! selection's rectangle, a handle, text, and setting a colour. Each leaves the context's
 //! blend mode as the overlay's drawing expects it (see [`crate::molecules`]).
 
-use std::sync::Arc;
-
 use parley::{Layout, PositionedLayoutItem};
 use vello_cpu::kurbo::{Affine, BezPath, Circle, PathEl, Rect, Shape, Stroke, flatten};
-use vello_cpu::peniko::{BlendMode, Compose, Extend, ImageQuality, ImageSampler, Mix};
-use vello_cpu::{Glyph, Image, ImageSource, Pixmap, RenderContext, Resources};
+use vello_cpu::peniko::{BlendMode, Compose, Mix};
+use vello_cpu::{Glyph, RenderContext, Resources};
 use waysip_core::Color;
 
 use crate::canvas::color_to_vello;
@@ -50,54 +48,11 @@ pub fn set_color(ctx: &mut RenderContext, color: Color) {
     ctx.set_paint(color_to_vello(color));
 }
 
-/// Paints the resting backdrop over `(width, height)`: `color` alone (replacing what is
-/// there), or the frozen screenshot dimmed by `color`.
-pub fn backdrop(
-    ctx: &mut RenderContext,
-    frozen: Option<&Arc<Pixmap>>,
-    color: Color,
-    (width, height): (i32, i32),
-) {
-    match frozen {
-        Some(frozen) => {
-            screenshot(ctx, frozen, (width, height));
-            ctx.set_blend_mode(BLEND_OVER);
-        }
-        None => ctx.set_blend_mode(BLEND_COPY),
-    }
+/// Paints the resting backdrop over `(width, height)`: `color`, replacing what is there.
+pub fn backdrop(ctx: &mut RenderContext, color: Color, (width, height): (i32, i32)) {
+    ctx.set_blend_mode(BLEND_COPY);
     set_color(ctx, color);
     ctx.fill_rect(&Rect::new(0.0, 0.0, f64::from(width), f64::from(height)));
-}
-
-/// Paints a frozen screenshot, opaque, scaled to `(width, height)` when its own size
-/// differs.
-pub fn screenshot(ctx: &mut RenderContext, frozen: &Arc<Pixmap>, (width, height): (i32, i32)) {
-    let (shot_w, shot_h) = (frozen.width(), frozen.height());
-    if shot_w == 0 || shot_h == 0 || width <= 0 || height <= 0 {
-        return;
-    }
-    let saved_paint_transform = *ctx.paint_transform();
-    let saved_blend = ctx.blend_mode();
-    if i32::from(shot_w) != width || i32::from(shot_h) != height {
-        ctx.set_paint_transform(Affine::scale_non_uniform(
-            f64::from(width) / f64::from(shot_w),
-            f64::from(height) / f64::from(shot_h),
-        ));
-    }
-    let image = Image {
-        image: ImageSource::Pixmap(Arc::clone(frozen)),
-        sampler: ImageSampler {
-            x_extend: Extend::Pad,
-            y_extend: Extend::Pad,
-            quality: ImageQuality::Medium,
-            alpha: 1.0,
-        },
-    };
-    ctx.set_blend_mode(BLEND_COPY);
-    ctx.set_paint(image);
-    ctx.fill_rect(&Rect::new(0.0, 0.0, f64::from(width), f64::from(height)));
-    ctx.set_paint_transform(saved_paint_transform);
-    ctx.set_blend_mode(saved_blend);
 }
 
 /// A box `[x, y, width, height]`, filled and outlined in `color`.

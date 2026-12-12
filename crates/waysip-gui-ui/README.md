@@ -9,6 +9,6 @@ What it may depend on: [crates/README.md](../README.md).
 | Module | What |
 | ------ | ---- |
 | `tokens` | The look's measures: handle radius, border margin, the label's and the panel's offsets |
-| `atoms` | The backdrop (plain or a frozen screenshot), a box, the selection's rectangle, a handle, text |
+| `atoms` | The backdrop, a box, the selection's rectangle, a handle, text |
 | `molecules` | `Frame` (a frame of the selection: backdrop, boxes, rectangle, handles, label) and `Panel` (the output panel) |
 | `canvas` | `Canvas`: one output's context over its pixels, scaled to logical pixels |

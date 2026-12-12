@@ -35,7 +35,7 @@ fn the_selected_output_shows_its_name_over_a_box() {
         },
         ..style()
     };
-    let canvas = test_canvas((300, 120), 1, clear, None);
+    let canvas = test_canvas((300, 120), 1, clear);
     canvas.draw_panel(&panel(true)).unwrap();
     assert_eq!(canvas.pixel(2, 2), 0, "the selection's fill");
     assert_eq!(canvas.pixel(6, 56), BLUE, "the box, under the text");
@@ -46,14 +46,14 @@ fn the_selected_output_shows_its_name_over_a_box() {
     assert_eq!(canvas.pixel(290, 110), 0);
 
     // An opaque fill hides the box: it goes under what is there.
-    let canvas = test_canvas((300, 120), 1, style(), None);
+    let canvas = test_canvas((300, 120), 1, style());
     canvas.draw_panel(&panel(true)).unwrap();
     assert_eq!(canvas.pixel(6, 56), GREEN);
 }
 
 #[test]
 fn other_outputs_show_the_backdrop() {
-    let canvas = test_canvas((300, 120), 1, style(), None);
+    let canvas = test_canvas((300, 120), 1, style());
     canvas.draw_panel(&panel(true)).unwrap();
     canvas.draw_panel(&panel(false)).unwrap();
     assert_eq!(canvas.count([0, 0, 300, 120], |px| px == BLUE), 300 * 120);

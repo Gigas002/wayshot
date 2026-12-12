@@ -43,20 +43,9 @@ fn editing_is_off_until_asked() {
 }
 
 #[test]
-fn the_backdrops_come_by_output_name() {
-    let sip = WaySip::new().with_background_provider(|name| {
-        (name == "DP-1").then(|| Image::new(1, 1, vec![0xff00_0000]).unwrap())
-    });
-    let provider = sip.background_provider.as_ref().unwrap();
-    assert!(provider("DP-1").is_some());
-    assert!(provider("DP-2").is_none());
-}
-
-#[test]
 fn debug_shows_the_settings() {
     let sip = WaySip::new().with_edit_selection().with_confirm_key(5);
     let debug = format!("{sip:?}");
     assert!(debug.contains("WaySip"));
     assert!(debug.contains("edit_selection: true"));
-    assert!(debug.contains("background_provider: false"));
 }

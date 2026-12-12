@@ -155,6 +155,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Removed
 
+- The frozen backdrop under waysip's overlay: waysip-core's `Image`, waysip-app's
+  `BackgroundProvider` and `WaySip::with_background_provider`, and the backdrop argument
+  of waysip-gui-ui's `Canvas::new` and `atoms::backdrop` (with `atoms::screenshot`).
+
 - `waysip --freeze` and waysip's `freeze` feature, with its crates.io `libwayshot` 0.10 and
   `image` dependencies: freeze with `wayfreeze -- waysip` instead.
 

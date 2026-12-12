@@ -1,6 +1,5 @@
 //! One output's drawing state: a `vello_cpu` renderer over the output's pixels, scaled so
-//! drawing is in logical pixels, with the style, `parley` text layout state and the frozen
-//! backdrop.
+//! drawing is in logical pixels, with the style and `parley` text layout state.
 
 use std::borrow::Cow;
 use std::cell::RefCell;
@@ -17,7 +16,7 @@ use vello_cpu::{
     PixelMetadata, Pixmap, PixmapMut, RasterizerSettings, RenderContext, ResetOptions, Resources,
     TargetInit,
 };
-use waysip_core::{Color, Image, Style};
+use waysip_core::{Color, Style};
 
 #[cfg(test)]
 mod tests;
@@ -40,7 +39,7 @@ pub enum CanvasError {
         /// The bytes given.
         len: usize,
     },
-    /// The canvas or backdrop dimensions exceed renderer limits.
+    /// The canvas dimensions exceed renderer limits.
     #[error("invalid size {width}x{height}")]
     InvalidSize {
         /// Pixels across.
@@ -67,7 +66,6 @@ pub struct Canvas {
     pub(crate) stride: usize,
     pub(crate) scale: i32,
     pub(crate) style: Style,
-    pub(crate) frozen: Option<Arc<Pixmap>>,
 }
 
 impl std::fmt::Debug for Canvas {
@@ -77,7 +75,6 @@ impl std::fmt::Debug for Canvas {
             .field("height", &self.height)
             .field("scale", &self.scale)
             .field("style", &self.style)
-            .field("frozen", &self.frozen.is_some())
             .finish_non_exhaustive()
     }
 }
@@ -144,8 +141,7 @@ impl Canvas {
 
     /// A canvas drawing into `buffer`, `(width, height)` pixels of premultiplied ARGB, row
     /// by row [`Canvas::stride`] bytes apart. Drawing is scaled by `scale`, so callers draw
-    /// in logical pixels. It starts painted with the resting backdrop: `backdrop` (if any)
-    /// dimmed by the style's background colour.
+    /// in logical pixels. It starts painted with the style's background colour.
     ///
     /// # Errors
     ///
@@ -156,7 +152,6 @@ impl Canvas {
         (width, height): (i32, i32),
         scale: i32,
         style: Style,
-        backdrop: Option<&Image>,
     ) -> Result<Self, CanvasError> {
         let size_error = |len| CanvasError::BufferSize {
             width,
@@ -178,7 +173,6 @@ impl Canvas {
         let w = u16::try_from(width).map_err(|_| CanvasError::InvalidSize { width, height })?;
         let h = u16::try_from(height).map_err(|_| CanvasError::InvalidSize { width, height })?;
         let scale = scale.max(1);
-        let frozen = backdrop.map(image_pixmap).transpose()?;
         let state = CanvasState {
             buffer: Box::new(buffer),
             ctx: RenderContext::new(w.max(1), h.max(1)),
@@ -193,21 +187,8 @@ impl Canvas {
             stride: stride as usize,
             scale,
             style,
-            frozen,
         };
-        if canvas.frozen.is_some() {
-            let logical = (width / scale, height / scale);
-            canvas.render_region([0, 0, w, h], false, |ctx, _| {
-                crate::atoms::backdrop(
-                    ctx,
-                    canvas.frozen.as_ref(),
-                    canvas.style.background_color,
-                    logical,
-                );
-            });
-        } else {
-            canvas.fill_solid(canvas.style.background_color);
-        }
+        canvas.fill_solid(canvas.style.background_color);
         Ok(canvas)
     }
 
@@ -382,38 +363,6 @@ impl Canvas {
     }
 }
 
-/// Converts a premultiplied ARGB32 `waysip_core::Image` into a `vello_cpu::Pixmap`.
-fn image_pixmap(image: &Image) -> Result<Arc<Pixmap>, CanvasError> {
-    let w = u16::try_from(image.width()).map_err(|_| CanvasError::InvalidSize {
-        width: image.width().min(i32::MAX as u32) as i32,
-        height: image.height().min(i32::MAX as u32) as i32,
-    })?;
-    let h = u16::try_from(image.height()).map_err(|_| CanvasError::InvalidSize {
-        width: image.width().min(i32::MAX as u32) as i32,
-        height: image.height().min(i32::MAX as u32) as i32,
-    })?;
-    let mut data = Vec::with_capacity(usize::from(w) * usize::from(h) * 4);
-    let mut may_have_transparency = false;
-    for &px in image.pixels() {
-        let a = ((px >> 24) & 0xff) as u8;
-        if a != 255 {
-            may_have_transparency = true;
-        }
-        data.extend_from_slice(&[
-            ((px >> 16) & 0xff) as u8,
-            ((px >> 8) & 0xff) as u8,
-            (px & 0xff) as u8,
-            a,
-        ]);
-    }
-    Ok(Arc::new(Pixmap::from_parts(
-        data,
-        w,
-        h,
-        PixelMetadata::new(ImageAlphaType::AlphaPremultiplied, may_have_transparency),
-    )))
-}
-
 #[cfg(test)]
 impl Canvas {
     /// One pixel, as drawn so far.
@@ -435,14 +384,9 @@ impl Canvas {
 
 /// A `(width, height)` canvas at `scale` over a buffer of its own.
 #[cfg(test)]
-pub(crate) fn test_canvas(
-    (width, height): (i32, i32),
-    scale: i32,
-    style: Style,
-    backdrop: Option<&Image>,
-) -> Canvas {
+pub(crate) fn test_canvas((width, height): (i32, i32), scale: i32, style: Style) -> Canvas {
     let len = Canvas::stride(width).unwrap() as usize * height as usize;
-    Canvas::new(vec![0u8; len], (width, height), scale, style, backdrop).unwrap()
+    Canvas::new(vec![0u8; len], (width, height), scale, style).unwrap()
 }
 
 /// An opaque colour.

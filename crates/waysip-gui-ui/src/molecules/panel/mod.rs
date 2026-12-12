@@ -35,15 +35,8 @@ impl Canvas {
     /// [`DrawError`] if drawing fails.
     pub fn draw_panel(&self, panel: &Panel<'_>) -> Result<(), DrawError> {
         let style = &self.style;
-        let frozen = self.frozen.as_ref();
         if !panel.selected {
-            if frozen.is_some() {
-                self.render_region([0, 0, self.width, self.height], false, |ctx, _| {
-                    atoms::backdrop(ctx, frozen, style.background_color, panel.size);
-                });
-            } else {
-                self.fill_solid(style.background_color);
-            }
+            self.fill_solid(style.background_color);
             return Ok(());
         }
 
@@ -54,7 +47,7 @@ impl Canvas {
         let (w2, h2) = (line2.width().ceil() as i32, line2.height().ceil() as i32);
 
         self.render_region([0, 0, self.width, self.height], false, |ctx, resources| {
-            atoms::backdrop(ctx, frozen, style.foreground_color, panel.size);
+            atoms::backdrop(ctx, style.foreground_color, panel.size);
             ctx.set_blend_mode(BLEND_OVER);
             atoms::set_color(ctx, style.border_text_color);
             atoms::text(ctx, resources, &line1, PANEL_TEXT);

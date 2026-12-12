@@ -2,7 +2,7 @@
 
 use std::fmt;
 
-use waysip_core::{AreaInfo, BoxInfo, Color, Image, Selection, SelectionType, Style};
+use waysip_core::{AreaInfo, BoxInfo, Color, Selection, SelectionType, Style};
 use waysip_gui_ui::Canvas;
 use waysip_wayland::{Connection, Overlay};
 
@@ -12,11 +12,6 @@ use crate::screens::selector::Selector;
 #[cfg(test)]
 mod tests;
 
-/// Gives an output's frozen backdrop, by the output's name (`"DP-1"`): a screenshot taken
-/// before the overlay shows, so the desktop looks still while selecting. `None` shows the
-/// live desktop on that output.
-pub type BackgroundProvider = Box<dyn Fn(&str) -> Option<Image>>;
-
 /// A selection to run: what to select and how it looks.
 #[derive(Default)]
 pub struct WaySip {
@@ -25,7 +20,6 @@ pub struct WaySip {
     style: Style,
     predefined_boxes: Option<Vec<BoxInfo>>,
     aspect_ratio: Option<(f64, f64)>,
-    background_provider: Option<BackgroundProvider>,
     edit_selection: bool,
     confirm_key: Option<u32>,
 }
@@ -38,7 +32,6 @@ impl fmt::Debug for WaySip {
             .field("style", &self.style)
             .field("predefined_boxes", &self.predefined_boxes)
             .field("aspect_ratio", &self.aspect_ratio)
-            .field("background_provider", &self.background_provider.is_some())
             .field("edit_selection", &self.edit_selection)
             .field("confirm_key", &self.confirm_key)
             .finish()
@@ -133,16 +126,6 @@ impl WaySip {
         self
     }
 
-    /// Shows each output's frozen backdrop from `provider`, called once per output with
-    /// its name.
-    pub fn with_background_provider<F>(mut self, provider: F) -> Self
-    where
-        F: Fn(&str) -> Option<Image> + 'static,
-    {
-        self.background_provider = Some(Box::new(provider));
-        self
-    }
-
     /// Runs the selection: what was selected, or `None` when it was canceled (Esc, or a
     /// click outside every predefined box).
     ///
@@ -153,14 +136,9 @@ impl WaySip {
     pub fn get(self) -> Result<Option<AreaInfo>, WaySipError> {
         let mut overlay = Overlay::<Canvas>::connect(self.conn)?;
         let outputs = overlay.outputs();
-        let backdrops: Vec<Option<Image>> = match &self.background_provider {
-            Some(provider) => outputs.iter().map(|o| provider(&o.name)).collect(),
-            None => Vec::new(),
-        };
         let style = self.style.clone();
-        overlay.show(move |index, buffer, size, scale| {
-            let backdrop = backdrops.get(index).and_then(Option::as_ref);
-            Canvas::new(buffer, size, scale, style.clone(), backdrop).map_err(|e| e.to_string())
+        overlay.show(move |_, buffer, size, scale| {
+            Canvas::new(buffer, size, scale, style.clone()).map_err(|e| e.to_string())
         })?;
 
         let mut selection = Selection::new(self.selection_type, outputs.clone())

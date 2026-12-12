@@ -19,7 +19,7 @@ use thiserror::Error;
 #[derive(Debug, Clone, PartialEq, Eq, Error)]
 #[non_exhaustive]
 pub enum DrawError {
-    /// A surface or backdrop size exceeds the renderer's pixel limit.
+    /// A surface size exceeds the renderer's pixel limit.
     #[error("size {width}x{height} exceeds renderer limits")]
     InvalidSize {
         /// Pixels across.

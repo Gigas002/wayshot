@@ -4,20 +4,20 @@ use waysip_core::Style;
 
 #[test]
 fn the_backdrop_replaces_what_is_there() {
-    let canvas = test_canvas((4, 4), 1, Style::default(), None);
+    let canvas = test_canvas((4, 4), 1, Style::default());
     let clear = Color {
         a: 0.0,
         ..Color::default()
     };
     canvas.render_region([0, 0, 4, 4], true, |ctx, _| {
-        backdrop(ctx, None, clear, (4, 4));
+        backdrop(ctx, clear, (4, 4));
     });
     assert_eq!(canvas.pixel(2, 2), 0, "not blended over");
 }
 
 #[test]
 fn a_handle_is_a_disc_with_an_opaque_outline() {
-    let canvas = test_canvas((40, 40), 1, Style::default(), None);
+    let canvas = test_canvas((40, 40), 1, Style::default());
     let half_blue = Color {
         b: 1.0,
         a: 0.5,

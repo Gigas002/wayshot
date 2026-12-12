@@ -93,7 +93,6 @@ impl Canvas {
     /// [`DrawError`] if drawing fails.
     pub fn draw_frame(&self, frame: &Frame<'_>) -> Result<(), DrawError> {
         let style = &self.style;
-        let frozen = self.frozen.as_ref();
         let label_layout = frame
             .label
             .map(|label| (label.at, self.layout_text(label.text, true)));
@@ -160,32 +159,18 @@ impl Canvas {
                     f64::from(y + h),
                 ));
             }
-            atoms::backdrop(ctx, frozen, style.background_color, frame.size);
+            atoms::backdrop(ctx, style.background_color, frame.size);
             if frame.clip.is_some() {
                 ctx.pop_clip();
             }
 
-            ctx.set_blend_mode(if frozen.is_some() {
-                BLEND_OVER
-            } else {
-                BLEND_COPY
-            });
+            ctx.set_blend_mode(BLEND_COPY);
             for &b in frame.boxes {
                 atoms::filled_box(ctx, b, style.box_color);
             }
 
             let [sx, sy, ex, ey] = frame.selection;
             let sel = [sx, sy, ex - sx, ey - sy];
-            if let Some(frozen) = frozen {
-                // The screenshot shows undimmed inside the selection.
-                let clip = Rect::new(sx, sy, ex, ey).abs();
-                if clip.width() > 0.0 && clip.height() > 0.0 {
-                    ctx.push_clip_rect(&clip);
-                    atoms::screenshot(ctx, frozen, frame.size);
-                    ctx.pop_clip();
-                }
-                ctx.set_blend_mode(BLEND_OVER);
-            }
             atoms::rect(
                 ctx,
                 sel,

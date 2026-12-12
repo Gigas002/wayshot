@@ -12,7 +12,7 @@ fn canvas(size: (i32, i32)) -> Canvas {
         ..Style::default()
     };
     let len = Canvas::stride(size.0).unwrap() as usize * size.1 as usize;
-    Canvas::new(vec![0u8; len], size, 1, style, None).unwrap()
+    Canvas::new(vec![0u8; len], size, 1, style).unwrap()
 }
 
 #[test]

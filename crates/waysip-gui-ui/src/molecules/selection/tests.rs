@@ -1,6 +1,6 @@
 use super::*;
 use crate::canvas::{opaque, test_canvas};
-use waysip_core::{Image, Style};
+use waysip_core::Style;
 
 const BLUE: u32 = 0xff0000ff;
 const RED: u32 = 0xffff0000;
@@ -32,7 +32,7 @@ fn the_selection_clears_the_backdrop_inside_its_border() {
         border_weight: 2.0,
         ..style()
     };
-    let canvas = test_canvas((200, 200), 1, style, None);
+    let canvas = test_canvas((200, 200), 1, style);
     canvas
         .draw_frame(&frame([50.0, 50.0, 150.0, 100.0]))
         .unwrap();
@@ -49,7 +49,7 @@ fn the_selection_clears_the_backdrop_inside_its_border() {
 /// from an output-relative edge to an absolute one, so a 40x20 box came out much taller.
 #[test]
 fn boxes_are_drawn_at_their_size() {
-    let canvas = test_canvas((200, 200), 1, style(), None);
+    let canvas = test_canvas((200, 200), 1, style());
     let boxes = [[20.0, 10.0, 40.0, 20.0]];
     let frame = Frame {
         boxes: &boxes,
@@ -83,7 +83,7 @@ fn the_label_stays_on_the_surface() {
 /// A label drawn in one frame is cleared by the next frame whose repaint area covers it.
 #[test]
 fn a_label_is_drawn_and_cleared_by_the_repaint() {
-    let canvas = test_canvas((200, 200), 1, style(), None);
+    let canvas = test_canvas((200, 200), 1, style());
     let text = "150,150, 40x40";
     let (tw, th) = canvas.measure_label(text);
     assert!(tw > 0 && th > 0);
@@ -116,7 +116,7 @@ fn a_label_is_drawn_and_cleared_by_the_repaint() {
 
 #[test]
 fn handles_show_at_the_four_corners_when_editing() {
-    let canvas = test_canvas((200, 200), 1, style(), None);
+    let canvas = test_canvas((200, 200), 1, style());
     let editing = Frame {
         handles: true,
         ..frame([50.0, 50.0, 150.0, 100.0])
@@ -130,23 +130,4 @@ fn handles_show_at_the_four_corners_when_editing() {
         .draw_frame(&frame([50.0, 50.0, 150.0, 100.0]))
         .unwrap();
     assert_eq!(canvas.pixel(52, 52), 0, "no handles: the fill");
-}
-
-#[test]
-fn a_frozen_screenshot_shows_undimmed_inside_the_selection() {
-    let red = Image::new(200, 200, vec![RED; 200 * 200]).unwrap();
-    let style = Style {
-        background_color: waysip_core::Color::default(),
-        foreground_color: waysip_core::Color {
-            a: 0.0,
-            ..Default::default()
-        },
-        ..Style::default()
-    };
-    let canvas = test_canvas((200, 200), 1, style, Some(&red));
-    canvas
-        .draw_frame(&frame([50.0, 50.0, 150.0, 100.0]))
-        .unwrap();
-    assert_eq!(canvas.pixel(100, 75), RED, "inside");
-    assert_eq!(canvas.pixel(10, 10), 0xff7f0000, "outside, dimmed");
 }
