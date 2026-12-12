@@ -13,6 +13,7 @@ pub mod error;
 pub mod input;
 pub mod outputs;
 pub mod overlay;
+pub mod scene;
 #[cfg(feature = "testing")]
 pub mod testing;
 
@@ -23,5 +24,6 @@ pub use buffer::Buffer;
 pub use error::WaylandError;
 pub use input::Event;
 pub use overlay::Overlay;
+pub use scene::{Image, Scene, Solid};
 pub use wayland_client::Connection;
 pub use waysip_core::OutputInfo;

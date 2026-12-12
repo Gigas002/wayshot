@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- waysip-wayland: `Overlay::present_scene` shows a `Scene` (solid rectangles on single-pixel
+  buffers and small images, each on a subsurface) instead of the canvas. The overlay now
+  needs `wl_subcompositor`, `wp_viewporter` and `wp_single_pixel_buffer_manager_v1`, and
+  shows buffers through a viewport; `Overlay::present` takes `&mut self`.
 - waysip-gui-ui: `sprite::label` and `sprite::handle` draw the size label and a corner
   handle into images of their own (`Sprite`); `Canvas::bytes`.
 - waysip-core: `paint`, solid rectangles painted in order (each replacing what is under it)

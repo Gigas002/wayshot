@@ -1,21 +1,28 @@
 //! The overlay: one layer-shell surface per output, above everything, taking the keyboard,
 //! each over a buffer the caller draws on.
 
-use smithay_client_toolkit::compositor::CompositorState;
+use smithay_client_toolkit::compositor::{CompositorState, Region};
 use smithay_client_toolkit::globals::ProvidesBoundGlobal;
 use smithay_client_toolkit::seat::pointer::cursor_shape::CursorShapeManager;
 use smithay_client_toolkit::shell::WaylandSurface;
 use smithay_client_toolkit::shell::wlr_layer::{
     Anchor, KeyboardInteractivity, Layer, LayerShell, LayerSurface,
 };
+use smithay_client_toolkit::subcompositor::SubcompositorState;
 use wayland_client::globals::{BindError, GlobalList, registry_queue_init};
 use wayland_client::protocol::{wl_buffer::WlBuffer, wl_output, wl_shm::WlShm};
 use wayland_client::{Connection, EventQueue, Proxy};
 use wayland_protocols_wlr::layer_shell::v1::client::zwlr_layer_shell_v1::ZwlrLayerShellV1;
 
+use wayland_protocols::wp::single_pixel_buffer::v1::client::wp_single_pixel_buffer_manager_v1::WpSinglePixelBufferManagerV1;
+use wayland_protocols::wp::viewporter::client::{
+    wp_viewport::WpViewport, wp_viewporter::WpViewporter,
+};
+
 use crate::buffer::Buffer;
 use crate::connection::{Raw, State};
 use crate::cursor::Cursor;
+use crate::scene::{Part, Parts, Scene};
 use crate::{Event, WaylandError};
 use waysip_core::OutputInfo;
 
@@ -38,6 +45,13 @@ struct Surface<C> {
     /// Whether the compositor holds the buffer (until it releases it).
     busy: bool,
     scale: i32,
+    /// Its size on the output, in logical pixels: the buffer is shown at it.
+    viewport: WpViewport,
+    /// A scene's solid rectangles and images, when one is shown instead of the canvas.
+    solids: Vec<Part>,
+    images: Vec<Part>,
+    /// Whether it shows a scene (its own buffer clear), not the canvas.
+    scene: bool,
 }
 
 /// A connection showing (or about to show) the overlay, with canvases of type `C`.
@@ -50,6 +64,7 @@ pub struct Overlay<C> {
     shm: smithay_client_toolkit::shm::Shm,
     layer_shell: LayerShell,
     cursor: Cursor,
+    parts: Parts,
     surfaces: Vec<Surface<C>>,
     make: Option<MakeCanvas<C>>,
     /// The output the pointer entered last.
@@ -87,7 +102,8 @@ impl<C> Overlay<C> {
     /// # Errors
     ///
     /// [`WaylandError::Connect`] without a compositor; [`WaylandError::Protocol`] when it
-    /// lacks the compositor, cursor-shape, shm, seat, xdg-output or wlr-layer-shell globals.
+    /// lacks the compositor, subcompositor, viewporter, single-pixel-buffer, cursor-shape,
+    /// shm, seat, xdg-output or wlr-layer-shell globals.
     pub fn connect(conn: Option<Connection>) -> Result<Self, WaylandError> {
         let conn =
             waycapture_wayland::connect(conn).map_err(|e| WaylandError::Connect(e.to_string()))?;
@@ -107,6 +123,13 @@ impl<C> Overlay<C> {
             return Err(WaylandError::Protocol(BindError::NotPresent));
         }
         let layer_shell = LayerShell::bind(&globals, &qh)?;
+        let parts = Parts::new(
+            SubcompositorState::bind(compositor.wl_compositor().clone(), &globals, &qh)?,
+            globals.bind::<WpViewporter, _, _>(&qh, 1..=1, ())?,
+            globals.bind::<WpSinglePixelBufferManagerV1, _, _>(&qh, 1..=1, ())?,
+            Region::new(&compositor).map_err(|_| WaylandError::Protocol(BindError::NotPresent))?,
+            smithay_client_toolkit::shm::Shm::from(shm.wl_shm().clone()),
+        );
         // Version 3 is needed for exclusive keyboard interactivity.
         if layer_shell_proxy(&layer_shell).is_some_and(|global| global.version() < 3) {
             return Err(WaylandError::Protocol(BindError::UnsupportedVersion));
@@ -133,6 +156,7 @@ impl<C> Overlay<C> {
             shm,
             layer_shell,
             cursor,
+            parts,
             surfaces: Vec::new(),
             make: None,
             current: 0,
@@ -198,10 +222,15 @@ impl<C> Overlay<C> {
         layer.set_exclusive_zone(-1);
         layer.set_keyboard_interactivity(KeyboardInteractivity::Exclusive);
         layer.set_size(size.width, size.height);
-        // Draw at the output's resolution (HiDPI) instead of being scaled up.
-        if self.compositor.wl_compositor().version() >= 3 {
-            layer.wl_surface().set_buffer_scale(info.scale);
-        }
+        // Buffers are drawn at the output's resolution (HiDPI) and shown at its logical size.
+        let viewport = self
+            .parts
+            .viewporter
+            .get_viewport(layer.wl_surface(), &qh, ());
+        viewport.set_destination(
+            i32::try_from(size.width).unwrap_or(i32::MAX).max(1),
+            i32::try_from(size.height).unwrap_or(i32::MAX).max(1),
+        );
         // The first configure comes after a commit without a buffer.
         layer.commit();
         // Too big for i32 saturates, and the buffer refuses it, naming the size.
@@ -217,6 +246,10 @@ impl<C> Overlay<C> {
             inited: false,
             busy: true,
             scale: info.scale,
+            viewport,
+            solids: Vec::new(),
+            images: Vec::new(),
+            scene: false,
         });
         Ok(())
     }
@@ -378,6 +411,9 @@ impl<C> Overlay<C> {
             self.make = Some(make);
             let (buffer, canvas) = made?;
             let surface = &mut self.surfaces[index];
+            surface
+                .viewport
+                .set_destination(width as i32, height as i32);
             let old = std::mem::replace(&mut surface.buffer, buffer);
             surface.canvas = canvas;
             old.destroy();
@@ -416,13 +452,51 @@ impl<C> Overlay<C> {
 
     /// Shows what was drawn on output `index`'s canvas, repainting `[x, y, width, height]`
     /// (logical pixels).
-    pub fn present(&self, index: usize, [x, y, width, height]: [i32; 4]) {
-        if let Some(s) = self.surfaces.get(index) {
+    pub fn present(&mut self, index: usize, [x, y, width, height]: [i32; 4]) {
+        if let Some(s) = self.surfaces.get_mut(index) {
             let wl_surface = s.layer.wl_surface();
+            if s.scene {
+                Parts::hide(&mut s.solids);
+                Parts::hide(&mut s.images);
+                s.scene = false;
+                wl_surface.damage(0, 0, i32::MAX, i32::MAX);
+            }
             wl_surface.attach(Some(&s.buffer), 0, 0);
             wl_surface.damage(x, y, width, height);
             wl_surface.commit();
         }
+    }
+
+    /// Shows `scene` on output `index` instead of its canvas: solid rectangles and images
+    /// on subsurfaces over a clear surface, all at once.
+    ///
+    /// # Errors
+    ///
+    /// [`WaylandError::Buffer`] when an image's memory can't be made.
+    pub fn present_scene(&mut self, index: usize, scene: &Scene<'_>) -> Result<(), WaylandError> {
+        let qh = self.queue.handle();
+        let clear = self.parts.solid(
+            waysip_core::Color {
+                r: 0.0,
+                g: 0.0,
+                b: 0.0,
+                a: 0.0,
+            },
+            &qh,
+        );
+        let Some(s) = self.surfaces.get_mut(index) else {
+            return Ok(());
+        };
+        let wl_surface = s.layer.wl_surface().clone();
+        self.parts
+            .show(&wl_surface, &mut s.solids, &mut s.images, scene, &qh)?;
+        if !s.scene {
+            wl_surface.attach(Some(&clear), 0, 0);
+            wl_surface.damage_buffer(0, 0, 1, 1);
+            s.scene = true;
+        }
+        wl_surface.commit();
+        Ok(())
     }
 
     /// Asks for an [`Event::Frame`] on the surface the pointer is on, unless one is already
@@ -466,6 +540,9 @@ impl<C> Overlay<C> {
         self.closed = true;
         // Dropping a layer surface destroys it, then its wl_surface.
         for s in self.surfaces.drain(..) {
+            drop(s.solids);
+            drop(s.images);
+            s.viewport.destroy();
             drop(s.layer);
             s.buffer.destroy();
         }

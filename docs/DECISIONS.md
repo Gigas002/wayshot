@@ -415,3 +415,16 @@ private headless sway, 1920x1080 outputs, `screenshot_all` (`scripts/measure.py`
 its one thread, which overlapping requests can't shorten. **Alternatives**: keep it for
 compositors that hold a capture until the output's next vblank (not measurable here).
 **Cost**: none; it can come back with numbers from such a compositor.
+
+## 2026-12-13 waysip's overlay needs viewporter, single-pixel buffers and subsurfaces
+
+**Decision** (mine, Next 3): the overlay binds `wl_subcompositor`, `wp_viewporter` and
+`wp_single_pixel_buffer_manager_v1`, and fails to start without them, as it does without
+layer shell. Buffers are shown at the output's logical size by a viewport (no
+`wl_surface.set_buffer_scale`), and a frame of the selection is solid rectangles on
+subsurfaces plus small images (label, handles). **Why**: moving a selection then moves
+subsurfaces instead of repainting it on the CPU (10.7 ms a move for a near-full 4K
+selection before). Every compositor with wlr-layer-shell that waysip runs on (wlroots
+0.16+, KWin, Hyprland, niri, COSMIC) has all three. **Alternatives**: keep the CPU path as
+a fallback (two ways to draw a frame to test and keep alike). **Cost**: a compositor with
+layer shell but without them can't run waysip.

@@ -2,8 +2,9 @@
 
 waysip's platform: everything Wayland. `Overlay` connects (or takes a connection), reads
 the outputs (`OutputInfo`: name, description, place, logical and mode sizes, scale), shows
-one wlr-layer-shell surface per output over shared-memory `Buffer`s that a caller-made
-canvas draws on, sets the cursor (cursor-shape, or a cursor theme where it is missing), and
+one wlr-layer-shell surface per output, either over a shared-memory `Buffer` that a
+caller-made canvas draws on or as a `Scene` (solid rectangles and small images on
+subsurfaces, put together by the compositor), sets the cursor (cursor-shape, or a cursor theme where it is missing), and
 turns pointer, keyboard and frame callbacks into plain `Event`s. It draws nothing and knows
 none of the selection's rules.
 
@@ -14,7 +15,8 @@ What it may depend on: [crates/README.md](../README.md).
 
 | Module | What |
 | ------ | ---- |
-| `overlay` | `Overlay`: connect, outputs, show, events, present, frames, the cursor, close |
+| `overlay` | `Overlay`: connect, outputs, show, events, present (a canvas or a scene), frames, the cursor, close |
+| `scene` | `Scene`, `Solid`, `Image`: single-pixel buffers stretched by viewports and images, each on a subsurface taking no input |
 | `outputs` | The `wl_output` and xdg-output events, described by `waycapture-wayland`'s `output::info` |
 | `input` | `Event`; the seat, pointer, keyboard, frame-callback and configure events |
 | `buffer` | `Buffer`: a surface's pixels in an anonymous file shared with the compositor (the crate's one `unsafe`, the map) |

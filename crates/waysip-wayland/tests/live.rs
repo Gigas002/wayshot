@@ -269,3 +269,76 @@ fn an_output_unplugged_mid_selection_keeps_the_indices() {
     assert_eq!(overlay.outputs().len(), 2, "indices stay put");
     overlay.close();
 }
+
+/// A scene is solid rectangles and images on subsurfaces over a clear surface; the canvas
+/// shows again when presented, and input still goes to the surface under the parts.
+#[test]
+fn a_scene_shows_its_solids_and_images_then_the_canvas_again() {
+    use waysip_core::{Color, Rect};
+    use waysip_wayland::{Image, Scene, Solid};
+
+    let sway = sway_or_skip!(ONE);
+    let desktop = sway.screenshot();
+    let (_, mut overlay) = run(
+        &sway,
+        (1280, 720),
+        0x0000ff,
+        |input| input.move_to(50, 50),
+        |event| matches!(event, Event::Moved { .. } | Event::Entered { .. }),
+    );
+    let red = Color {
+        r: 1.0,
+        g: 0.0,
+        b: 0.0,
+        a: 1.0,
+    };
+    let image_pixels = vec![0xff00_ff00u32.to_ne_bytes(); 10 * 10].concat();
+    let scene = Scene {
+        solids: vec![Solid {
+            rect: Rect {
+                x: 100,
+                y: 100,
+                width: 200,
+                height: 50,
+            },
+            color: red,
+        }],
+        images: vec![Image {
+            at: (400, 300),
+            size: (10, 10),
+            pixels: (10, 10),
+            data: &image_pixels,
+        }],
+    };
+    overlay.present_scene(0, &scene).unwrap();
+    overlay.connection().flush().unwrap();
+    waysip_wayland::testing::wait_for("the scene", || {
+        let shot = sway.screenshot();
+        (shot.pixel(150, 120) == [255, 0, 0]).then_some(shot)
+    });
+    let shot = sway.screenshot();
+    assert_eq!(shot.pixel(299, 149), [255, 0, 0], "the solid's far corner");
+    assert_eq!(shot.pixel(405, 305), [0, 255, 0], "the image");
+    assert_eq!(
+        shot.pixel(640, 600),
+        desktop.pixel(640, 600),
+        "the desktop shows through the clear surface"
+    );
+    assert_eq!(
+        shot.pixel(301, 151),
+        desktop.pixel(301, 151),
+        "past the solid"
+    );
+
+    overlay.present(0, [0, 0, 1280, 720]);
+    overlay.connection().flush().unwrap();
+    waysip_wayland::testing::wait_for("the canvas", || {
+        (sway.screenshot().pixel(150, 120) == [0, 0, 255]).then_some(())
+    });
+    assert_eq!(
+        sway.screenshot().pixel(405, 305),
+        [0, 0, 255],
+        "parts hidden"
+    );
+    overlay.close();
+}
