@@ -11,7 +11,7 @@ use smithay_client_toolkit::{
 };
 use waycapture_wayland::shm::{Image, Pool, shm_format};
 use waycapture_wayland::{CapturedBuffer, Output, WayshotConnection, output::core_transform_to_wl};
-use wayland_client::globals::GlobalList;
+use wayland_client::globals::{GlobalList, registry_queue_init};
 use wayland_client::protocol::{wl_buffer::WlBuffer, wl_output};
 use wayland_client::{Connection, EventQueue};
 use wayland_protocols::wp::viewporter::client::{
@@ -58,18 +58,14 @@ pub fn freeze(
 
 /// Shows each output's image over it, upright, as [`freeze`] does buffers: the images are
 /// uploaded into shared memory first (for a compositor that captures into images, KWin).
-/// `globals` are `conn`'s.
 ///
 /// # Errors
 ///
-/// [`Error::Image`] for an image whose bytes don't fill its size; [`Error::Shm`]; as
-/// [`freeze`].
-pub fn freeze_images(
-    conn: &Connection,
-    globals: &GlobalList,
-    images: &[(Output, Image<'_>)],
-) -> Result<Freeze, Error> {
-    let queue = conn.new_event_queue::<State>();
+/// [`Error::Image`] for an image whose bytes don't fill its size; [`Error::Shm`];
+/// [`Error::Globals`]; as [`freeze`].
+pub fn freeze_images(conn: &Connection, images: &[(Output, Image<'_>)]) -> Result<Freeze, Error> {
+    let (globals, queue) = registry_queue_init::<State>(conn)?;
+    let globals = &globals;
     let qh = queue.handle();
     let formats = conn.new_event_queue::<crate::state::Formats>();
     let shm = smithay_client_toolkit::shm::Shm::bind(globals, &formats.handle())

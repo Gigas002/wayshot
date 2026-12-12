@@ -9,6 +9,9 @@ pub enum Error {
     /// The connection broke while freezing.
     #[error("Wayland dispatch failed: {0}")]
     Dispatch(#[from] wayland_client::DispatchError),
+    /// The compositor's globals couldn't be listed.
+    #[error("cannot list the compositor's globals: {0}")]
+    Globals(#[from] wayland_client::globals::GlobalError),
     /// An image's bytes don't fill its size (the output's name).
     #[error("the image of output {0} is smaller than its size")]
     Image(String),

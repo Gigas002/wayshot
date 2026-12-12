@@ -195,7 +195,7 @@ fn an_uploaded_image_shows_until_unfrozen() {
             )
         })
         .collect();
-    let frozen = freeze_images(&conn.conn, &conn.globals, &shown).expect("freeze");
+    let frozen = freeze_images(&conn.conn, &shown).expect("freeze");
     assert_eq!(
         [middle(&sway, 0), middle(&sway, 1)],
         [[0xff, 0, 0], [0xff, 0, 0]]
@@ -216,7 +216,7 @@ fn an_image_short_of_its_size_is_refused() {
         stride: 40,
         data: &[0; 399],
     };
-    let err = freeze_images(&conn.conn, &conn.globals, &[(output, image)]).unwrap_err();
+    let err = freeze_images(&conn.conn, &[(output, image)]).unwrap_err();
     assert!(
         matches!(&err, wayfreeze_wayland::Error::Image(name) if name == "HEADLESS-1"),
         "{err}"
