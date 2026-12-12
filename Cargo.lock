@@ -2957,6 +2957,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "waycast-app"
+version = "1.9.0"
+dependencies = [
+ "rustix 1.1.6",
+ "thiserror",
+ "waycast-core",
+ "waycast-egl",
+ "waycast-pipewire",
+ "waycast-wayland",
+]
+
+[[package]]
 name = "waycast-core"
 version = "1.9.0"
 dependencies = [

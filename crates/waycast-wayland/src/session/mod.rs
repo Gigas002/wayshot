@@ -194,6 +194,11 @@ impl Session {
         self.buffers.get(index).map(|buffer| &buffer.layout)
     }
 
+    /// Whether a frame was asked for and hasn't come yet.
+    pub fn capturing(&self) -> bool {
+        self.frame.is_some()
+    }
+
     /// Asks for the next frame in buffer `index`. The compositor sends it once the output
     /// changed: wait for it with [`Self::next_frame`]. A frame asked for before is dropped.
     ///

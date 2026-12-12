@@ -74,6 +74,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - New crate `waycast-egl` (BSD-2-Clause): `EglBackend`, the `GpuBackend` on EGL and
   OpenGL ES 2. It reads back a dmabuf the CPU can't read as it is into RGBA rows, on an EGL
   display on the GPU itself (no Wayland display).
+- New crate `waycast-app` (BSD-2-Clause): `stream` runs a capture session on an output
+  into a sink, paced as the sink wants; `RawSink` writes raw frames at a constant rate (the
+  last one repeated while nothing changes); `raw_stream_format` describes them. Features:
+  `dmabuf` and `pipewire` (default), `egl`.
+- waycast-wayland: `Session::capturing`, and re-exports of the connection and outputs.
 
 - New crate `wayshot-core`: wayshot's encoding formats, their codecs and encoder settings
   move there from the binary (its `jpeg`, `pnm`, `qoi`, `webp`, `avif`, `jxl` and

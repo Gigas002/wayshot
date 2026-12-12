@@ -9,3 +9,5 @@ mod session;
 
 pub use error::{Error, Result};
 pub use session::{Captured, Constraints, Session};
+/// The connection and outputs a session starts from.
+pub use waycapture_wayland::{Error as ConnectError, Output, WayshotConnection};

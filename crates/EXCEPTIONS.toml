@@ -3,7 +3,7 @@
 
 missing = ["waycapture-kwin",
     "waycast-vulkan",
-    "waycast-app", "waycast"]
+    "waycast"]
 
 [waycapture-wayland]
 restricted = ["gl", "r-egl-wayland"]
