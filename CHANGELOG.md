@@ -33,6 +33,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   ratio). waycapture-wayland's `OutputInfo` is now `Output { wl_output, info }`,
   `ToOutputInfo` is `ToOutput` (`.output()`), and `output::info_from_parts` / `output::info`
   build the description from what the compositor sent.
+- waycapture-wayland: screenshots sit behind a new `capture` feature (on through `png`,
+  the codec features and `dmabuf`); without features the crate only describes outputs, for
+  crates that capture nothing. The `testing` harness reads outputs through
+  smithay-client-toolkit (`testing::outputs`); `Sway::wayshot` needs `capture`.
 - waycapture-wayland: outputs come from smithay-client-toolkit's `OutputState` on one
   long-lived registry queue, so `refresh_outputs` sees outputs plugged in or unplugged since
   the connection opened. Without `zxdg_output_manager_v1` v3 the connection now fails with

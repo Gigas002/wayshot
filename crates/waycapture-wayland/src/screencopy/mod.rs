@@ -162,6 +162,7 @@ pub struct DMAFrameFormat {
 }
 
 /// `DRM_FORMAT_MOD_INVALID`: "the driver's implicit choice", not a layout to allocate with.
+#[cfg(any(test, feature = "dmabuf"))]
 pub(crate) const DRM_FORMAT_MOD_INVALID: u64 = 0x00ff_ffff_ffff_ffff;
 
 /// The modifiers of a `dmabuf_format` event: an array of native-endian `u64`s.
@@ -172,6 +173,7 @@ pub(crate) fn parse_modifiers(bytes: &[u8]) -> Vec<u64> {
 
 /// The explicit modifiers to allocate `format` with: `None` when the compositor named none
 /// (or only `DRM_FORMAT_MOD_INVALID`), so the buffer is allocated linear as before.
+#[cfg(any(test, feature = "dmabuf"))]
 pub(crate) fn explicit_modifiers(format: &DMAFrameFormat) -> Option<Vec<u64>> {
     let modifiers: Vec<u64> = format
         .modifiers

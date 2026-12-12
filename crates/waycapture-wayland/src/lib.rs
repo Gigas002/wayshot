@@ -1,28 +1,37 @@
-//! `waycapture-wayland` is a convenient wrapper over the Wayland `ext-image-copy-capture`
-//! protocol that provides a simple API to take screenshots and screencasts.
-//!
-//! To get started, look at [`WayshotConnection`].
+//! `waycapture-wayland`: what the families share on Wayland. Without features: outputs as
+//! [`waycapture_core::OutputInfo`] ([`output`]). With `capture`: screenshots and
+//! screencasts over `ext-image-copy-capture`; start at `WayshotConnection`.
 
+#[cfg(feature = "capture")]
 mod connection;
+#[cfg(feature = "capture")]
 mod convert;
+#[cfg(feature = "capture")]
 mod dispatch;
 #[cfg(feature = "egl")]
 mod egl;
 mod error;
+#[cfg(feature = "capture")]
 mod image_util;
 pub mod output;
+#[cfg(feature = "capture")]
 pub mod region;
+#[cfg(feature = "capture")]
 mod registry;
 #[cfg(feature = "screencast")]
 pub mod screencast;
+#[cfg(feature = "capture")]
 mod screencopy;
 #[cfg(feature = "testing")]
 pub mod testing;
 
 pub use crate::{
-    connection::{WayshotConnection, WayshotFrame, WayshotTarget},
     error::{Error, Result},
     output::Output,
+};
+#[cfg(feature = "capture")]
+pub use crate::{
+    connection::{WayshotConnection, WayshotFrame, WayshotTarget},
     region::{EmbeddedRegion, LogicalRegion, RegionCapturer, Size, TopLevel},
 };
 
@@ -30,6 +39,7 @@ pub use crate::{
 pub use crate::egl::EGLImageGuard;
 
 /// Re-exported Wayland protocol types that appear in `waycapture-wayland`'s public API.
+#[cfg(feature = "capture")]
 pub mod reexport {
     use wayland_client::protocol::wl_output;
     pub use wayland_client::WEnum;

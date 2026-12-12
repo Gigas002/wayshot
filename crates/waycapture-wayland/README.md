@@ -10,7 +10,9 @@
 
 # `waycapture-wayland`
 
-`waycapture-wayland` is a convenient wrapper over the wlroots screenshot protocol that provides a simple API to take screenshots with.
+`waycapture-wayland` holds the Wayland code the families share. Without features it
+describes outputs (`output::info`, as `waycapture_core::OutputInfo`); with `capture` it
+takes screenshots over `ext-image-copy-capture` through a simple API.
 
 # Example usage
 
@@ -31,12 +33,13 @@ waycapture-wayland = { version = "1.8", default-features = false, features = ["p
 
 | Feature      | Default | What it enables                                                            | Extra dependencies      |
 |--------------|---------|----------------------------------------------------------------------------|-------------------------|
-| `png`        | yes     | PNG encoding/decoding                                                      | — (via `image`)         |
-| `jpeg`       | no      | JPEG encoding/decoding                                                     | — (via `image`)         |
+| `capture`    | via png | Screenshots over ext-image-copy-capture (`WayshotConnection`); without it, only outputs (`output::info`) | `image`, `memmap2`, `tracing`, `wayland-protocols-wlr` |
+| `png`        | yes     | PNG encoding/decoding                                                      | `capture`               |
+| `jpeg`       | no      | JPEG encoding/decoding                                                     | `capture`               |
 | `qoi`        | no      | QOI encoding/decoding                                                      | — (via `image`)         |
-| `webp`       | no      | WebP encoding/decoding                                                     | — (via `image`)         |
-| `avif`       | no      | AVIF encoding/decoding                                                     | `rav1e` (via `image`)   |
-| `dmabuf`     | via egl | GPU DMA-BUF capture via GBM/DRM                                            | `gbm`, `drm`            |
+| `webp`       | no      | WebP encoding/decoding                                                     | `capture`               |
+| `avif`       | no      | AVIF encoding/decoding                                                     | `capture`, `rav1e`      |
+| `dmabuf`     | via egl | GPU DMA-BUF capture via GBM/DRM                                            | `capture`, `gbm`, `drm` |
 | `egl`        | yes     | EGL/OpenGL GPU capture backend (DMA-BUF → EGLImage → GL texture)           | `gl`, `r-egl-wayland`   |
 | `screencast` | yes     | Continuous screencast sessions (`WayshotScreenCast`)                       | `dmabuf`                |
 | `testing`    | no      | Private headless `sway` harness (`waycapture_wayland::testing`) for live tests     | `tempfile`              |

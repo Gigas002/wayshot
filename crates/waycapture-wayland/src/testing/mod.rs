@@ -13,6 +13,7 @@ use std::time::{Duration, Instant};
 
 use wayland_client::Connection;
 
+#[cfg(feature = "capture")]
 use crate::WayshotConnection;
 
 /// One output: 1280x720 at scale 1.
@@ -243,12 +244,11 @@ impl Sway {
 
         let expected = outputs.len();
         wait_for("sway's outputs", || {
-            let conn = sway.try_connect()?;
-            let ws = WayshotConnection::from_connection(conn).ok()?;
-            let ready = ws.get_all_outputs().len() >= expected
-                && ws.get_all_outputs().iter().all(|o| {
-                    o.info.physical_size.width > 0 && o.info.logical_region.inner.size.width > 0
-                });
+            let described = self::outputs(&sway.try_connect()?)?;
+            let ready = described.len() >= expected
+                && described
+                    .iter()
+                    .all(|o| o.physical_size.width > 0 && o.logical_size().width > 0);
             ready.then_some(())
         });
 
@@ -281,6 +281,7 @@ impl Sway {
     }
 
     /// Opens a [`WayshotConnection`] connected to this private sway.
+    #[cfg(feature = "capture")]
     ///
     /// # Panics
     ///
@@ -351,6 +352,34 @@ pub struct Window {
     conn: Connection,
     queue: wayland_client::EventQueue<WindowState>,
     state: WindowState,
+}
+
+/// The outputs `conn`'s compositor describes now, read through smithay-client-toolkit;
+/// `None` when the connection fails.
+pub fn outputs(conn: &Connection) -> Option<Vec<waycapture_core::OutputInfo>> {
+    let (globals, mut queue) =
+        wayland_client::globals::registry_queue_init::<WindowState>(conn).ok()?;
+    let qh = queue.handle();
+    let mut state = WindowState {
+        registry: smithay_client_toolkit::registry::RegistryState::new(&globals),
+        shm: smithay_client_toolkit::shm::Shm::bind(&globals, &qh).ok()?,
+        outputs: smithay_client_toolkit::output::OutputState::new(&globals, &qh),
+        window: None,
+        pool: None,
+        buffer: None,
+        size: (0, 0),
+        configures: 0,
+    };
+    // The wl_output events, then the xdg-output ones they lead to.
+    queue.roundtrip(&mut state).ok()?;
+    queue.roundtrip(&mut state).ok()?;
+    let outputs = state
+        .outputs
+        .outputs()
+        .filter_map(|wl| state.outputs.info(&wl))
+        .filter_map(|info| crate::output::info(&info))
+        .collect();
+    Some(outputs)
 }
 
 struct WindowState {
