@@ -11,10 +11,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - wayshot's default features are `jpeg`, `webp`, `jxl` and `logger`; `pnm`, `qoi`, `avif`,
   `completions` and `notifications` are opt-in.
-- waysip's default features are `logger` (and `frame-limit`); `completions` is opt-in.
+- waysip's default features are `logger`; `completions` is opt-in.
 
 ### Removed
 
+- waysip, libwaysip: the `frame-limit` feature, which did nothing (redraws follow the
+  compositor's frame callbacks).
 - wayshot: `--color` and the `color_picker` feature; colour picking leaves wayshot.
 - wayshot: `--no-freeze` and `[base] freeze`; a config with `freeze` exits 2 naming it.
 - wayshot: `-g`/`--geometry`, `--geometry-foreground-color`, `--geometry-background-color`,
