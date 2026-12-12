@@ -2,8 +2,17 @@
 
 use std::fmt::Display;
 
-use waycapture_core::{LogicalRegion, Position, Size, Transform};
-use wayland_client::protocol::{wl_output, wl_output::WlOutput};
+use smithay_client_toolkit::{
+    delegate_dispatch2, delegate_registry,
+    output::{OutputHandler, OutputState},
+    registry::{ProvidesRegistryState, RegistryState},
+    registry_handlers,
+};
+use waycapture_core::{LogicalRegion, Position, Region, Size, Transform};
+use wayland_client::{
+    Connection, QueueHandle,
+    protocol::{wl_output, wl_output::WlOutput},
+};
 
 #[cfg(all(test, unix))]
 mod tests;
@@ -22,6 +31,110 @@ pub(crate) fn wl_transform_to_core(transform: wl_output::Transform) -> Transform
         _ => Transform::Normal,
     }
 }
+
+/// The outputs of a connection, kept up to date by smithay-client-toolkit: outputs plugged
+/// in or out show up at the next dispatch of its queue.
+pub(crate) struct OutputsState {
+    registry: RegistryState,
+    pub(crate) outputs: OutputState,
+}
+
+impl OutputsState {
+    pub(crate) fn new(
+        globals: &wayland_client::globals::GlobalList,
+        qh: &QueueHandle<Self>,
+    ) -> Self {
+        Self {
+            registry: RegistryState::new(globals),
+            outputs: OutputState::new(globals, qh),
+        }
+    }
+
+    /// Every output the compositor described completely (with a name, wl_output v4).
+    pub(crate) fn infos(&self) -> Vec<OutputInfo> {
+        self.outputs
+            .outputs()
+            .filter_map(|wl_output| {
+                let Some(info) = self.outputs.info(&wl_output) else {
+                    tracing::debug!("skipping an output the compositor has not described yet");
+                    return None;
+                };
+                let mode = info.modes.iter().find(|mode| mode.current);
+                let built = from_parts(
+                    wl_output,
+                    info.name.clone(),
+                    info.description.clone(),
+                    info.transform,
+                    mode.map(|mode| mode.dimensions),
+                    info.logical_position,
+                    info.logical_size,
+                );
+                if built.is_none() {
+                    tracing::error!("Ignoring a wl_output with version < 4.");
+                }
+                built
+            })
+            .collect()
+    }
+}
+
+/// Builds an [`OutputInfo`] from what the compositor sent; `None` without a name (an
+/// output below wl_output v4).
+pub(crate) fn from_parts(
+    wl_output: WlOutput,
+    name: Option<String>,
+    description: Option<String>,
+    transform: wl_output::Transform,
+    mode: Option<(i32, i32)>,
+    logical_position: Option<(i32, i32)>,
+    logical_size: Option<(i32, i32)>,
+) -> Option<OutputInfo> {
+    let size = |(width, height): (i32, i32)| Size {
+        width: width.max(0) as u32,
+        height: height.max(0) as u32,
+    };
+    let (x, y) = logical_position.unwrap_or_default();
+    Some(OutputInfo {
+        wl_output,
+        name: name?,
+        description: description.unwrap_or_default(),
+        transform,
+        physical_size: mode.map(size).unwrap_or_default(),
+        logical_region: LogicalRegion {
+            inner: Region {
+                position: Position { x, y },
+                size: logical_size.map(size).unwrap_or_default(),
+            },
+        },
+    })
+}
+
+impl OutputHandler for OutputsState {
+    fn output_state(&mut self) -> &mut OutputState {
+        &mut self.outputs
+    }
+
+    fn new_output(&mut self, _: &Connection, _: &QueueHandle<Self>, output: WlOutput) {
+        tracing::debug!("output added: {output:?}");
+    }
+
+    fn update_output(&mut self, _: &Connection, _: &QueueHandle<Self>, _: WlOutput) {}
+
+    fn output_destroyed(&mut self, _: &Connection, _: &QueueHandle<Self>, output: WlOutput) {
+        tracing::debug!("output removed: {output:?}");
+    }
+}
+
+impl ProvidesRegistryState for OutputsState {
+    fn registry(&mut self) -> &mut RegistryState {
+        &mut self.registry
+    }
+
+    registry_handlers!(OutputState);
+}
+
+delegate_registry!(OutputsState);
+delegate_dispatch2!(OutputsState);
 
 /// Represents an accessible Wayland output.
 ///

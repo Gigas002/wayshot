@@ -237,3 +237,19 @@ texts, in the commit that moves waysip's shared code into them. **Why**: each fa
 to its own repository later and must carry its license. **Alternatives**: one license at
 the root (wrong once crates are published or split). **Cost**: a license file per crate.
 
+## 2026-12-12 smithay-client-toolkit for the Wayland crates
+
+**Decision** (the user, crates/README.md Next 1): `smithay-client-toolkit = { version =
+"0.21", default-features = false }` (released 2026-07-23, MIT) under the `*-wayland`
+crates, replacing hand-written registry, output and shm code; no sctk features added.
+Settled with the user: `waycapture-wayland` first (connection → outputs → shm pools →
+capture), then `waysip-wayland`; breaking public API changes are allowed; acceptance is
+the existing live tests plus new output-hotplug live tests. The freeze (layer-shell) code
+was left to my judgment: it stays on raw wayland-client, since Next 2 moves it out of
+`waycapture-wayland` into `wayfreeze-wayland`, where it is rewritten anyway.
+**Why**: sctk keeps outputs current (hotplug), and removes protocol bookkeeping we would
+otherwise keep and test ourselves. **Alternatives**: keep raw wayland-client (more code,
+no hotplug). **Cost**: one dependency tree (with no features, sctk still pulls
+wayland-cursor, wayland-csd-frame, cursor-icon, xkeysym, log and
+wayland-protocols-experimental).
+

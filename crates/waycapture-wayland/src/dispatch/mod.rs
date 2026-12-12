@@ -15,7 +15,7 @@ use wayland_client::{
         wl_buffer::WlBuffer,
         wl_compositor::WlCompositor,
         wl_output::{self, WlOutput},
-        wl_registry::{self, WlRegistry},
+        wl_registry,
         wl_shm::{self, WlShm},
         wl_shm_pool::WlShmPool,
         wl_surface::WlSurface,
@@ -45,10 +45,6 @@ use wayland_protocols::{
         },
         viewporter::client::{wp_viewport::WpViewport, wp_viewporter::WpViewporter},
     },
-    xdg::xdg_output::zv1::client::{
-        zxdg_output_manager_v1::ZxdgOutputManagerV1,
-        zxdg_output_v1::{self, ZxdgOutputV1},
-    },
 };
 use wayland_protocols_wlr::layer_shell::v1::client::{
     zwlr_layer_shell_v1::ZwlrLayerShellV1,
@@ -56,145 +52,12 @@ use wayland_protocols_wlr::layer_shell::v1::client::{
 };
 
 use crate::{
-    output::OutputInfo,
-    region::{LogicalRegion, Position, Size, TopLevel},
+    region::{Size, TopLevel},
     screencopy::{DMAFrameFormat, FrameFormat},
 };
 
 #[cfg(all(test, unix))]
 mod tests;
-
-/// Accumulator for Wayland output discovery via `wl_registry`, `wl_output`, and `zxdg_output_v1`.
-#[derive(Debug)]
-pub struct OutputCaptureState {
-    /// Discovered outputs in registry order.
-    pub outputs: Vec<OutputInfo>,
-}
-
-impl Dispatch<WlRegistry, ()> for OutputCaptureState {
-    #[tracing::instrument(skip(wl_registry, qh), ret, level = "trace")]
-    fn event(
-        state: &mut Self,
-        wl_registry: &WlRegistry,
-        event: wl_registry::Event,
-        _: &(),
-        _: &Connection,
-        qh: &QueueHandle<Self>,
-    ) {
-        /* > The name event is sent after binding the output object. This event
-         * is only sent once per output object, and the name does not change
-         * over the lifetime of the wl_output global. */
-
-        if let wl_registry::Event::Global {
-            name,
-            interface,
-            version,
-        } = event
-            && interface == "wl_output"
-        {
-            if version >= 4 {
-                let output = wl_registry.bind::<wl_output::WlOutput, _, _>(name, 4, qh, ());
-                state.outputs.push(OutputInfo {
-                    wl_output: output,
-                    name: "".to_string(),
-                    description: String::new(),
-                    transform: wl_output::Transform::Normal,
-                    physical_size: Size::default(),
-                    logical_region: LogicalRegion::default(),
-                });
-            } else {
-                tracing::error!("Ignoring a wl_output with version < 4.");
-            }
-        }
-    }
-}
-
-impl Dispatch<WlOutput, ()> for OutputCaptureState {
-    #[tracing::instrument(skip(wl_output), ret, level = "trace")]
-    fn event(
-        state: &mut Self,
-        wl_output: &WlOutput,
-        event: wl_output::Event,
-        _: &(),
-        _: &Connection,
-        _: &QueueHandle<Self>,
-    ) {
-        let output: &mut OutputInfo =
-            match state.outputs.iter_mut().find(|x| x.wl_output == *wl_output) {
-                Some(output) => output,
-                _ => {
-                    tracing::error!(
-                        "Received event for an output that is not registered: {event:#?}"
-                    );
-                    return;
-                }
-            };
-
-        match event {
-            wl_output::Event::Name { name } => {
-                output.name = name;
-            }
-            wl_output::Event::Description { description } => {
-                output.description = description;
-            }
-            wl_output::Event::Mode { width, height, .. } => {
-                output.physical_size = Size {
-                    width: width as u32,
-                    height: height as u32,
-                };
-            }
-            wl_output::Event::Geometry {
-                transform: WEnum::Value(transform),
-                ..
-            } => {
-                output.transform = transform;
-            }
-            wl_output::Event::Scale { .. } => {}
-            wl_output::Event::Done => {}
-            _ => {}
-        }
-    }
-}
-
-delegate_noop!(OutputCaptureState: ignore ZxdgOutputManagerV1);
-
-impl Dispatch<ZxdgOutputV1, usize> for OutputCaptureState {
-    #[tracing::instrument(ret, level = "trace")]
-    fn event(
-        state: &mut Self,
-        _: &ZxdgOutputV1,
-        event: zxdg_output_v1::Event,
-        index: &usize,
-        _: &Connection,
-        _: &QueueHandle<Self>,
-    ) {
-        let output_info = match state.outputs.get_mut(*index) {
-            Some(output_info) => output_info,
-            _ => {
-                tracing::error!(
-                    "Received event for output index {index} that is not registered: {event:#?}"
-                );
-                return;
-            }
-        };
-
-        match event {
-            zxdg_output_v1::Event::LogicalPosition { x, y } => {
-                output_info.logical_region.inner.position = Position { x, y };
-            }
-            zxdg_output_v1::Event::LogicalSize { width, height } => {
-                output_info.logical_region.inner.size = Size {
-                    width: width as u32,
-                    height: height as u32,
-                };
-            }
-            zxdg_output_v1::Event::Done => {}
-            zxdg_output_v1::Event::Name { .. } => {}
-            zxdg_output_v1::Event::Description { .. } => {}
-            _ => {}
-        };
-    }
-}
 
 /// State of the frame after attempting to copy its data to a `wl_buffer`.
 #[derive(Debug, Copy, Clone, PartialEq)]

@@ -447,3 +447,80 @@ fn scale_of_rotated_outputs() {
         mem::forget(output);
     }
 }
+
+// --- from_parts: sctk's output description to OutputInfo ---
+
+#[test]
+fn from_parts_maps_every_field() {
+    let info = super::from_parts(
+        dummy_wl_output(),
+        Some("DP-1".to_string()),
+        Some("Monitor".to_string()),
+        wayland_client::protocol::wl_output::Transform::_90,
+        Some((2560, 1440)),
+        Some((-1440, 200)),
+        Some((720, 1280)),
+    )
+    .expect("a named output");
+    assert_eq!(info.name, "DP-1");
+    assert_eq!(info.description, "Monitor");
+    assert_eq!(
+        info.transform,
+        wayland_client::protocol::wl_output::Transform::_90
+    );
+    assert_eq!(
+        info.physical_size,
+        Size {
+            width: 2560,
+            height: 1440
+        }
+    );
+    assert_eq!(info.logical_position(), Position { x: -1440, y: 200 });
+    assert_eq!(
+        info.logical_size(),
+        Size {
+            width: 720,
+            height: 1280
+        }
+    );
+}
+
+#[test]
+fn from_parts_without_a_name_is_none() {
+    // A wl_output below version 4 has no name: it is skipped, as before.
+    let info = super::from_parts(
+        dummy_wl_output(),
+        None,
+        Some("Monitor".to_string()),
+        wayland_client::protocol::wl_output::Transform::Normal,
+        Some((1920, 1080)),
+        Some((0, 0)),
+        Some((1920, 1080)),
+    );
+    assert!(info.is_none());
+}
+
+#[test]
+fn from_parts_defaults_what_was_not_sent() {
+    let info = super::from_parts(
+        dummy_wl_output(),
+        Some("HDMI-A-1".to_string()),
+        None,
+        wayland_client::protocol::wl_output::Transform::Normal,
+        None,
+        None,
+        Some((-5, 10)),
+    )
+    .expect("a named output");
+    assert_eq!(info.description, "");
+    assert_eq!(info.physical_size, Size::default());
+    assert_eq!(info.logical_position(), Position::default());
+    // A negative size from a confused compositor clamps to 0 instead of wrapping.
+    assert_eq!(
+        info.logical_size(),
+        Size {
+            width: 0,
+            height: 10
+        }
+    );
+}

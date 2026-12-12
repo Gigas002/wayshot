@@ -18,6 +18,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- waycapture-wayland: outputs come from smithay-client-toolkit's `OutputState` on one
+  long-lived registry queue, so `refresh_outputs` sees outputs plugged in or unplugged since
+  the connection opened. Without `zxdg_output_manager_v1` v3 the connection now fails with
+  `Error::ProtocolNotFound` instead of `Error::Bind`.
 - wayshot: stdout has its own flag, `--stdout`; FILE is a path only, and `-` exits 2 naming
   `--stdout`. Outputs named on the command line replace the config's `[base] file` /
   `[base] stdout`: `wayshot --stdout` saves no file, `wayshot out.png --stdout` writes both.

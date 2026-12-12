@@ -39,9 +39,6 @@ use wayland_protocols::{
         },
     },
     wp::viewporter::client::{wp_viewport::WpViewport, wp_viewporter::WpViewporter},
-    xdg::xdg_output::zv1::client::{
-        zxdg_output_manager_v1::ZxdgOutputManagerV1, zxdg_output_v1::ZxdgOutputV1,
-    },
 };
 use wayland_protocols_wlr::layer_shell::v1::client::{
     zwlr_layer_shell_v1::{Layer, ZwlrLayerShellV1},
@@ -55,13 +52,10 @@ use crate::egl::EGLImageGuard;
 #[cfg(feature = "dmabuf")]
 use crate::screencopy::{DMAFrameFormat, DMAFrameGuard};
 use crate::{
-    dispatch::{
-        CaptureFrameState, ExtSessionGuard, FrameState, LayerShellState, OutputCaptureState,
-        WayshotState,
-    },
+    dispatch::{CaptureFrameState, ExtSessionGuard, FrameState, LayerShellState},
     error::{Error, Result},
     image_util,
-    output::{OutputInfo, ToOutputInfo, wl_transform_to_core},
+    output::{OutputInfo, OutputsState, ToOutputInfo, wl_transform_to_core},
     region::{
         self, AsExtForeignToplevel, EmbeddedRegion, LogicalRegion, Position, Region,
         RegionCapturer, TopLevel,
@@ -154,8 +148,8 @@ impl WayshotTarget {
 pub(crate) struct WayshotRegisters {
     pub layer_event_queue: RefCell<EventQueue<LayerShellState>>,
     pub capture_event_queue: RefCell<EventQueue<CaptureFrameState>>,
-    pub output_event_queue: RefCell<EventQueue<OutputCaptureState>>,
-    pub zxdg_output_manager: ZxdgOutputManagerV1,
+    pub output_event_queue: EventQueue<OutputsState>,
+    pub outputs: OutputsState,
     #[allow(unused)]
     pub toplevel_list: Option<ExtForeignToplevelListV1>,
     pub layer_shell: Option<ZwlrLayerShellV1>,
@@ -173,7 +167,7 @@ impl std::fmt::Debug for WayshotRegisters {
             .field(&format_args!("layer_event_queue"))
             .field(&format_args!("capture_event_queue"))
             .field(&format_args!("output_event_queue"))
-            .field(&self.zxdg_output_manager)
+            .field(&self.outputs.outputs)
             .field(&self.toplevel_list)
             .field(&self.layer_shell)
             .field(&self.compositor)
@@ -198,25 +192,37 @@ impl WayshotConnection {
         self.toplevel_capture_support = self.registers.toplevel_source_manager.is_some();
     }
 
-    fn init_bindings(conn: &Connection, globals: &GlobalList) -> Result<WayshotRegisters> {
+    /// The registry, its globals and the outputs, on one queue so outputs plugged in or out
+    /// are seen at the next refresh.
+    fn init_outputs(
+        conn: &Connection,
+    ) -> Result<(GlobalList, EventQueue<OutputsState>, OutputsState)> {
+        let (globals, output_event_queue) = registry_queue_init::<OutputsState>(conn)?;
+        let has_xdg_output = globals.contents().with_list(|list| {
+            list.iter()
+                .any(|g| g.interface == "zxdg_output_manager_v1" && g.version >= 3)
+        });
+        if !has_xdg_output {
+            tracing::error!(
+                "Failed to create ZxdgOutputManagerV1 version 3. Does your compositor implement ZxdgOutputManagerV1?"
+            );
+            return Err(Error::ProtocolNotFound(
+                "zxdg_output_manager_v1 version 3 not found".to_string(),
+            ));
+        }
+        let outputs = OutputsState::new(&globals, &output_event_queue.handle());
+        Ok((globals, output_event_queue, outputs))
+    }
+
+    fn init_bindings(
+        conn: &Connection,
+        globals: &GlobalList,
+        output_event_queue: EventQueue<OutputsState>,
+        outputs: OutputsState,
+    ) -> Result<WayshotRegisters> {
         let layer_event_queue: EventQueue<LayerShellState> =
             conn.new_event_queue::<LayerShellState>();
         let capture_event_queue = conn.new_event_queue::<CaptureFrameState>();
-        let output_event_queue = conn.new_event_queue::<OutputCaptureState>();
-        // Bind to xdg_output global.
-        let zxdg_output_manager = match globals.bind::<ZxdgOutputManagerV1, _, _>(
-            &output_event_queue.handle(),
-            3..=3,
-            (),
-        ) {
-            Ok(x) => x,
-            Err(e) => {
-                tracing::error!(
-                    "Failed to create ZxdgOutputManagerV1 version 3. Does your compositor implement ZxdgOutputManagerV1?"
-                );
-                return Err(Error::Bind(e));
-            }
-        };
 
         let toplevel_list = globals
             .bind::<ExtForeignToplevelListV1, _, _>(&capture_event_queue.handle(), 1..=1, ())
@@ -264,8 +270,8 @@ impl WayshotConnection {
         Ok(WayshotRegisters {
             layer_event_queue: RefCell::new(layer_event_queue),
             capture_event_queue: RefCell::new(capture_event_queue),
-            output_event_queue: RefCell::new(output_event_queue),
-            zxdg_output_manager,
+            output_event_queue,
+            outputs,
             toplevel_list,
             layer_shell,
             compositor,
@@ -279,8 +285,8 @@ impl WayshotConnection {
 
     /// Recommended if you already have a [`wayland_client::Connection`].
     pub fn from_connection(conn: Connection) -> Result<Self> {
-        let (globals, _) = registry_queue_init::<WayshotState>(&conn)?;
-        let registers = Self::init_bindings(&conn, &globals)?;
+        let (globals, output_event_queue, outputs) = Self::init_outputs(&conn)?;
+        let registers = Self::init_bindings(&conn, &globals, output_event_queue, outputs)?;
 
         let mut initial_state = Self {
             conn,
@@ -306,16 +312,15 @@ impl WayshotConnection {
     /// and bound protocol proxies, with fresh event queues and reset DMA-BUF state.
     pub fn try_clone(&self) -> Result<Self> {
         let conn = self.conn.clone();
-        let (globals, _) = registry_queue_init::<WayshotState>(&conn)?;
+        let (globals, output_event_queue, outputs) = Self::init_outputs(&conn)?;
         let layer_event_queue: EventQueue<LayerShellState> =
             conn.new_event_queue::<LayerShellState>();
         let capture_event_queue = conn.new_event_queue::<CaptureFrameState>();
-        let output_event_queue = conn.new_event_queue::<OutputCaptureState>();
         let registers = WayshotRegisters {
             layer_event_queue: RefCell::new(layer_event_queue),
             capture_event_queue: RefCell::new(capture_event_queue),
-            output_event_queue: RefCell::new(output_event_queue),
-            zxdg_output_manager: self.registers.zxdg_output_manager.clone(),
+            output_event_queue,
+            outputs,
             toplevel_list: self.registers.toplevel_list.clone(),
             layer_shell: self.registers.layer_shell.clone(),
             shm: self.registers.shm.clone(),
@@ -364,10 +369,13 @@ impl WayshotConnection {
         conn: Connection,
         device_path: P,
     ) -> Result<Self> {
-        let (globals, evq) = registry_queue_init::<WayshotState>(&conn)?;
-        let registers = Self::init_bindings(&conn, &globals)?;
-        let linux_dmabuf =
-            globals.bind(&evq.handle(), 4..=ZwpLinuxDmabufV1::interface().version, ())?;
+        let (globals, output_event_queue, outputs) = Self::init_outputs(&conn)?;
+        let registers = Self::init_bindings(&conn, &globals, output_event_queue, outputs)?;
+        let linux_dmabuf = globals.bind(
+            &registers.capture_event_queue.borrow().handle(),
+            4..=ZwpLinuxDmabufV1::interface().version,
+            (),
+        )?;
         let gpu = Card::open(device_path)?;
         // init a GBM device
         let gbm = GBMDevice::new(gpu)?;
@@ -404,40 +412,23 @@ impl WayshotConnection {
 
     /// Refresh the cached list of Wayland outputs from the compositor.
     pub fn refresh_outputs(&mut self) -> Result<()> {
-        let mut state = OutputCaptureState {
-            outputs: Vec::new(),
-        };
+        let registers = &mut self.registers;
+        // The first roundtrip delivers outputs plugged in or out since the last one (and
+        // binds the new ones); the second, the new outputs' descriptions.
+        registers
+            .output_event_queue
+            .roundtrip(&mut registers.outputs)?;
+        registers
+            .output_event_queue
+            .roundtrip(&mut registers.outputs)?;
+        let outputs = registers.outputs.infos();
 
-        let event_queue = self.registers.output_event_queue.get_mut();
-        let qh = event_queue.handle();
-        let zxdg_output_manager = &self.registers.zxdg_output_manager;
-
-        // Fetch all outputs; when their names arrive, add them to the list
-        let _ = self.conn.display().get_registry(&qh, ());
-        event_queue.roundtrip(&mut state)?;
-
-        // We loop over each output and request its position data.
-        let xdg_outputs: Vec<ZxdgOutputV1> = state
-            .outputs
-            .iter()
-            .enumerate()
-            .map(|(index, output)| {
-                zxdg_output_manager.get_xdg_output(&output.wl_output, &qh, index)
-            })
-            .collect();
-
-        event_queue.roundtrip(&mut state)?;
-
-        for xdg_output in xdg_outputs {
-            xdg_output.destroy();
-        }
-
-        if state.outputs.is_empty() {
+        if outputs.is_empty() {
             tracing::error!("Compositor did not advertise any wl_output devices!");
             return Err(Error::NoOutputs);
         }
-        tracing::trace!("Outputs detected: {:#?}", state.outputs);
-        self.output_infos = state.outputs;
+        tracing::trace!("Outputs detected: {:#?}", outputs);
+        self.output_infos = outputs;
 
         Ok(())
     }

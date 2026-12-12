@@ -28,6 +28,7 @@ image.workspace = true
 memmap2.workspace = true
 rustix = { workspace = true, features = ["fs", "shm"] }
 thiserror.workspace = true
+smithay-client-toolkit.workspace = true
 
 wayland-client.workspace = true
 wayland-protocols = { workspace = true, features = [
