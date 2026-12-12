@@ -98,3 +98,128 @@ fn no_frames_is_no_outputs() {
         CoreError::NoOutputs
     );
 }
+
+/// Where the old per-pixel loop put source pixel (u, v) of a w x h frame:
+/// the reference for every transform.
+fn reference_position(t: Transform, u: u32, v: u32, w: u32, h: u32) -> (u32, u32) {
+    use Transform as T;
+    match t {
+        T::Normal => (u, v),
+        T::Rotate90 => (h - v - 1, u),
+        T::Rotate180 => (w - u - 1, h - v - 1),
+        T::Rotate270 => (v, w - u - 1),
+        T::Flipped => (w - u - 1, v),
+        T::Flipped90 => (v, u),
+        T::Flipped180 => (u, h - v - 1),
+        T::Flipped270 => (h - v - 1, w - u - 1),
+    }
+}
+
+const TRANSFORMS: [Transform; 8] = [
+    Transform::Normal,
+    Transform::Rotate90,
+    Transform::Rotate180,
+    Transform::Rotate270,
+    Transform::Flipped,
+    Transform::Flipped90,
+    Transform::Flipped180,
+    Transform::Flipped270,
+];
+
+/// A frame whose pixels are all different, with `pad` unused bytes after
+/// each row (a compositor may choose a stride larger than width * bpp).
+fn numbered_frame(w: u32, h: u32, bpp: u32, pad: u32, transform: Transform) -> Frame<Vec<u8>> {
+    let stride = w * bpp + pad;
+    let mut data = vec![0; (stride * h) as usize];
+    for v in 0..h {
+        for u in 0..w {
+            let at = (v * stride + u * bpp) as usize;
+            let id = v * w + u;
+            data[at] = id as u8;
+            data[at + 1] = (id >> 8) as u8;
+            data[at + 2] = 7;
+            if bpp == 4 {
+                data[at + 3] = 255;
+            }
+        }
+        for p in 0..pad {
+            data[(v * stride + w * bpp + p) as usize] = 0xEE; // padding garbage
+        }
+    }
+    Frame {
+        format: if bpp == 4 {
+            PixelFormat::Xbgr8888
+        } else {
+            PixelFormat::Bgr888
+        },
+        size: Size {
+            width: w,
+            height: h,
+        },
+        stride: stride as usize,
+        transform,
+        logical_region: LogicalRegion::default(),
+        crop: None,
+        data,
+    }
+}
+
+/// Every pixel lands where the per-pixel loop put it, for all transforms,
+/// with and without row padding. With padding the loop read the padding
+/// as pixels and ran past the image ("Image index (0, 1080) out of bounds
+/// (1920, 1080)", waycrate/wayshot#458, then turned into an error).
+#[test]
+fn image_from_frame_honours_transform_and_stride() {
+    use image::GenericImageView;
+    let (w, h) = (5, 3);
+    for bpp in [3, 4] {
+        for pad in [0, 4, 9] {
+            for t in TRANSFORMS {
+                let image = numbered_frame(w, h, bpp, pad, t)
+                    .into_image()
+                    .unwrap_or_else(|e| panic!("bpp {bpp} pad {pad} {t:?}: {e}"));
+                for v in 0..h {
+                    for u in 0..w {
+                        let (x, y) = reference_position(t, u, v, w, h);
+                        let id = v * w + u;
+                        let p = image.get_pixel(x, y).0;
+                        assert_eq!(
+                            (p[0], p[1], p[2]),
+                            (id as u8, (id >> 8) as u8, 7),
+                            "bpp {bpp} pad {pad} {t:?} at ({x}, {y})"
+                        );
+                    }
+                }
+            }
+        }
+    }
+}
+
+/// A crop (ext-image-copy returns whole outputs for regions) gives exactly
+/// that part of the full image, for every transform, with row padding.
+#[test]
+fn image_from_frame_crop_matches_cropping_the_full_image() {
+    let crop = Region {
+        position: Position { x: 1, y: 1 },
+        size: Size {
+            width: 2,
+            height: 1,
+        },
+    };
+    for bpp in [3, 4] {
+        for t in [
+            Transform::Normal,
+            Transform::Rotate90,
+            Transform::Rotate180,
+            Transform::Flipped270,
+        ] {
+            let full = numbered_frame(5, 3, bpp, 4, t).into_image().unwrap();
+            let mut frame = numbered_frame(5, 3, bpp, 4, t);
+            frame.crop = Some(crop);
+            let cropped = frame.into_image().unwrap();
+            let expected = full.crop_imm(1, 1, 2, 1);
+            assert_eq!(cropped.as_bytes(), expected.as_bytes(), "bpp {bpp} {t:?}");
+            assert_eq!((cropped.width(), cropped.height()), (2, 1));
+        }
+    }
+}

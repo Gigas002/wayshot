@@ -62,7 +62,7 @@ flate2.workspace = true
 tracing.workspace = true
 tracing-subscriber = { workspace = true, optional = true }
 
-waycapture-core.workspace = true
+waycapture-core = { workspace = true, features = ["image"] }
 waycapture-wayland = { workspace = true, features = ["capture"] }
 
 clap.workspace = true

@@ -30,3 +30,7 @@ pub use region::{
     parse_slurp_geometry, physical_crop, split_slurp_geometry,
 };
 pub use transform::Transform;
+
+/// The `image` crate (without codecs) [`compose`] makes images with.
+#[cfg(feature = "image")]
+pub use image;

@@ -31,6 +31,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 
+- waycapture-wayland makes no images: `screenshot`, `screenshot_all`, `screenshot_outputs`
+  and `screenshot_freeze` return a `Shot` (frames, region, scale) and
+  `screenshot_single_output` / `screenshot_toplevel` a `waycapture_core::Frame` over
+  `FrameMemory`; `waycapture_core::compose` (feature `image`) makes the image.
+  `capture_frame_copies` is `capture_frames`; `FrameCopy`, `FrameData`, the `image`
+  dependency and the `png`, `jpeg`, `qoi`, `webp` and `avif` features are gone (the
+  default features are `capture`, `egl`, `screencast`). wayshot composes the image itself.
+
 - waycapture-core: `Position` is generic (`Position<f64>` for a pointer between pixels;
   `i32` stays the default) and `Size` converts from a tuple. waysip-core uses both instead
   of its own `Position` and `Size`, whose `T` defaulted to `i32` (`Size` now defaults to

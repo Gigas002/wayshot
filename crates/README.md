@@ -296,7 +296,7 @@ and what comes next. Each step is one commit with its tests, docs (README, `docs
    `waycapture-wayland`'s freeze and `waysip --freeze`.
 3. **Performance** (each with before/after numbers from `scripts/measure.py`):
    - capture all outputs at once: request every frame, then dispatch once, instead of one
-     output after another (`capture_frame_copies`);
+     output after another (`capture_frames`);
    - pick an shm format the compositor offers that needs no color conversion
      (ABGR/XBGR8888, `image`'s byte order);
    - with `-G`, crop before converting, so only the selected rows are converted;

@@ -1,27 +1,20 @@
-//! Shared-memory and DMA-BUF frame formats, lifecycle guards, and image extraction.
+//! Shared-memory and DMA-BUF frame formats, lifecycle guards, and frame memory.
 
 use std::os::fd::AsFd;
 
 #[cfg(feature = "dmabuf")]
 use gbm::BufferObject;
-use image::{ColorType, DynamicImage, EncodableLayout, RgbImage, RgbaImage};
 use memmap2::MmapMut;
 use smithay_client_toolkit::shm::Shm;
 
 use crate::shm::{self, Layout};
-use waycapture_core::{ColorFormat, extract_frame_pixels};
+use waycapture_core::PixelFormat;
 use wayland_client::{
     QueueHandle,
     protocol::{wl_buffer::WlBuffer, wl_output, wl_shm::Format, wl_shm_pool::WlShmPool},
 };
 
-use crate::{
-    Error, Result,
-    convert::create_converter,
-    dispatch::CaptureFrameState,
-    output::wl_transform_to_core,
-    region::{LogicalRegion, Region, Size},
-};
+use crate::{Error, Result, dispatch::CaptureFrameState, region::Size};
 
 #[cfg(test)]
 mod tests;
@@ -234,106 +227,33 @@ impl FrameFormat {
     }
 }
 
-/// Backing storage for a captured frame.
+/// A captured frame's memory: a mapping of the shared memory the compositor wrote, read
+/// (and converted in place) by [`waycapture_core::Frame`].
 #[derive(Debug)]
-pub enum FrameData {
-    /// Writable memory-mapped SHM file.
-    Mmap(MmapMut),
-    /// GPU-backed GBM buffer object.
-    #[cfg(feature = "dmabuf")]
-    GBMBo(BufferObject<()>),
-}
+pub struct FrameMemory(pub(crate) MmapMut);
 
-/// A captured frame together with its format, backing buffer, transform, and logical placement.
-#[derive(Debug)]
-pub struct FrameCopy {
-    /// Buffer format, unrotated size, and row stride.
-    pub frame_format: FrameFormat,
-    /// Color layout of `frame_data` after in-place conversion.
-    pub frame_color_type: ColorType,
-    /// Backing pixel memory.
-    pub frame_data: FrameData,
-    /// Transform to apply when building the final image.
-    pub transform: wl_output::Transform,
-    /// Logical region covered by this frame (after transform).
-    pub logical_region: LogicalRegion,
-    /// Rotated (and optionally cropped) physical pixel dimensions.
-    pub physical_size: Size,
-    pub(crate) color_converted: bool,
-    pub(crate) crop: Option<Region>,
-}
-
-impl FrameCopy {
-    pub(crate) fn convert_color_inplace(&mut self) -> Result<ColorType, Error> {
-        if self.color_converted {
-            return Ok(self.frame_color_type);
-        }
-        let frame_color_type = match create_converter(self.frame_format.format) {
-            Some(converter) => {
-                #[cfg_attr(not(feature = "dmabuf"), allow(irrefutable_let_patterns))]
-                let FrameData::Mmap(raw) = &mut self.frame_data else {
-                    return Err(Error::InvalidColor);
-                };
-                converter.convert_inplace(raw)
-            }
-            None => {
-                tracing::error!("Unsupported buffer format: {:?}", self.frame_format.format);
-                return Err(Error::NoSupportedBufferFormat);
-            }
-        };
-
-        self.frame_color_type = frame_color_type;
-        self.color_converted = true;
-        Ok(frame_color_type)
-    }
-
-    pub(crate) fn get_image(&mut self) -> Result<DynamicImage, Error> {
-        self.convert_color_inplace()?;
-        let image: DynamicImage = (&*self).try_into()?;
-        Ok(image)
-    }
-
-    fn allocate_image(&self) -> Result<DynamicImage> {
-        let color = match self.frame_color_type {
-            ColorType::Rgb8 => ColorFormat::Rgb8,
-            ColorType::Rgba8 => ColorFormat::Rgba8,
-            _ => return Err(Error::InvalidColor),
-        };
-        let transform = wl_transform_to_core(self.transform);
-        let (out_size, pixels) = extract_frame_pixels(
-            self.data()?,
-            self.frame_format.size,
-            self.frame_format.stride as usize,
-            color,
-            transform,
-            self.crop,
-        )?;
-        match color {
-            ColorFormat::Rgb8 => {
-                RgbImage::from_raw(out_size.width, out_size.height, pixels).map(DynamicImage::from)
-            }
-            ColorFormat::Rgba8 => {
-                RgbaImage::from_raw(out_size.width, out_size.height, pixels).map(DynamicImage::from)
-            }
-        }
-        .ok_or(Error::BufferTooSmall)
-    }
-
-    fn data(&self) -> Result<&[u8]> {
-        match &self.frame_data {
-            FrameData::Mmap(frame_mmap) => Ok(frame_mmap.as_bytes()),
-            #[cfg(feature = "dmabuf")]
-            FrameData::GBMBo(_) => Err(Error::Unsupported(
-                "converting GBM buffer objects to CPU images is not supported".to_string(),
-            )),
-        }
+impl AsRef<[u8]> for FrameMemory {
+    fn as_ref(&self) -> &[u8] {
+        &self.0
     }
 }
 
-impl TryFrom<&FrameCopy> for DynamicImage {
-    type Error = Error;
+impl AsMut<[u8]> for FrameMemory {
+    fn as_mut(&mut self) -> &mut [u8] {
+        &mut self.0
+    }
+}
 
-    fn try_from(value: &FrameCopy) -> Result<Self> {
-        value.allocate_image()
+/// Maps a Wayland [`Format`] to a domain [`PixelFormat`], if supported.
+pub(crate) fn shm_to_pixel_format(format: Format) -> Option<PixelFormat> {
+    match format {
+        Format::Xbgr8888 => Some(PixelFormat::Xbgr8888),
+        Format::Abgr8888 => Some(PixelFormat::Abgr8888),
+        Format::Xrgb8888 => Some(PixelFormat::Xrgb8888),
+        Format::Argb8888 => Some(PixelFormat::Argb8888),
+        Format::Xbgr2101010 => Some(PixelFormat::Xbgr2101010),
+        Format::Abgr2101010 => Some(PixelFormat::Abgr2101010),
+        Format::Bgr888 => Some(PixelFormat::Bgr888),
+        _ => None,
     }
 }

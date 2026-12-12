@@ -1,9 +1,28 @@
 //! Live compositor integration tests for `waycapture-wayland`, running against private headless
 //! sway instances (`waycapture_wayland::testing`). Never touches `WAYLAND_DISPLAY`.
 
+use waycapture_core::{Frame, image::DynamicImage};
 use waycapture_wayland::region::{LogicalRegion, Position, Region, Size};
 use waycapture_wayland::testing::{ONE, ROTATED_HIDPI, TWO};
-use waycapture_wayland::{Error, WayshotTarget, sway_or_skip};
+use waycapture_wayland::{Error, FrameMemory, Shot, WayshotTarget, sway_or_skip};
+
+/// What a test checks of a capture: the image `waycapture-core` makes of it.
+trait IntoImage {
+    fn image(self) -> DynamicImage;
+}
+
+impl IntoImage for Shot {
+    fn image(self) -> DynamicImage {
+        waycapture_core::compose::compose(self.frames, self.region, self.max_scale)
+            .expect("compose the shot")
+    }
+}
+
+impl IntoImage for Frame<FrameMemory> {
+    fn image(self) -> DynamicImage {
+        self.into_image().expect("read the frame")
+    }
+}
 
 #[test]
 fn connects_and_lists_outputs_with_populated_fields() {
@@ -54,13 +73,14 @@ fn screenshot_all_single_output_and_region_produce_expected_sizes() {
     let sway = sway_or_skip!(ONE);
     let conn = sway.wayshot();
 
-    let all = conn.screenshot_all(false).expect("screenshot_all");
+    let all = conn.screenshot_all(false).expect("screenshot_all").image();
     assert_eq!((all.width(), all.height()), (1280, 720));
 
     let output = conn.get_all_outputs()[0].clone();
     let single = conn
         .screenshot_single_output(&output, false)
-        .expect("screenshot_single_output");
+        .expect("screenshot_single_output")
+        .image();
     assert_eq!((single.width(), single.height()), (1280, 720));
 
     let region = LogicalRegion {
@@ -72,7 +92,10 @@ fn screenshot_all_single_output_and_region_produce_expected_sizes() {
             },
         },
     };
-    let sub = conn.screenshot(region, false).expect("screenshot region");
+    let sub = conn
+        .screenshot(region, false)
+        .expect("screenshot region")
+        .image();
     assert_eq!((sub.width(), sub.height()), (400, 300));
 
     assert!(matches!(
@@ -94,14 +117,15 @@ fn available_formats_frame_copies_and_freeze_callback_succeed() {
 
     let requests: Vec<_> = outputs.iter().map(|o| (o.clone(), None)).collect();
     let copies = conn
-        .capture_frame_copies(&requests, false)
-        .expect("capture_frame_copies");
+        .capture_frames(&requests, false)
+        .expect("capture_frames");
     assert_eq!(copies.len(), 1);
 
     let expected_region = LogicalRegion::from(&outputs[0]);
     let frozen = conn
         .screenshot_freeze(move |_conn| Ok(expected_region), false)
-        .expect("screenshot_freeze");
+        .expect("screenshot_freeze")
+        .image();
     assert_eq!((frozen.width(), frozen.height()), (1280, 720));
 }
 
@@ -109,11 +133,15 @@ fn available_formats_frame_copies_and_freeze_callback_succeed() {
 fn rotated_hidpi_output_captures_at_full_rotated_resolution() {
     let sway = sway_or_skip!(ROTATED_HIDPI);
     let conn = sway.wayshot();
-    let all = conn.screenshot_all(false).expect("rotated hidpi capture");
+    let all = conn
+        .screenshot_all(false)
+        .expect("rotated hidpi capture")
+        .image();
     assert_eq!((all.width(), all.height()), (1080, 1920));
     let single = conn
         .screenshot_single_output(&conn.get_all_outputs()[0], false)
-        .expect("single output");
+        .expect("single output")
+        .image();
     assert_eq!((single.width(), single.height()), (1080, 1920));
 }
 
@@ -132,7 +160,8 @@ fn region_on_scale_1_output_beside_scale_2_stays_at_scale_1() {
     };
     let shot = conn
         .screenshot(region, false)
-        .expect("scale-1 region capture");
+        .expect("scale-1 region capture")
+        .image();
     assert_eq!((shot.width(), shot.height()), (400, 300));
 }
 
@@ -253,7 +282,8 @@ fn protocol_balance_child() {
     let expected = LogicalRegion::from(&outputs[0]);
     let frozen = conn
         .screenshot_freeze(move |_| Ok(expected), false)
-        .expect("screenshot_freeze");
+        .expect("screenshot_freeze")
+        .image();
     assert_eq!((frozen.width(), frozen.height()), (1280, 720));
 
     let tmp = tempfile::tempfile().expect("temp shm file");
@@ -297,7 +327,8 @@ fn an_output_plugged_in_shows_up_on_refresh_and_captures() {
     assert_eq!(plugged.info.logical_position(), Position { x: 1280, y: 0 });
     let image = conn
         .screenshot_single_output(&plugged, false)
-        .expect("capture the new output");
+        .expect("capture the new output")
+        .image();
     assert_eq!((image.width(), image.height()), (640, 480));
 }
 
@@ -313,7 +344,7 @@ fn an_output_unplugged_is_gone_on_refresh() {
     let outputs = conn.get_all_outputs();
     assert_eq!(outputs.len(), 1, "{outputs:?}");
     assert_eq!(outputs[0].info.name, "HEADLESS-1");
-    let all = conn.screenshot_all(false).expect("screenshot_all");
+    let all = conn.screenshot_all(false).expect("screenshot_all").image();
     assert_eq!((all.width(), all.height()), (1280, 720));
 }
 
@@ -452,7 +483,8 @@ fn a_window_captures_at_its_size() {
         .clone();
     let image = conn
         .screenshot_toplevel(&toplevel, false)
-        .expect("capture the window");
+        .expect("capture the window")
+        .image();
     assert_eq!((image.width(), image.height()), window.size());
     let pixel = image
         .to_rgb8()

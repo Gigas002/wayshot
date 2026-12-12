@@ -153,6 +153,21 @@ impl WaylandBackend {
     }
 }
 
+/// A region's frames as one image.
+fn shot_image(shot: waycapture_wayland::Shot) -> Result<DynamicImage, AppError> {
+    waycapture_core::compose::compose(shot.frames, shot.region, shot.max_scale)
+        .map_err(|e| waycapture_wayland::Error::from(e).into())
+}
+
+/// One output's or window's frame as an image.
+fn frame_image(
+    frame: waycapture_core::Frame<waycapture_wayland::FrameMemory>,
+) -> Result<DynamicImage, AppError> {
+    frame
+        .into_image()
+        .map_err(|e| waycapture_wayland::Error::from(e).into())
+}
+
 impl Backend for WaylandBackend {
     fn outputs(&self) -> Vec<DisplayInfo> {
         self.conn
@@ -197,7 +212,7 @@ impl Backend for WaylandBackend {
     ) -> Result<(DynamicImage, ShotResult), AppError> {
         match mode {
             CaptureMode::GeometryRegion(region) => {
-                let image = self.conn.screenshot(*region, cursor)?;
+                let image = shot_image(self.conn.screenshot(*region, cursor)?)?;
                 Ok((image, ShotResult::Area))
             }
             CaptureMode::Toplevel(identifier) => {
@@ -211,7 +226,7 @@ impl Backend for WaylandBackend {
                         AppError::NotFound(format!("No toplevel window matched '{identifier}'"))
                     })?;
                 Ok((
-                    self.conn.screenshot_toplevel(toplevel, cursor)?,
+                    frame_image(self.conn.screenshot_toplevel(toplevel, cursor)?)?,
                     ShotResult::Toplevel {
                         identifier: identifier.clone(),
                     },
@@ -234,7 +249,7 @@ impl Backend for WaylandBackend {
                     AppError::Selection("No toplevel window selected!".to_string())
                 })?;
                 Ok((
-                    self.conn.screenshot_toplevel(active[idx], cursor)?,
+                    frame_image(self.conn.screenshot_toplevel(active[idx], cursor)?)?,
                     ShotResult::Toplevel {
                         identifier: names[idx].clone(),
                     },
@@ -248,7 +263,7 @@ impl Backend for WaylandBackend {
                     .find(|o| o.info.name == *name)
                     .ok_or_else(|| AppError::NotFound(format!("No output named '{name}' found")))?;
                 Ok((
-                    self.conn.screenshot_single_output(output, cursor)?,
+                    frame_image(self.conn.screenshot_single_output(output, cursor)?)?,
                     ShotResult::Output { name: name.clone() },
                 ))
             }
@@ -258,13 +273,16 @@ impl Backend for WaylandBackend {
                 let idx = fuzzy_select(&names)
                     .ok_or_else(|| AppError::Selection("No output selected!".to_string()))?;
                 Ok((
-                    self.conn.screenshot_single_output(&outputs[idx], cursor)?,
+                    frame_image(self.conn.screenshot_single_output(&outputs[idx], cursor)?)?,
                     ShotResult::Output {
                         name: names[idx].to_string(),
                     },
                 ))
             }
-            CaptureMode::All => Ok((self.conn.screenshot_all(cursor)?, ShotResult::All)),
+            CaptureMode::All => Ok((
+                shot_image(self.conn.screenshot_all(cursor)?)?,
+                ShotResult::All,
+            )),
         }
     }
 

@@ -6,15 +6,11 @@
 #[cfg(feature = "capture")]
 mod connection;
 #[cfg(feature = "capture")]
-mod convert;
-#[cfg(feature = "capture")]
 mod dispatch;
 #[cfg(feature = "egl")]
 mod egl;
 mod error;
 pub mod globals;
-#[cfg(feature = "capture")]
-mod image_util;
 pub mod output;
 #[cfg(feature = "capture")]
 pub mod region;
@@ -30,8 +26,9 @@ pub mod testing;
 
 #[cfg(feature = "capture")]
 pub use crate::{
-    connection::{WayshotConnection, WayshotFrame, WayshotTarget},
+    connection::{Shot, WayshotConnection, WayshotFrame, WayshotTarget},
     region::{EmbeddedRegion, LogicalRegion, RegionCapturer, Size, TopLevel},
+    screencopy::FrameMemory,
 };
 pub use crate::{
     error::{Error, Result},

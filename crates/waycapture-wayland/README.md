@@ -20,25 +20,24 @@ takes screenshots over `ext-image-copy-capture` through a simple API.
 use waycapture_wayland::WayshotConnection;
 
 let wayshot_connection = WayshotConnection::new()?;
-let image_buffer = wayshot_connection.screenshot_all(false)?;
+// One frame per output, in the compositor's format: no image yet.
+let shot = wayshot_connection.screenshot_all(false)?;
+// waycapture-core's `image` feature makes the image; encoding it is yours.
+let image = waycapture_core::compose::compose(shot.frames, shot.region, shot.max_scale)?;
 ```
 
 # Optional features
 
-The default features are `png`, `egl`, and `screencast`. To opt out or enable additional image codecs:
+The default features are `capture`, `egl`, and `screencast`. This crate makes no images
+and encodes nothing: captures come back as `waycapture_core::Frame`s.
 
 ```toml
-waycapture-wayland = { version = "1.8", default-features = false, features = ["png", "egl"] }
+waycapture-wayland = { version = "1.8", default-features = false, features = ["capture"] }
 ```
 
 | Feature      | Default | What it enables                                                            | Extra dependencies      |
 |--------------|---------|----------------------------------------------------------------------------|-------------------------|
-| `capture`    | via png | Screenshots over ext-image-copy-capture (`WayshotConnection`); without it, only outputs (`output::info`) | `image`, `memmap2`, `tracing`, `wayland-protocols-wlr` |
-| `png`        | yes     | PNG encoding/decoding                                                      | `capture`               |
-| `jpeg`       | no      | JPEG encoding/decoding                                                     | `capture`               |
-| `qoi`        | no      | QOI encoding/decoding                                                      | — (via `image`)         |
-| `webp`       | no      | WebP encoding/decoding                                                     | `capture`               |
-| `avif`       | no      | AVIF encoding/decoding                                                     | `capture`, `rav1e`      |
+| `capture`    | yes     | Screenshots over ext-image-copy-capture (`WayshotConnection`, `Shot`, `FrameMemory`); without it, only outputs (`output::info`), shm pools (`shm`) and `connect` | `memmap2`, `tracing`, `wayland-protocols-wlr` |
 | `dmabuf`     | via egl | GPU DMA-BUF capture via GBM/DRM                                            | `capture`, `gbm`, `drm` |
 | `egl`        | yes     | EGL/OpenGL GPU capture backend (DMA-BUF → EGLImage → GL texture)           | `gl`, `r-egl-wayland`   |
 | `screencast` | yes     | Continuous screencast sessions (`WayshotScreenCast`)                       | `dmabuf`                |

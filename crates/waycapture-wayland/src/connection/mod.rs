@@ -2,11 +2,10 @@
 
 #[cfg(feature = "dmabuf")]
 use std::path::Path;
-use std::{cell::RefCell, collections::HashSet, os::fd::AsFd, thread};
+use std::{cell::RefCell, collections::HashSet, os::fd::AsFd};
 
 #[cfg(feature = "dmabuf")]
 use gbm::{BufferObject, Device as GBMDevice};
-use image::DynamicImage;
 use smithay_client_toolkit::shm::Shm;
 use tracing::debug;
 use wayland_client::{
@@ -14,7 +13,7 @@ use wayland_client::{
     globals::{GlobalList, registry_queue_init},
     protocol::{
         wl_compositor::WlCompositor,
-        wl_output::{Transform, WlOutput},
+        wl_output::WlOutput,
         wl_shm::{self, WlShm},
         wl_surface::WlSurface,
     },
@@ -46,17 +45,18 @@ use crate::dispatch::{Card, DMABUFState};
 use crate::egl::EGLImageGuard;
 #[cfg(feature = "dmabuf")]
 use crate::screencopy::{DMAFrameFormat, DMAFrameGuard};
+use waycapture_core::Frame;
+
 use crate::{
     dispatch::{CaptureFrameState, ExtSessionGuard, FrameState, LayerShellState},
     error::{Error, Result},
-    image_util,
     output::{Output, ToOutput, core_transform_to_wl, wl_transform_to_core},
     region::{
         self, AsExtForeignToplevel, EmbeddedRegion, LogicalRegion, Position, Region,
         RegionCapturer, TopLevel,
     },
     registry::RegistryLists,
-    screencopy::{FrameCopy, FrameData, FrameFormat, FrameGuard, FramePool, OnDrop},
+    screencopy::{FrameFormat, FrameGuard, FrameMemory, FramePool, OnDrop, shm_to_pixel_format},
 };
 
 #[cfg(all(test, unix))]
@@ -69,7 +69,8 @@ mod tests;
 /// ```ignore
 /// use waycapture_wayland::WayshotConnection;
 /// let wayshot_connection = WayshotConnection::new()?;
-/// let image_buffer = wayshot_connection.screenshot_all(false)?;
+/// // One frame per output; `waycapture_core::compose::compose` makes the image.
+/// let shot = wayshot_connection.screenshot_all(false)?;
 /// ```
 #[derive(Debug)]
 pub struct WayshotConnection {
@@ -171,6 +172,19 @@ impl std::fmt::Debug for WayshotRegisters {
             .field(&self.toplevel_source_manager)
             .finish()
     }
+}
+
+/// A screenshot of a region as captured: one frame per output it touches, to be composed
+/// into one image (`waycapture_core::compose::compose(shot.frames, shot.region,
+/// shot.max_scale)`, with `waycapture-core`'s `image` feature).
+#[derive(Debug)]
+pub struct Shot {
+    /// One frame per output, each with its place in the layout.
+    pub frames: Vec<Frame<FrameMemory>>,
+    /// The captured part of the layout.
+    pub region: LogicalRegion,
+    /// The sharpest output's pixels per logical pixel: the image's scale.
+    pub max_scale: f64,
 }
 
 impl WayshotConnection {
@@ -865,55 +879,58 @@ impl WayshotConnection {
         }
     }
 
-    /// Get a FrameCopy instance with screenshot pixel data for any wl_output object.
+    /// Captures `output_info` (or `capture_region` of it) into a frame over the shared
+    /// memory the compositor wrote.
     #[tracing::instrument(skip_all, fields(output = format!("{output_info}"), region = capture_region.map(|r| format!("{r:}")).unwrap_or("fullscreen".to_string())))]
-    fn capture_frame_copy(
+    fn capture_frame(
         &self,
         output_info: &Output,
         cursor_overlay: bool,
         capture_region: Option<EmbeddedRegion>,
-    ) -> Result<(FrameCopy, FrameGuard)> {
+    ) -> Result<(Frame<FrameMemory>, FrameGuard)> {
         let (frame_format, frame_guard) = self.capture_output_frame_shm_owned(
             &output_info.wl_output,
             cursor_overlay,
             capture_region,
         )?;
-        let frame_mmap = frame_guard.map_owned()?;
-
         let transform = frame_guard
             .transform
-            .unwrap_or_else(|| core_transform_to_wl(output_info.info.transform));
-        let rotated_physical_size = wl_transform_to_core(transform).rotated_size(frame_format.size);
+            .map_or(output_info.info.transform, wl_transform_to_core);
+        let rotated_physical_size = transform.rotated_size(frame_format.size);
         // ext-image-copy always returns the whole output: keep the region's part.
         let crop =
             capture_region.and_then(|region| region::physical_crop(&region, rotated_physical_size));
-        let frame_copy = FrameCopy {
-            frame_format,
-            frame_color_type: image::ColorType::Rgb8,
-            frame_data: FrameData::Mmap(frame_mmap),
+        let frame = Frame {
+            format: shm_to_pixel_format(frame_format.format)
+                .ok_or(Error::NoSupportedBufferFormat)?,
+            size: frame_format.size,
+            stride: frame_format.stride as usize,
             transform,
             logical_region: capture_region
                 .map(|capture_region| capture_region.logical())
                 .unwrap_or(output_info.info.logical_region),
-            physical_size: crop.map_or(rotated_physical_size, |crop| crop.size),
-            color_converted: false,
             crop,
+            data: FrameMemory(frame_guard.map_owned()?),
         };
-        tracing::debug!("Created frame copy: {:#?}", frame_copy);
-        Ok((frame_copy, frame_guard))
+        tracing::debug!(
+            "Captured a {:?} frame of {}",
+            frame.format,
+            frame.logical_region
+        );
+        Ok((frame, frame_guard))
     }
 
-    /// Captures each `(Output, Option<EmbeddedRegion>)` entry into its own `FrameCopy`.
-    pub fn capture_frame_copies(
+    /// Captures each `(Output, Option<EmbeddedRegion>)` entry into its own frame.
+    pub fn capture_frames(
         &self,
         output_capture_regions: &[(Output, Option<EmbeddedRegion>)],
         cursor_overlay: bool,
-    ) -> Result<Vec<(FrameCopy, FrameGuard, Output)>> {
+    ) -> Result<Vec<(Frame<FrameMemory>, FrameGuard, Output)>> {
         output_capture_regions
             .iter()
             .map(|(output_info, capture_region)| {
-                self.capture_frame_copy(output_info, cursor_overlay, *capture_region)
-                    .map(|(frame_copy, frame_guard)| (frame_copy, frame_guard, output_info.clone()))
+                self.capture_frame(output_info, cursor_overlay, *capture_region)
+                    .map(|(frame, frame_guard)| (frame, frame_guard, output_info.clone()))
             })
             .collect()
     }
@@ -922,7 +939,7 @@ impl WayshotConnection {
     /// and use `callback` to select a region from them.
     fn overlay_frames_and_select_region<F>(
         &self,
-        frames: &[(FrameCopy, FrameGuard, Output)],
+        frames: &[(Frame<FrameMemory>, FrameGuard, Output)],
         callback: F,
     ) -> Result<LogicalRegion>
     where
@@ -1007,7 +1024,7 @@ impl WayshotConnection {
                     layer_event_queue.blocking_dispatch(&mut state)?;
                 }
 
-                surface.set_buffer_transform(frame_copy.transform);
+                surface.set_buffer_transform(core_transform_to_wl(frame_copy.transform));
                 surface.attach(Some(&frame_guard.buffer), 0, 0);
 
                 if let Some(viewporter) = viewporter.as_ref() {
@@ -1041,7 +1058,7 @@ impl WayshotConnection {
         &self,
         region_capturer: RegionCapturer,
         cursor_overlay: bool,
-    ) -> Result<DynamicImage> {
+    ) -> Result<Shot> {
         let outputs_capture_regions: Vec<(Output, Option<EmbeddedRegion>)> = match region_capturer {
             RegionCapturer::Outputs(ref outputs) => outputs
                 .iter()
@@ -1057,7 +1074,7 @@ impl WayshotConnection {
                 .collect(),
         };
 
-        let frames = self.capture_frame_copies(&outputs_capture_regions, cursor_overlay)?;
+        let frames = self.capture_frames(&outputs_capture_regions, cursor_overlay)?;
 
         let capture_region: LogicalRegion = match region_capturer {
             RegionCapturer::Outputs(outputs) => region::outputs_bounding_box(&outputs)?,
@@ -1075,110 +1092,31 @@ impl WayshotConnection {
                 EmbeddedRegion::new(capture_region, output_info.info.logical_region).is_some()
             })
             .collect();
+        if frames.is_empty() {
+            tracing::error!("Provided capture region doesn't intersect with any outputs!");
+            return Err(Error::NoOutputs);
+        }
+        let max_scale = frames
+            .iter()
+            .map(|(_, _, output_info)| output_info.info.pixel_scale())
+            .fold(1.0, f64::max);
+        tracing::Span::current().record("max_scale", max_scale);
 
-        thread::scope(|scope| {
-            let max_scale = frames
-                .iter()
-                .map(|(_, _, output_info)| output_info.info.pixel_scale())
-                .fold(1.0, f64::max);
-
-            tracing::Span::current().record("max_scale", max_scale);
-
-            let rotate_join_handles = frames
-                .into_iter()
-                .map(|(mut frame_copy, _, _)| {
-                    scope.spawn(move || {
-                        let logical_region = frame_copy.logical_region;
-                        let logical_size = logical_region.inner.size;
-                        // Perform in-place color conversion directly on the mmap buffer
-                        // to avoid cloning. Calling `get_image()` here would force an
-                        // immediate clone.
-                        let frame_color_type = frame_copy.convert_color_inplace()?;
-
-                        let image = match frame_color_type {
-                            image::ColorType::Rgba8 | image::ColorType::Rgb8 => {
-                                let image: DynamicImage = (&frame_copy).try_into()?;
-                                image_util::resize_image_buffer(image, logical_size, max_scale)
-                            }
-                            _ => return Err(Error::InvalidColor),
-                        };
-
-                        Ok((image, logical_region))
-                    })
-                })
-                .collect::<Vec<_>>();
-
-            // A panic in a worker is a bug: re-raise it rather than leave a
-            // transparent hole where its output should be.
-            let images = rotate_join_handles
-                .into_iter()
-                .map(|join_handle| {
-                    join_handle
-                        .join()
-                        .unwrap_or_else(|panic| std::panic::resume_unwind(panic))
-                })
-                .collect::<Result<Vec<_>>>()?;
-            if images.is_empty() {
-                tracing::error!("Provided capture region doesn't intersect with any outputs!");
-                return Err(Error::NoOutputs);
-            }
-
-            let canvas_width = (capture_region.inner.size.width as f64 * max_scale) as u32;
-            let canvas_height = (capture_region.inner.size.height as f64 * max_scale) as u32;
-
-            // One frame exactly covering the result (one output, or a region
-            // on one output) is the result: no canvas to copy it onto.
-            let covers_canvas = |(image, frame_region): &(DynamicImage, LogicalRegion)| {
-                frame_region.inner.position == capture_region.inner.position
-                    && (image.width(), image.height()) == (canvas_width, canvas_height)
-            };
-            if let [only] = images.as_slice()
-                && covers_canvas(only)
-            {
-                let (image, _) = images.into_iter().next().expect("one image");
-                return Ok(DynamicImage::ImageRgba8(image.into_rgba8()));
-            }
-
-            // Default to a transparent image.
-            let mut composite_image = DynamicImage::new_rgba8(canvas_width, canvas_height);
-            for (image, frame_region) in images {
-                let (x, y) = (
-                    ((frame_region.inner.position.x as f64
-                        - capture_region.inner.position.x as f64)
-                        * max_scale) as i64,
-                    ((frame_region.inner.position.y as f64
-                        - capture_region.inner.position.y as f64)
-                        * max_scale) as i64,
-                );
-                tracing::span!(
-                    tracing::Level::DEBUG,
-                    "replace",
-                    frame_copy_region = format!("{}", frame_region),
-                    capture_region = format!("{}", capture_region),
-                    x = x,
-                    y = y,
-                )
-                .in_scope(|| {
-                    tracing::debug!("Replacing parts of the final image");
-                    image::imageops::replace(&mut composite_image, &image, x, y);
-                });
-            }
-            Ok(composite_image)
+        Ok(Shot {
+            frames: frames.into_iter().map(|(frame, _, _)| frame).collect(),
+            region: capture_region,
+            max_scale,
         })
     }
 
     /// Take a screenshot of the given logical region across all intersecting outputs.
-    pub fn screenshot(
-        &self,
-        capture_region: LogicalRegion,
-        cursor_overlay: bool,
-    ) -> Result<DynamicImage> {
+    pub fn screenshot(&self, capture_region: LogicalRegion, cursor_overlay: bool) -> Result<Shot> {
         self.screenshot_region_capturer(RegionCapturer::Region(capture_region), cursor_overlay)
     }
 
     /// Take a screenshot, overlay the screenshot on all outputs, run `callback`, and then
     /// unfreeze the outputs and return the selected region.
-    pub fn screenshot_freeze<F>(&self, callback: F, cursor_overlay: bool) -> Result<DynamicImage>
+    pub fn screenshot_freeze<F>(&self, callback: F, cursor_overlay: bool) -> Result<Shot>
     where
         F: Fn(&WayshotConnection) -> Result<LogicalRegion> + 'static,
     {
@@ -1190,21 +1128,17 @@ impl WayshotConnection {
         &self,
         output_info: W,
         cursor_overlay: bool,
-    ) -> Result<DynamicImage>
+    ) -> Result<Frame<FrameMemory>>
     where
         W: ToOutput,
     {
         let output_info = &output_info.output();
-        let (mut frame_copy, _) = self.capture_frame_copy(output_info, cursor_overlay, None)?;
-        frame_copy.get_image()
+        let (frame, _) = self.capture_frame(output_info, cursor_overlay, None)?;
+        Ok(frame)
     }
 
     /// Take a screenshot compositing all of the specified `outputs`.
-    pub fn screenshot_outputs(
-        &self,
-        outputs: &[Output],
-        cursor_overlay: bool,
-    ) -> Result<DynamicImage> {
+    pub fn screenshot_outputs(&self, outputs: &[Output], cursor_overlay: bool) -> Result<Shot> {
         if outputs.is_empty() {
             return Err(Error::NoOutputs);
         }
@@ -1213,36 +1147,35 @@ impl WayshotConnection {
     }
 
     /// Take a screenshot compositing all accessible outputs.
-    pub fn screenshot_all(&self, cursor_overlay: bool) -> Result<DynamicImage> {
+    pub fn screenshot_all(&self, cursor_overlay: bool) -> Result<Shot> {
         self.screenshot_outputs(self.get_all_outputs(), cursor_overlay)
     }
 
-    /// Take a screenshot of a specific toplevel window.
+    /// Take a screenshot of a specific toplevel window, at its own size.
     pub fn screenshot_toplevel<T: AsExtForeignToplevel>(
         &self,
         toplevel: T,
         cursor_overlay: bool,
-    ) -> Result<DynamicImage> {
+    ) -> Result<Frame<FrameMemory>> {
         let (frame_format, guard) =
             self.capture_toplevel_frame_shm_owned(cursor_overlay, toplevel.toplevel())?;
-        let frame_mmap = guard.map_owned()?;
-        let mut frame_copy = FrameCopy {
-            frame_format,
-            frame_color_type: image::ColorType::Rgb8,
-            frame_data: FrameData::Mmap(frame_mmap),
-            transform: guard.transform.unwrap_or(Transform::Normal),
+        Ok(Frame {
+            format: shm_to_pixel_format(frame_format.format)
+                .ok_or(Error::NoSupportedBufferFormat)?,
+            size: frame_format.size,
+            stride: frame_format.stride as usize,
+            transform: guard
+                .transform
+                .map_or(waycapture_core::Transform::Normal, wl_transform_to_core),
             logical_region: LogicalRegion {
                 inner: Region {
                     position: Position { x: 0, y: 0 },
                     size: frame_format.size,
                 },
             },
-            physical_size: frame_format.size,
-            color_converted: false,
             crop: None,
-        };
-
-        frame_copy.get_image()
+            data: FrameMemory(guard.map_owned()?),
+        })
     }
 
     fn capture_toplevel_frame_get_state(
