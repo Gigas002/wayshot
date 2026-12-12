@@ -15,7 +15,7 @@
 # Example usage
 
 ```rust
-use waycapture-wayland::WayshotConnection;
+use waycapture_wayland::WayshotConnection;
 
 let wayshot_connection = WayshotConnection::new()?;
 let image_buffer = wayshot_connection.screenshot_all(false)?;
@@ -39,7 +39,7 @@ waycapture-wayland = { version = "1.8", default-features = false, features = ["p
 | `dmabuf`     | via egl | GPU DMA-BUF capture via GBM/DRM                                            | `gbm`, `drm`            |
 | `egl`        | yes     | EGL/OpenGL GPU capture backend (DMA-BUF → EGLImage → GL texture)           | `gl`, `r-egl-wayland`   |
 | `screencast` | yes     | Continuous screencast sessions (`WayshotScreenCast`)                       | `dmabuf`                |
-| `testing`    | no      | Private headless `sway` harness (`waycapture-wayland::testing`) for live tests     | `tempfile`              |
+| `testing`    | no      | Private headless `sway` harness (`waycapture_wayland::testing`) for live tests     | `tempfile`              |
 
 ## EGL capture backend
 
