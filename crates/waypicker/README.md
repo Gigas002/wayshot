@@ -18,7 +18,9 @@ waypicker -f hsl "$(waysip -p)"
   (`rgba(r, g, b, a.aa)`) or `hsl` (`hsl(h, s%, l%)`).
 
 On a scaled output, a logical pixel covers several physical ones: the top-left one is read.
-The compositor must support `ext-image-copy-capture-v1`.
+The compositor must support `ext-image-copy-capture-v1`; built with `kwin`, waypicker reads
+through KWin's ScreenShot2 on KDE, which has none (install `data/waypicker.desktop` to
+`/usr/share/applications`: KWin may answer only programs it grants).
 
 Exit codes: 0 printed, 1 the capture failed, 2 bad usage (a bad point or format, or no point
 on an interactive stdin).

@@ -572,3 +572,12 @@ of crates/README.md); one binary works on both. **Alternatives**: picking by
 `XDG_CURRENT_DESKTOP` (an environment guess, wrong in nested sessions). **Verified**: the
 real `wayshot` binary on a private headless KWin 6.8.4 lists `Virtual-0` and captures an
 output, an area and everything at their sizes.
+
+## 2026-12-13 waypicker on KDE: as wayshot
+
+**Decision** (mine, Next 6): waypicker-app's `SystemSource` falls back to `KWinSource`
+(a 1x1 `CaptureArea` at native resolution, its top-left pixel read) exactly as wayshot's
+`SystemBackend` does. **Verified**: the `waypicker` binary on a headless KWin 6.8.4 prints
+`#000000` for the empty screen: that proves the path and the read, not colors (a headless
+KWin shows no window for the test to color; the color conversion is the one the Wayland
+tests check).

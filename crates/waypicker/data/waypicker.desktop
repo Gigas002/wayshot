@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=waypicker
+Comment=Prints the color of a pixel on a Wayland desktop
+Exec=waypicker
+Terminal=true
+NoDisplay=true
+Categories=Utility;
+X-KDE-DBUS-Restricted-Interfaces=org.kde.KWin.ScreenShot2

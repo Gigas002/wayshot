@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- waypicker: `kwin` feature, pixels on KDE through KWin's ScreenShot2 when the compositor
+  lacks ext-image-copy-capture, with `data/waypicker.desktop` granting it.
 - wayshot: `kwin` feature, capture on KDE through KWin's ScreenShot2 when the compositor
   lacks ext-image-copy-capture (wayshot-app's `KWinBackend` and `SystemBackend`);
   `make install FEATURES=kwin` installs a `.desktop` file granting ScreenShot2.

@@ -21,7 +21,7 @@ fn main() -> ExitCode {
     let ran = app::run(
         &cli,
         stdin,
-        waypicker_app::WaylandSource::connect,
+        waypicker_app::SystemSource::connect,
         &mut std::io::stdout().lock(),
     );
     match ran {

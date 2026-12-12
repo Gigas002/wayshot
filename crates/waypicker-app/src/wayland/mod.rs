@@ -30,7 +30,7 @@ impl WaylandSource {
 }
 
 /// The first pixel of `data`, laid out as `color`.
-fn first_pixel(color: ColorFormat, data: &[u8]) -> Option<Color> {
+pub(crate) fn first_pixel(color: ColorFormat, data: &[u8]) -> Option<Color> {
     match color {
         ColorFormat::Rgb8 => match data {
             [r, g, b, ..] => Some(Color::from([*r, *g, *b, 255])),

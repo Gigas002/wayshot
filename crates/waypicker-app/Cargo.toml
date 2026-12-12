@@ -10,9 +10,14 @@ homepage.workspace = true
 keywords.workspace = true
 readme = "README.md"
 
+[features]
+# Pixels on KDE through KWin's ScreenShot2 when the compositor lacks ext-image-copy-capture.
+kwin = ["dep:waycapture-kwin"]
+
 [dependencies]
 waycapture-core.workspace = true
 waycapture-wayland = { workspace = true, features = ["capture"] }
+waycapture-kwin = { workspace = true, optional = true }
 waypicker-core.workspace = true
 thiserror.workspace = true
 

@@ -10,6 +10,12 @@ homepage.workspace = true
 keywords.workspace = true
 readme = "README.md"
 
+[features]
+# Pixels on KDE through KWin's ScreenShot2 when the compositor lacks ext-image-copy-capture.
+# KWin may answer only programs with a .desktop file granting it: install
+# data/waypicker.desktop to /usr/share/applications.
+kwin = ["waypicker-app/kwin"]
+
 [dependencies]
 waypicker-app.workspace = true
 clap.workspace = true
@@ -17,6 +23,8 @@ thiserror.workspace = true
 
 [dev-dependencies]
 waycapture-wayland = { workspace = true, features = ["testing"] }
+# The KWin live tests (`kwin`).
+waycapture-kwin = { workspace = true, features = ["testing"] }
 
 [[bin]]
 name = "waypicker"
