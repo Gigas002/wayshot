@@ -220,48 +220,85 @@ pub fn physical_crop(embedded: &EmbeddedRegion, physical: Size) -> Option<Region
     })
 }
 
+/// The words of a slurp geometry `x,y WIDTHxHEIGHT [label]`, not yet parsed as numbers.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct SlurpParts<'a> {
+    /// What is left of the comma.
+    pub x: &'a str,
+    /// What is right of the comma.
+    pub y: &'a str,
+    /// What is left of the `x`.
+    pub width: &'a str,
+    /// What is right of the `x`.
+    pub height: &'a str,
+    /// Anything after the size (slurp's `%l`, such as a window title), trimmed; empty when
+    /// there is none.
+    pub label: &'a str,
+}
+
+/// Splits a slurp geometry `x,y WIDTHxHEIGHT [label]` into its words; surrounding
+/// whitespace is ignored.
+///
+/// # Errors
+///
+/// [`CoreError::InvalidGeometry`] quoting what is missing: the size, the comma or the `x`.
+pub fn split_slurp_geometry(s: &str) -> Result<SlurpParts<'_>, CoreError> {
+    let trimmed = s.trim();
+    let (pos, rest) = trimmed
+        .split_once(|c: char| c.is_whitespace())
+        .ok_or_else(|| {
+            CoreError::InvalidGeometry(format!("expected 'x,y widthxheight', got '{trimmed}'"))
+        })?;
+    let rest = rest.trim_start();
+    let (size, label) = rest
+        .split_once(|c: char| c.is_whitespace())
+        .unwrap_or((rest, ""));
+    let (x, y) = pos
+        .split_once(',')
+        .ok_or_else(|| CoreError::InvalidGeometry(format!("expected 'x,y', got '{pos}'")))?;
+    let (width, height) = size.split_once('x').ok_or_else(|| {
+        CoreError::InvalidGeometry(format!("expected 'widthxheight', got '{size}'"))
+    })?;
+    Ok(SlurpParts {
+        x,
+        y,
+        width,
+        height,
+        label: label.trim(),
+    })
+}
+
 /// Parses a slurp/grim geometry string `"x,y widthxheight"` (e.g. `"100,200 300x400"` or
-/// `"-1920,0 1920x1080"`).
+/// `"-1920,0 1920x1080"`) into whole pixels.
 ///
 /// # Errors
 ///
 /// Returns [`CoreError::InvalidGeometry`] naming what was wrong when the string is empty,
-/// malformed, or has zero width/height.
+/// malformed, has text after the size, or has zero width/height.
 pub fn parse_slurp_geometry(s: &str) -> Result<LogicalRegion, CoreError> {
-    let s = s.trim();
-    if s.is_empty() {
-        return Err(CoreError::InvalidGeometry(
-            "geometry string is empty".to_string(),
-        ));
+    let parts = split_slurp_geometry(s)?;
+    if !parts.label.is_empty() {
+        return Err(CoreError::InvalidGeometry(format!(
+            "unexpected text after the size: '{}'",
+            parts.label
+        )));
     }
-    let (pos, size) = s
-        .split_once(|c: char| c.is_ascii_whitespace())
-        .ok_or_else(|| {
-            CoreError::InvalidGeometry(format!("expected 'x,y widthxheight', got '{s}'"))
-        })?;
-    let size = size.trim();
-    let (x, y) = pos
-        .split_once(',')
-        .ok_or_else(|| CoreError::InvalidGeometry(format!("expected 'x,y', got '{pos}'")))?;
-    let (w, h) = size.split_once('x').ok_or_else(|| {
-        CoreError::InvalidGeometry(format!("expected 'widthxheight', got '{size}'"))
-    })?;
-    let x: i32 = x
-        .trim()
+    let x: i32 = parts
+        .x
         .parse()
-        .map_err(|_| CoreError::InvalidGeometry(format!("invalid x coordinate: '{x}'")))?;
-    let y: i32 = y
-        .trim()
+        .map_err(|_| CoreError::InvalidGeometry(format!("invalid x coordinate: '{}'", parts.x)))?;
+    let y: i32 = parts
+        .y
         .parse()
-        .map_err(|_| CoreError::InvalidGeometry(format!("invalid y coordinate: '{y}'")))?;
-    let w: u32 = w
-        .trim()
+        .map_err(|_| CoreError::InvalidGeometry(format!("invalid y coordinate: '{}'", parts.y)))?;
+    let w: u32 = parts
+        .width
         .parse()
-        .map_err(|_| CoreError::InvalidGeometry(format!("invalid width: '{w}'")))?;
-    let h: u32 = h
-        .trim()
+        .map_err(|_| CoreError::InvalidGeometry(format!("invalid width: '{}'", parts.width)))?;
+    let h: u32 = parts
+        .height
         .parse()
-        .map_err(|_| CoreError::InvalidGeometry(format!("invalid height: '{h}'")))?;
+        .map_err(|_| CoreError::InvalidGeometry(format!("invalid height: '{}'", parts.height)))?;
     if w == 0 || h == 0 {
         return Err(CoreError::InvalidGeometry(
             "width and height must be positive".to_string(),

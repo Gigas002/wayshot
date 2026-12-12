@@ -40,6 +40,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - waysip: outputs are `waycapture-core`'s `OutputInfo` (described by `waycapture-wayland`'s
   `output::info`): `ScreenInfo` and waysip-wayland's `OutputInfo { screen, scale }` are
   gone; logical and mode sizes are `u32`.
+- One slurp geometry tokenizer for both families: waycapture-core's `split_slurp_geometry`
+  (with `SlurpParts`). wayshot's `-G` still takes whole pixels and no label; waysip's boxes
+  still take floats and ignore a label. waysip-core's `BoxInfoError::InvalidBoxCoordsString`
+  and `InvalidBoxSizeString` are now `BoxInfoError::Syntax`, so a malformed `waysip -b`
+  line reads like `Invalid box: invalid geometry: expected 'x,y', got 'not'`.
 - waycapture-wayland: outputs come from smithay-client-toolkit's `OutputState` on one
   long-lived registry queue, so `refresh_outputs` sees outputs plugged in or unplugged since
   the connection opened. Without `zxdg_output_manager_v1` v3 the connection now fails with

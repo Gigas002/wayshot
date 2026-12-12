@@ -14,6 +14,6 @@ fn a_line_that_isnt_a_box_fails_the_list() {
     let err = parse("100,100 400x200\nnot a box\n").unwrap_err();
     assert_eq!(
         err.to_string(),
-        "Invalid box coordinates string `not`, expected `x,y`"
+        "Invalid box: invalid geometry: expected 'x,y', got 'not'"
     );
 }

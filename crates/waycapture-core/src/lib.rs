@@ -22,7 +22,7 @@ pub use pixel::{
     strip_opaque_alpha,
 };
 pub use region::{
-    EmbeddedRegion, LogicalRegion, Position, Region, Size, bounding_box, parse_slurp_geometry,
-    physical_crop,
+    EmbeddedRegion, LogicalRegion, Position, Region, Size, SlurpParts, bounding_box,
+    parse_slurp_geometry, physical_crop, split_slurp_geometry,
 };
 pub use transform::Transform;

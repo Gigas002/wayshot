@@ -16,15 +16,12 @@ pub enum ColorError {
 /// A box that isn't `x,y WIDTHxHEIGHT`.
 #[derive(Debug, Error)]
 pub enum BoxInfoError {
-    /// Fewer than two words.
+    /// A word, the comma or the `x` is missing.
+    #[error("Invalid box: {0}")]
+    Syntax(#[from] waycapture_core::CoreError),
+    /// A coordinate or size that isn't finite, or a negative size.
     #[error("Invalid string format for Box `{0}`, expected `x,y WIDTHxHEIGHT`")]
     InvalidBoxString(String),
-    /// The first word has no comma.
-    #[error("Invalid box coordinates string `{0}`, expected `x,y`")]
-    InvalidBoxCoordsString(String),
-    /// The second word has no `x`.
-    #[error("Invalid box size string `{0}`, expected `WIDTHxHEIGHT`")]
-    InvalidBoxSizeString(String),
     /// A coordinate or a size that isn't a number.
     #[error("Invalid box info value: {0}")]
     ParseFloatError(#[from] std::num::ParseFloatError),

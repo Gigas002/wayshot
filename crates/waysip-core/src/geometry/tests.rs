@@ -12,23 +12,21 @@ fn a_box_is_its_corner_and_size() {
 #[test]
 fn a_box_without_a_space_is_one_word() {
     let err = BoxInfo::get_box_from_str("10,20100x50").unwrap_err();
-    assert!(matches!(err, BoxInfoError::InvalidBoxString(_)));
+    assert!(matches!(err, BoxInfoError::Syntax(_)));
     assert_eq!(
         err.to_string(),
-        "Invalid string format for Box `10,20100x50`, expected `x,y WIDTHxHEIGHT`"
+        "Invalid box: invalid geometry: expected 'x,y widthxheight', got '10,20100x50'"
     );
 }
 
 #[test]
 fn a_box_needs_a_comma_and_an_x() {
-    assert!(matches!(
-        BoxInfo::get_box_from_str("1020 100x50"),
-        Err(BoxInfoError::InvalidBoxCoordsString(_))
-    ));
-    assert!(matches!(
-        BoxInfo::get_box_from_str("10,20 10050"),
-        Err(BoxInfoError::InvalidBoxSizeString(_))
-    ));
+    for bad in ["1020 100x50", "10,20 10050"] {
+        assert!(
+            matches!(BoxInfo::get_box_from_str(bad), Err(BoxInfoError::Syntax(_))),
+            "{bad}"
+        );
+    }
 }
 
 #[test]

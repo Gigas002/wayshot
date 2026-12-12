@@ -103,6 +103,7 @@ fn parse_slurp_geometry_handles_valid_negative_and_invalid_inputs() {
         "100,200 300xd",
         "100,200 0x400",
         "100,200 300x0",
+        "100,200 300x400 a label",
     ] {
         assert!(parse_slurp_geometry(bad).is_err(), "{bad}");
     }
@@ -131,4 +132,28 @@ fn a_size_comes_from_a_tuple_and_a_position_takes_floats() {
     );
     let pointer = Position { x: 0.5, y: 1.25 };
     assert_eq!((pointer.x, pointer.y), (0.5, 1.25));
+}
+
+#[test]
+fn a_slurp_geometry_splits_into_its_words_and_label() {
+    let parts = split_slurp_geometry("  10,-20  30x40   Firefox — a page ").unwrap();
+    assert_eq!(
+        parts,
+        SlurpParts {
+            x: "10",
+            y: "-20",
+            width: "30",
+            height: "40",
+            label: "Firefox — a page",
+        }
+    );
+    assert_eq!(split_slurp_geometry("1,2 3x4").unwrap().label, "");
+}
+
+#[test]
+fn a_slurp_geometry_names_what_it_misses() {
+    let message = |s| split_slurp_geometry(s).unwrap_err().to_string();
+    assert!(message("10,20").contains("expected 'x,y widthxheight', got '10,20'"));
+    assert!(message("10 20x30").contains("expected 'x,y', got '10'"));
+    assert!(message("10,20 30").contains("expected 'widthxheight', got '30'"));
 }

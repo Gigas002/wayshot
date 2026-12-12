@@ -29,18 +29,11 @@ impl BoxInfo {
     ///
     /// # Errors
     ///
-    /// What is missing or isn't a number, quoting it.
+    /// What is missing ([`BoxInfoError::Syntax`]) or isn't a number, quoting it.
     pub fn get_box_from_str(box_string: &str) -> Result<Self, BoxInfoError> {
-        let mut parts = box_string.split_whitespace();
-        let (Some(coords), Some(size)) = (parts.next(), parts.next()) else {
-            return Err(BoxInfoError::InvalidBoxString(box_string.to_string()));
-        };
-        let (start_x, start_y) = coords
-            .split_once(',')
-            .ok_or(BoxInfoError::InvalidBoxCoordsString(coords.to_string()))?;
-        let (width, height) = size
-            .split_once('x')
-            .ok_or(BoxInfoError::InvalidBoxSizeString(size.to_string()))?;
+        // Like slurp, a label after the size (such as a window title) is ignored.
+        let parts = waycapture_core::split_slurp_geometry(box_string)?;
+        let (start_x, start_y, width, height) = (parts.x, parts.y, parts.width, parts.height);
         let start_x = start_x.parse::<f64>()?;
         let start_y = start_y.parse::<f64>()?;
         let width = width.parse::<f64>()?;
