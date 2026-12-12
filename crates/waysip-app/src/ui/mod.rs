@@ -3,7 +3,7 @@
 //! fake in tests.
 
 use waysip_gui_ui::Canvas;
-use waysip_wayland::{Event, Overlay};
+use waysip_wayland::{Event, Image, Overlay, Scene};
 
 use crate::WaySipError;
 use crate::screens::selector::Selector;
@@ -58,9 +58,28 @@ impl Port for Overlay<Canvas> {
     }
 
     fn draw(&mut self, output: usize, view: &OutputView) -> Result<(), WaySipError> {
-        if let Some(canvas) = self.canvas(output) {
-            view::draw(canvas, view)?;
-            self.present(output, view.damage());
+        let Some(canvas) = self.canvas(output) else {
+            return Ok(());
+        };
+        match view {
+            OutputView::Panel { size, .. } => {
+                view::draw_panel(canvas, view)?;
+                self.present(output, [0, 0, size.0, size.1]);
+            }
+            OutputView::Frame { .. } => {
+                let solids = view::solids(view, canvas.style());
+                let sprites = view::sprites(view, canvas.style(), canvas.scale())?;
+                let images = sprites
+                    .iter()
+                    .map(|(sprite, at)| Image {
+                        at: *at,
+                        size: sprite.size,
+                        pixels: sprite.pixels,
+                        data: &sprite.data,
+                    })
+                    .collect();
+                self.present_scene(output, &Scene { solids, images })?;
+            }
         }
         Ok(())
     }

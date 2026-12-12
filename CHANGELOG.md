@@ -62,6 +62,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- waysip shows a frame of the selection as solid rectangles on subsurfaces with the label
+  and handles as small images, instead of repainting it on the CPU: a move costs about
+  0.6 ms whatever the selection's size (a near-full selection on a 4K output took 11.5 ms).
 - waycapture-core's `Frame::into_pixels` crops and turns a frame before converting it, so
   only the pixels kept are converted (`wayshot -G` on a small region: about 5x faster to
   read), and leaves the frame's memory as it is. New: `converted_color`.

@@ -5,7 +5,7 @@ use waysip_core::Selection;
 fn selector(kind: SelectionType) -> Selector {
     let outputs = two_outputs();
     let screens = outputs.to_vec();
-    Selector::new(Selection::new(kind, screens), outputs, Style::default())
+    Selector::new(Selection::new(kind, screens), outputs)
 }
 
 fn measure(_: usize, text: &str) -> (i32, i32) {
@@ -27,23 +27,17 @@ fn nothing_shows_before_an_area_starts() {
 }
 
 #[test]
-fn an_area_shows_on_every_output_and_repaints_all_only_first() {
+fn an_area_shows_on_every_output() {
     let mut s = selector(SelectionType::Area);
     s.selection.pointer_moved(Position { x: 10.0, y: 10.0 });
     s.selection.button_pressed(0);
+    s.selection.pointer_moved(Position { x: 30.0, y: 30.0 });
     let views = s.frame(|_| true, measure);
     assert_eq!(views.len(), 2);
     assert!(
         views
             .iter()
-            .all(|(_, v)| matches!(v, OutputView::Frame { clip: None, .. }))
-    );
-    s.selection.pointer_moved(Position { x: 30.0, y: 30.0 });
-    let views = s.frame(|_| true, measure);
-    assert!(
-        views
-            .iter()
-            .all(|(_, v)| matches!(v, OutputView::Frame { clip: Some(_), .. }))
+            .all(|(_, v)| matches!(v, OutputView::Frame { .. }))
     );
 }
 

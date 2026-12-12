@@ -140,3 +140,50 @@ fn a_drag_across_outputs_ends_on_the_output_it_ends_on() {
     assert_eq!(geometry(&info), (1000, 100, 500, 200));
     assert_eq!(info.selected_screen_info().name, "HEADLESS-2");
 }
+
+/// While dragging, the screen shows the backdrop around the selection, the desktop through
+/// a clear selection, and the border on its edge.
+#[test]
+fn a_drag_shows_the_backdrop_the_border_and_the_desktop_inside() {
+    let sway = sway_or_skip!(ONE);
+    let blue = waysip_app::Color {
+        r: 0.0,
+        g: 0.0,
+        b: 1.0,
+        a: 1.0,
+    };
+    let red = waysip_app::Color {
+        r: 1.0,
+        g: 0.0,
+        b: 0.0,
+        a: 1.0,
+    };
+    let desktop = sway.screenshot();
+    let info = select(
+        &sway,
+        (1280, 720),
+        move || {
+            WaySip::new()
+                .with_background_color(blue)
+                .with_border_text_color(red)
+                .with_border_weight(4.0)
+        },
+        |input| {
+            input.move_to(100, 100);
+            input.down();
+            input.move_to(500, 400);
+            let shot = testing::wait_for("the selection on screen", || {
+                let shot = sway.screenshot();
+                (shot.pixel(500, 250) == [255, 0, 0]).then_some(shot)
+            });
+            assert_eq!(shot.pixel(50, 50), [0, 0, 255], "the backdrop");
+            assert_eq!(shot.pixel(700, 600), [0, 0, 255], "the backdrop");
+            assert_eq!(shot.pixel(100, 250), [255, 0, 0], "the left border");
+            assert_eq!(shot.pixel(300, 400), [255, 0, 0], "the bottom border");
+            assert_eq!(shot.pixel(300, 250), desktop.pixel(300, 250), "inside");
+            input.up();
+        },
+    )
+    .expect("an area");
+    assert_eq!(geometry(&info), (100, 100, 400, 300));
+}

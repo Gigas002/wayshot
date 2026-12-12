@@ -1,11 +1,11 @@
 use super::*;
 use crate::testing::{FakePort, two_outputs};
-use waysip_core::{Position, Selection, SelectionType, Style};
+use waysip_core::{Position, Selection, SelectionType};
 
 fn selector(kind: SelectionType) -> Selector {
     let outputs = two_outputs();
     let screens = outputs.to_vec();
-    Selector::new(Selection::new(kind, screens), outputs, Style::default())
+    Selector::new(Selection::new(kind, screens), outputs)
 }
 
 const fn moved(x: f64, y: f64) -> Event {
@@ -150,7 +150,7 @@ fn editing_shows_the_crosshair_over_the_rectangle_only() {
     let outputs = two_outputs();
     let screens = outputs.to_vec();
     let selection = Selection::new(SelectionType::Area, screens).with_editing(true, None);
-    let mut s = Selector::new(selection, outputs, Style::default());
+    let mut s = Selector::new(selection, outputs);
     run(&mut port, &mut s).unwrap();
     assert_eq!(port.cursors, [true, true, false, true], "one a move");
     assert_eq!(s.area_info().unwrap().width(), 100);

@@ -22,9 +22,6 @@ pub(crate) const BLEND_COPY: BlendMode = BlendMode::new(Mix::Normal, Compose::Co
 /// Destination-over compositing (draws underneath what is already painted).
 pub(crate) const BLEND_DEST_OVER: BlendMode = BlendMode::new(Mix::Normal, Compose::DestOver);
 
-/// Default stroke width for predefined boxes (matching Cairo's default).
-const BOX_STROKE_WIDTH: f64 = 2.0;
-
 /// Curve flattening tolerance for handle circles.
 const HANDLE_TOLERANCE: f64 = 0.005;
 
@@ -60,7 +57,7 @@ pub fn filled_box(ctx: &mut RenderContext, [x, y, w, h]: [f64; 4], color: Color)
     let r = Rect::new(x, y, x + w, y + h).abs();
     set_color(ctx, color);
     ctx.fill_rect(&r);
-    ctx.set_stroke(Stroke::new(BOX_STROKE_WIDTH));
+    ctx.set_stroke(Stroke::new(crate::tokens::BOX_STROKE_WIDTH));
     ctx.stroke_rect(&r);
 }
 

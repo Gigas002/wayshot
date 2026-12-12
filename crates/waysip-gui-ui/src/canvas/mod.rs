@@ -200,6 +200,11 @@ impl Canvas {
         (*state.buffer).as_mut()[..len].to_vec()
     }
 
+    /// How many pixels a logical pixel is.
+    pub fn scale(&self) -> i32 {
+        self.scale
+    }
+
     /// The style it draws with.
     pub fn style(&self) -> &Style {
         &self.style

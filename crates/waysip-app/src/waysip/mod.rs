@@ -136,7 +136,7 @@ impl WaySip {
     pub fn get(self) -> Result<Option<AreaInfo>, WaySipError> {
         let mut overlay = Overlay::<Canvas>::connect(self.conn)?;
         let outputs = overlay.outputs();
-        let style = self.style.clone();
+        let style = self.style;
         overlay.show(move |_, buffer, size, scale| {
             Canvas::new(buffer, size, scale, style.clone()).map_err(|e| e.to_string())
         })?;
@@ -147,7 +147,7 @@ impl WaySip {
         if let Some(boxes) = self.predefined_boxes {
             selection = selection.with_boxes(boxes);
         }
-        let mut selector = Selector::new(selection, outputs, self.style);
+        let mut selector = Selector::new(selection, outputs);
         let ran = crate::ui::run(&mut overlay, &mut selector);
         let info = selector.area_info();
         overlay.close();

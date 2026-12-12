@@ -1,11 +1,10 @@
 //! The selector: on every output at once, from the start until a selection or Esc. Its
-//! state is the selection (waysip-core's rules) and what each output's last frame painted,
-//! so the next one repaints it.
+//! state is the selection (waysip-core's rules).
 
 pub(crate) mod view;
 pub(crate) mod view_model;
 
-use waysip_core::{AreaInfo, Position, Selection, SelectionType, Style};
+use waysip_core::{AreaInfo, Position, Selection, SelectionType};
 use waysip_wayland::OutputInfo;
 
 use view_model::OutputView;
@@ -19,29 +18,17 @@ pub(crate) struct Selector {
     /// What input has selected so far.
     pub selection: Selection,
     outputs: Vec<OutputInfo>,
-    style: Style,
-    /// Per output, what its last frame painted (`[x1, y1, x2, y2]`, surface coordinates).
-    regions: Vec<Option<[f64; 4]>>,
-    /// Whether the last frame had a start corner: the first frame with one repaints all.
-    drawn_with_start: bool,
 }
 
 impl Selector {
-    pub fn new(selection: Selection, outputs: Vec<OutputInfo>, style: Style) -> Self {
-        Self {
-            selection,
-            regions: vec![None; outputs.len()],
-            outputs,
-            style,
-            drawn_with_start: false,
-        }
+    pub fn new(selection: Selection, outputs: Vec<OutputInfo>) -> Self {
+        Self { selection, outputs }
     }
 
     /// Adds a hot-plugged output at the end of the overlay's order.
     pub fn add_output(&mut self, output: OutputInfo) {
         self.selection.add_output(output.clone());
         self.outputs.push(output);
-        self.regions.push(None);
     }
 
     /// `(x, y)` on output `output`'s surface, in the layout.
@@ -71,7 +58,6 @@ impl Selector {
         mut measure: impl FnMut(usize, &str) -> (i32, i32),
     ) -> Vec<(usize, OutputView)> {
         let sel = &self.selection;
-        let redraw_all = sel.start().is_some() && !self.drawn_with_start;
         let mut views = Vec::new();
         let panels = sel.kind() == SelectionType::Screen
             || sel.effective_kind() == SelectionType::Screen
@@ -93,18 +79,12 @@ impl Selector {
                 boxes: sel.boxes().unwrap_or_default(),
                 label,
                 handles: sel.editing(),
-                redraw_all,
             };
             for (index, output) in self.outputs.iter().enumerate() {
-                let (view, region) =
-                    view_model::frame(output, &area, &self.style, self.regions[index], |text| {
-                        measure(index, text)
-                    });
-                self.regions[index] = Some(region);
+                let view = view_model::frame(output, &area, |text| measure(index, text));
                 views.push((index, view));
             }
         }
-        self.drawn_with_start = sel.start().is_some();
         views
     }
 }

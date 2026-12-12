@@ -24,6 +24,9 @@ pub const PANEL_LINE_GAP: f64 = 5.0;
 /// The panel's box: its top-left corner, and how much wider and taller than its text.
 pub const PANEL_BOX: (f64, f64, f64, f64) = (5.0, 55.0, 10.0, 16.0);
 
+/// The outline of a predefined box, in its colour (Cairo's default stroke width).
+pub const BOX_STROKE_WIDTH: f64 = 2.0;
+
 /// The handles' outline width.
 pub const HANDLE_OUTLINE: f64 = 1.5;
 
