@@ -15,8 +15,9 @@
 
 # Repository
 
-This workspace also holds [waysip](./waysip), the area selector (imported from
-[waysip](https://github.com/waycrate/waysip) with its history), and its library crates.
+This workspace also holds [waysip](./crates/waysip), the area selector (imported from
+[waysip](https://github.com/waycrate/waysip) with its history), [waypicker](./crates/waypicker),
+the color picker, and their library crates ([crates/README.md](./crates/README.md)).
 
 # Portal integration
 
@@ -63,10 +64,10 @@ Interactively choose a window to capture:
 wayshot --choose-toplevel
 ```
 
-Pick a hex color code, using ImageMagick:
+Pick a hex color code, with [waypicker](./crates/waypicker):
 
 ```bash
-wayshot -G "$(waysip -p)" --stdout | convert - -format '%[pixel:p{0,0}]' txt:-|grep -E "#([A-Fa-f0-9]{6}|[A-Fa-f0-9]{3})" -o
+waysip -p | waypicker -f hex
 ```
 
 Shell completions:

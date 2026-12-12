@@ -8,6 +8,7 @@ members = [
 	"crates/wayshot-app",
 	"crates/waypicker-core",
 	"crates/waypicker-app",
+	"crates/waypicker",
 	"crates/waysip",
 	"crates/waysip-app",
 	"crates/waysip-core",

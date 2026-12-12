@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- `waypicker`, a new binary: `waypicker [-f plain|hex|hexalpha|rgb|rgba|hsl] [X,Y]` prints
+  the color of the pixel at a point, taken from the argument or from stdin
+  (`waysip -p | waypicker -f hex`); it replaces wayshot's removed `--color`.
+
 
 - waycapture-core: `Frame` (a captured buffer in the compositor's format, its transform,
   crop and place in the layout, over any memory) and `Frame::into_pixels`, which reads it
