@@ -618,3 +618,13 @@ this log doesn't hold. What is true: no frame was taken from KWin's node. A manu
 `gst-launch-1.0 pipewiresrc path=NODE` got none within 10 seconds, as `pipewiresrc` isn't
 linked without a session manager (waycast's own PipeWire test links ports with `pw-link`);
 that test wasn't extended to KWin.
+
+## 2026-12-13 KWin and sway live tests share one slot pool
+
+**Decision** (mine): the KWin harness takes sway's `live-slot-N` lock files instead of
+its own `kwin-slot-N`, both counting one slot per two CPUs. **Why**: with two pools, twice
+as many compositors ran at once; `scripts/stress.sh 20` then failed 15 of 860 runs, all in
+waycast's `shared_memory_frames_reach_a_pipewire_consumer` timing out waiting (10 s) for
+GStreamer's port: tests that ran 1-2 s took 90-130 s. The slot pool is the harnesses'
+load limit; it must count every compositor. Gates and stress were green before KWin tests
+existed (20 x 37 binaries).

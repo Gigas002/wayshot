@@ -2,9 +2,10 @@
 //!
 //! Each test starts its own `dbus-daemon` (a minimal config: no service activation) and
 //! `kwin_wayland --virtual` in a private temporary runtime directory, so tests run in
-//! parallel and never touch the desktop session's bus or compositor. At most one KWin per
-//! two CPUs runs at once across test processes, through lock files in a shared slots
-//! directory (`CARGO_TARGET_TMPDIR`). Programs run with [`KWin::command`] find a `.desktop`
+//! parallel and never touch the desktop session's bus or compositor. A KWin takes one of
+//! the slots `waycapture_wayland::testing`'s sways take (lock files `live-slot-N` in the
+//! shared slots directory, `CARGO_TARGET_TMPDIR`), so at most one compositor per two CPUs
+//! runs at once across test processes, KWin or sway. Programs run with [`KWin::command`] find a `.desktop`
 //! file granting them ScreenShot2, as an installed program has (the headless KWin 6.8.4
 //! answers without one). Without
 //! `kwin_wayland` or `dbus-daemon`, tests skip unless `WAYSHOT_KWIN_TESTS=1`, where they
@@ -56,7 +57,8 @@ struct Slot {
 }
 
 impl Slot {
-    /// One of a slot per two CPUs, named `kwin-slot-N` in `dir`, waiting when all are taken.
+    /// One of a slot per two CPUs, named `live-slot-N` in `dir` as sway's, waiting when all
+    /// are taken.
     fn take(dir: &Path) -> Self {
         let count = std::thread::available_parallelism().map_or(2, |n| (n.get() / 2).max(2));
         let open = |i: usize| {
@@ -64,7 +66,7 @@ impl Slot {
                 .create(true)
                 .truncate(false)
                 .write(true)
-                .open(dir.join(format!("kwin-slot-{i}")))
+                .open(dir.join(format!("live-slot-{i}")))
                 .expect("open live test slot file")
         };
         for i in 0..count {

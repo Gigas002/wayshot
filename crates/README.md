@@ -329,7 +329,6 @@ and what comes next. Each step is one commit with its tests, docs (README, `docs
    gbm 0.18 on `drm` 0.15): one `drm` is built. Back to crates.io `gbm` once it updates.
    Crates with git dependencies can't publish to crates.io: `waycast-vulkan` (ash) and
    `waycapture-wayland` (gbm) wait for releases.
-
 16. **KDE** (was Next 6; `kwin` features): `waycapture-kwin` takes screenshots over
    ScreenShot2 (zbus, the image read from a pipe), with a private headless KWin
    (`kwin_wayland --virtual` on a private `dbus-daemon`) for live tests. wayshot, waypicker

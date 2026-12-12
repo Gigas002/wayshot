@@ -283,6 +283,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- waycapture-kwin's test KWin takes the slots sway's test harness takes, so the live tests
+  never run twice as many compositors as there are slots.
 - wayfreeze-wayland: `freeze_images` uploads as ARGB or XRGB8888 (`upload_format`), the
   formats every compositor has: KWin refused XBGR8888, its own screenshots' format.
 - waysip: a surface configured to a new size while the compositor held its buffer kept
