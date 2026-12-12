@@ -487,3 +487,13 @@ effort 7) jxl-encoder's files are 2.7 times smaller and closer to the screenshot
 a screenshot against 0.2 s, and it needs no system library. libjxl is far faster at
 lossless and at low efforts. **Cost**: a lossless screenshot at effort 7 or more takes
 seconds with jxl-encoder (3 s at 7, 39 s at 9): `jxl-libjxl` is the build for that.
+
+## 2026-12-13 waysip's roundtrips: measured, none cut
+
+**Decision** (mine, Next 3): waysip's start keeps its roundtrips. **Why**: connecting
+takes three (`wl_display.sync`: the registry, the outputs, and the queue's first) and
+0.2 ms on a local sway; showing the overlay and the first frame took the rest, and that is
+what was cut (canvases start blank: 17.2 to 11.6 ms on two outputs; a font file instead of
+the system's fonts: 31.7 to 4.9 ms for the first label). **Alternatives**: binding the
+globals without the registry roundtrip (not possible: their names come from it).
+**Cost**: none.
