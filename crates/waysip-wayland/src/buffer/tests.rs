@@ -16,7 +16,6 @@ fn inert_shm() -> (Shm, QueueHandle<State>) {
 fn a_buffer_holds_its_pixels() {
     let (shm, qh) = inert_shm();
     let (mut buffer, _wl) = Buffer::new(&shm, &qh, (10, 3)).unwrap();
-    assert_eq!(layout((10, 3)).unwrap(), (40, 120));
     assert_eq!(buffer.as_mut().len(), 120);
     buffer.as_mut()[119] = 7;
 }

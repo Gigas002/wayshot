@@ -89,12 +89,8 @@ impl<C> Overlay<C> {
     /// [`WaylandError::Connect`] without a compositor; [`WaylandError::Protocol`] when it
     /// lacks the compositor, cursor-shape, shm, seat, xdg-output or wlr-layer-shell globals.
     pub fn connect(conn: Option<Connection>) -> Result<Self, WaylandError> {
-        let conn = match conn {
-            Some(conn) => conn,
-            None => {
-                Connection::connect_to_env().map_err(|e| WaylandError::Connect(e.to_string()))?
-            }
-        };
+        let conn =
+            waycapture_wayland::connect(conn).map_err(|e| WaylandError::Connect(e.to_string()))?;
         let (globals, mut queue) = registry_queue_init::<State>(&conn)
             .map_err(|e| WaylandError::Connect(e.to_string()))?;
         let qh = queue.handle();
@@ -103,17 +99,11 @@ impl<C> Overlay<C> {
         let cursor = Cursor::new(CursorShapeManager::bind(&globals, &qh)?);
         let shm =
             smithay_client_toolkit::shm::Shm::from(globals.bind::<WlShm, _, _>(&qh, 1..=1, ())?);
-        let has_seat = globals
-            .contents()
-            .with_list(|list| list.iter().any(|g| g.interface == "wl_seat"));
-        if !has_seat {
-            return Err(WaylandError::Protocol(BindError::NotPresent));
-        }
-        // smithay-client-toolkit binds xdg-output itself, and does without it: waysip can't.
-        let has_xdg_output = globals
-            .contents()
-            .with_list(|list| list.iter().any(|g| g.interface == "zxdg_output_manager_v1"));
-        if !has_xdg_output {
+        // smithay-client-toolkit binds the seat and xdg-output itself, and does without
+        // them: waysip can't.
+        if !waycapture_wayland::globals::missing(&globals, &["wl_seat", "zxdg_output_manager_v1"])
+            .is_empty()
+        {
             return Err(WaylandError::Protocol(BindError::NotPresent));
         }
         let layer_shell = LayerShell::bind(&globals, &qh)?;

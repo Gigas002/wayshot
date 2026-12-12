@@ -1,7 +1,8 @@
-//! A surface's pixels: shared memory from smithay-client-toolkit, mapped here and shared
-//! with the compositor.
+//! A surface's pixels: shared memory from `waycapture-wayland`'s pools, drawn here and
+//! read by the compositor.
 
-use smithay_client_toolkit::shm::{CreatePoolError, Shm, raw::RawPool};
+use smithay_client_toolkit::shm::Shm;
+use waycapture_wayland::shm::{Layout, Pool, ShmError};
 use wayland_client::QueueHandle;
 use wayland_client::protocol::{wl_buffer::WlBuffer, wl_shm};
 
@@ -17,27 +18,12 @@ const BYTES_PER_PIXEL: i32 = 4;
 /// A surface's pixels as bytes, premultiplied ARGB in native order, row by row. The
 /// compositor reads the same memory.
 #[derive(Debug)]
-pub struct Buffer(RawPool);
+pub struct Buffer(Pool);
 
 impl AsMut<[u8]> for Buffer {
     fn as_mut(&mut self) -> &mut [u8] {
-        self.0.mmap()
+        self.0.bytes()
     }
-}
-
-/// The stride and byte length of `(width, height)` pixels.
-pub(crate) fn layout((width, height): (i32, i32)) -> Result<(i32, i32), WaylandError> {
-    let error = |reason: &str| WaylandError::Buffer {
-        width,
-        height,
-        source: std::io::Error::other(reason.to_string()),
-    };
-    let stride = width
-        .checked_mul(BYTES_PER_PIXEL)
-        .filter(|s| *s > 0 && height > 0)
-        .ok_or_else(|| error("not a size"))?;
-    let len = stride.checked_mul(height).ok_or_else(|| error("too big"))?;
-    Ok((stride, len))
 }
 
 impl Buffer {
@@ -48,16 +34,20 @@ impl Buffer {
         qh: &QueueHandle<State>,
         (width, height): (i32, i32),
     ) -> Result<(Self, WlBuffer), WaylandError> {
-        let (stride, len) = layout((width, height))?;
-        let mut pool = RawPool::new(len as usize, shm).map_err(|e| WaylandError::Buffer {
+        let error = |source| WaylandError::Buffer {
             width,
             height,
-            source: match e {
-                CreatePoolError::Create(e) => e,
-                CreatePoolError::Global(e) => std::io::Error::other(e),
-            },
+            source,
+        };
+        let layout = Layout::packed(width, height, BYTES_PER_PIXEL)
+            .ok_or_else(|| error(std::io::Error::other("not a size that fits")))?;
+        let mut pool = Pool::new(shm, &layout).map_err(|e| {
+            error(match e {
+                ShmError::Io(e) => e,
+                other => std::io::Error::other(other.to_string()),
+            })
         })?;
-        let buffer = pool.create_buffer(0, width, height, stride, wl_shm::Format::Argb8888, (), qh);
+        let buffer = pool.buffer(&layout, wl_shm::Format::Argb8888, (), qh);
         Ok((Self(pool), buffer))
     }
 }

@@ -176,9 +176,7 @@ impl std::fmt::Debug for WayshotRegisters {
 impl WayshotConnection {
     /// Connects to the default Wayland display from the environment (`WAYLAND_DISPLAY` / `WAYLAND_SOCKET`).
     pub fn new() -> Result<Self> {
-        let conn = Connection::connect_to_env()?;
-
-        Self::from_connection(conn)
+        Self::from_connection(crate::connect(None)?)
     }
 
     fn check_toplevel_protocols(&mut self) {
@@ -528,7 +526,7 @@ impl WayshotConnection {
     ) -> Result<(FrameFormat, FrameGuard)> {
         let (state, frame, frame_format) =
             self.capture_output_frame_get_state_shm(output, cursor_overlay as i32, capture_region)?;
-        let pool = match FramePool::owned(&self.registers.shm, frame_format.byte_size()) {
+        let pool = match FramePool::owned(&self.registers.shm, &frame_format) {
             Ok(pool) => pool,
             Err(e) => {
                 frame.destroy();
@@ -1336,7 +1334,7 @@ impl WayshotConnection {
     ) -> Result<(FrameFormat, FrameGuard)> {
         let (state, frame, frame_format) =
             self.capture_toplevel_frame_get_state_shm(toplevel, cursor_overlay)?;
-        let pool = match FramePool::owned(&self.registers.shm, frame_format.byte_size()) {
+        let pool = match FramePool::owned(&self.registers.shm, &frame_format) {
             Ok(pool) => pool,
             Err(e) => {
                 frame.destroy();

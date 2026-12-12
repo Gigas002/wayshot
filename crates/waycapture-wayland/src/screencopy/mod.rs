@@ -6,7 +6,9 @@ use std::os::fd::AsFd;
 use gbm::BufferObject;
 use image::{ColorType, DynamicImage, EncodableLayout, RgbImage, RgbaImage};
 use memmap2::MmapMut;
-use smithay_client_toolkit::shm::{Shm, raw::RawPool};
+use smithay_client_toolkit::shm::Shm;
+
+use crate::shm::{self, Layout};
 use waycapture_core::{ColorFormat, extract_frame_pixels};
 use wayland_client::{
     QueueHandle,
@@ -37,21 +39,20 @@ impl<F: FnMut()> Drop for OnDrop<F> {
 pub(crate) enum FramePool {
     /// A pool over memory the caller passed as a file descriptor.
     Fd(WlShmPool),
-    /// A pool over memory smithay-client-toolkit created, owned here (destroyed on drop).
-    Owned(RawPool),
+    /// A pool over memory this crate created, owned here (destroyed on drop), for frames
+    /// of `Layout`.
+    Owned(shm::Pool, Layout),
 }
 
 impl FramePool {
-    /// A pool of `len` bytes over new anonymous shared memory.
-    pub(crate) fn owned(shm: &Shm, len: u64) -> Result<Self> {
-        let len = usize::try_from(len).map_err(|_| Error::BufferTooSmall)?;
-        let pool = RawPool::new(len, shm).map_err(|e| match e {
-            smithay_client_toolkit::shm::CreatePoolError::Create(e) => Error::Io(e),
-            smithay_client_toolkit::shm::CreatePoolError::Global(e) => {
-                Error::ProtocolNotFound(e.to_string())
-            }
+    /// A pool for one frame of `format` over new anonymous shared memory.
+    pub(crate) fn owned(shm: &Shm, format: &FrameFormat) -> Result<Self> {
+        let layout = format.layout()?;
+        let pool = shm::Pool::new(shm, &layout).map_err(|e| match e {
+            shm::ShmError::Io(e) => Error::Io(e),
+            shm::ShmError::NoShm(e) => Error::ProtocolNotFound(e),
         })?;
-        Ok(Self::Owned(pool))
+        Ok(Self::Owned(pool, layout))
     }
 
     /// A `wl_buffer` of `format`'s size at the start of the pool.
@@ -67,16 +68,14 @@ impl FramePool {
         );
         match self {
             Self::Fd(pool) => pool.create_buffer(0, width, height, stride, format.format, qh, ()),
-            Self::Owned(pool) => {
-                pool.create_buffer(0, width, height, stride, format.format, (), qh)
-            }
+            Self::Owned(pool, layout) => pool.buffer(layout, format.format, (), qh),
         }
     }
 
     fn wl_shm_pool(&self) -> &WlShmPool {
         match self {
             Self::Fd(pool) => pool,
-            Self::Owned(pool) => pool.pool(),
+            Self::Owned(pool, _) => pool.wl_shm_pool(),
         }
     }
 }
@@ -100,7 +99,7 @@ impl FrameGuard {
 
     /// Maps the pool's memory, when this crate created it, to read the captured pixels.
     pub(crate) fn map_owned(&self) -> Result<MmapMut> {
-        let FramePool::Owned(pool) = &self.pool else {
+        let FramePool::Owned(pool, _) = &self.pool else {
             return Err(Error::Unsupported(
                 "the frame's memory belongs to the caller".to_string(),
             ));
@@ -214,6 +213,21 @@ pub(crate) fn allocate_dmabuf<T: std::os::fd::AsFd>(
 }
 
 impl FrameFormat {
+    /// The frame's layout in shared memory.
+    ///
+    /// # Errors
+    ///
+    /// [`Error::BufferTooSmall`] for a size that isn't positive or doesn't fit.
+    pub(crate) fn layout(&self) -> Result<Layout> {
+        let int = |n: u32| i32::try_from(n).map_err(|_| Error::BufferTooSmall);
+        Layout::with_stride(
+            int(self.size.width)?,
+            int(self.size.height)?,
+            int(self.stride)?,
+        )
+        .ok_or(Error::BufferTooSmall)
+    }
+
     /// Total buffer size in bytes (`stride * height`).
     pub fn byte_size(&self) -> u64 {
         u64::from(self.stride) * u64::from(self.size.height)

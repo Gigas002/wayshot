@@ -172,7 +172,15 @@ fn owned_pool_maps_its_memory_for_reading() {
     // An inert wl_shm still gets real memory: the pool request goes nowhere, the memfd exists.
     let conn = dummy_conn();
     let shm = smithay_client_toolkit::shm::Shm::from(inert::<wl_shm::WlShm>(&conn));
-    let pool = FramePool::owned(&shm, 4096).expect("an owned pool");
+    let format = FrameFormat {
+        format: wl_shm::Format::Argb8888,
+        size: Size {
+            width: 32,
+            height: 32,
+        },
+        stride: 128,
+    };
+    let pool = FramePool::owned(&shm, &format).expect("an owned pool");
     let guard = FrameGuard {
         buffer: inert(&conn),
         pool,
@@ -190,14 +198,18 @@ fn owned_pool_maps_its_memory_for_reading() {
 fn owned_pool_too_large_for_memory_is_an_error() {
     let conn = dummy_conn();
     let shm = smithay_client_toolkit::shm::Shm::from(inert::<wl_shm::WlShm>(&conn));
-    if usize::BITS < 64 {
-        assert!(matches!(
-            FramePool::owned(&shm, u64::MAX),
-            Err(crate::Error::BufferTooSmall)
-        ));
-    } else {
-        assert!(FramePool::owned(&shm, u64::MAX).is_err());
-    }
+    let huge = FrameFormat {
+        format: wl_shm::Format::Argb8888,
+        size: Size {
+            width: u32::MAX,
+            height: u32::MAX,
+        },
+        stride: u32::MAX,
+    };
+    assert!(matches!(
+        FramePool::owned(&shm, &huge),
+        Err(crate::Error::BufferTooSmall)
+    ));
 }
 
 fn dummy_conn() -> wayland_client::Connection {

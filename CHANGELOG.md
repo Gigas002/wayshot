@@ -45,6 +45,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   still take floats and ignore a label. waysip-core's `BoxInfoError::InvalidBoxCoordsString`
   and `InvalidBoxSizeString` are now `BoxInfoError::Syntax`, so a malformed `waysip -b`
   line reads like `Invalid box: invalid geometry: expected 'x,y', got 'not'`.
+- waycapture-wayland (no features needed): `shm::Layout` and `shm::Pool` make shared memory
+  for `wl_buffer`s, and `connect` / `globals::missing` reach the compositor; waycapture's
+  owned frame pools and waysip-wayland's surface buffers and connection use them. A frame
+  whose byte size doesn't fit wl_shm's `i32` is now `Error::BufferTooSmall` up front.
 - waycapture-wayland: outputs come from smithay-client-toolkit's `OutputState` on one
   long-lived registry queue, so `refresh_outputs` sees outputs plugged in or unplugged since
   the connection opened. Without `zxdg_output_manager_v1` v3 the connection now fails with
