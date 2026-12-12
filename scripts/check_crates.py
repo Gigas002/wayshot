@@ -9,12 +9,22 @@ which workspace crates each crate may depend on, which crates and restricted lib
 tests may add, and which restricted libraries it may use; the restricted libraries are listed between
 `<!-- restricted:begin -->` and `<!-- restricted:end -->`. Its mermaid diagram must show
 exactly the table's edges. Exits 1 listing every violation, 0 when all hold.
+
+`crates/EXCEPTIONS.toml`, when it exists, lists where the code doesn't follow the rules
+yet; those violations are accepted, and an entry that matches no violation is an error:
+
+    missing = ["crate", ...]           # in the table, not in the workspace yet
+
+    [crate]
+    deps = ["workspace-crate", ...]    # dependencies the table doesn't allow yet
+    restricted = ["library", ...]      # restricted libraries the table doesn't allow yet
 """
 
 import json
 import re
 import subprocess
 import sys
+import tomllib
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -22,6 +32,26 @@ README = next(
     (p for p in (ROOT / "crates" / "README.md", ROOT / "docs" / "CRATES.md") if p.exists()),
     ROOT / "crates" / "README.md",
 )
+
+
+EXCEPTIONS = ROOT / "crates" / "EXCEPTIONS.toml"
+
+
+def exceptions():
+    """The accepted violations of EXCEPTIONS.toml, as (kind, crate, name) keys."""
+    if not EXCEPTIONS.exists():
+        return set()
+    with EXCEPTIONS.open("rb") as file:
+        data = tomllib.load(file)
+    keys = {("missing", crate, None) for crate in data.pop("missing", [])}
+    for crate, entry in data.items():
+        if not isinstance(entry, dict):
+            sys.exit(f"{EXCEPTIONS.name}: `{crate}` must be a table")
+        for kind, values in entry.items():
+            if kind not in ("deps", "restricted"):
+                sys.exit(f"{EXCEPTIONS.name}: [{crate}] has `{kind}` (deps, restricted)")
+            keys |= {(kind, crate, name) for name in values}
+    return keys
 
 
 def names(text):
@@ -96,23 +126,31 @@ def main():
     meta = json.loads(run.stdout)
     workspace = {p["name"] for p in meta["packages"]}
     errors = []
+    found = set()
+
+    def violation(key, message):
+        """A violation EXCEPTIONS.toml may accept."""
+        found.add(key)
+        errors.append((key, message))
 
     for crate in sorted(workspace - table.keys()):
-        errors.append(f"`{crate}` is in the workspace but not in the table")
+        errors.append((None, f"`{crate}` is in the workspace but not in the table"))
     for crate in sorted(table.keys() - workspace):
-        errors.append(f"`{crate}` is in the table but not in the workspace")
+        violation(("missing", crate, None), f"`{crate}` is in the table but not in the workspace")
     for crate, rule in sorted(table.items()):
         for lib in sorted(rule["restricted"] - restricted):
-            errors.append(f"`{crate}` lists `{lib}`, which isn't a restricted library")
+            errors.append((None, f"`{crate}` lists `{lib}`, which isn't a restricted library"))
         for name in sorted(rule["dev"] - table.keys() - restricted):
-            errors.append(f"`{crate}`'s tests list `{name}`: neither a crate nor a restricted library")
+            errors.append(
+                (None, f"`{crate}`'s tests list `{name}`: neither a crate nor a restricted library")
+            )
 
     table_edges = {(c, d) for c, r in table.items() for d in r["deps"]}
     drawn = diagram(text)
     for a, b in sorted(drawn - table_edges):
-        errors.append(f"the diagram has {a} --> {b}, the table doesn't")
+        errors.append((None, f"the diagram has {a} --> {b}, the table doesn't"))
     for a, b in sorted(table_edges - drawn):
-        errors.append(f"the table has {a} --> {b}, the diagram doesn't")
+        errors.append((None, f"the table has {a} --> {b}, the diagram doesn't"))
 
     for package in sorted(meta["packages"], key=lambda p: p["name"]):
         crate = package["name"]
@@ -125,11 +163,24 @@ def main():
                 allowed = rule["deps"] | (rule["dev"] if dev else set())
                 if name not in allowed:
                     kind = "a dev-dependency" if dev else "a dependency"
-                    errors.append(f"`{crate}` has {kind} on `{name}`, not allowed")
+                    message = f"`{crate}` has {kind} on `{name}`, not allowed"
+                    if dev:
+                        errors.append((None, message))
+                    else:
+                        violation(("deps", crate, name), message)
             elif name in restricted:
                 allowed = rule["restricted"] | (rule["dev"] if dev else set())
                 if name not in allowed:
-                    errors.append(f"`{crate}` depends on `{name}`, restricted to other crates")
+                    violation(
+                        ("restricted", crate, name),
+                        f"`{crate}` depends on `{name}`, restricted to other crates",
+                    )
+
+    accepted = exceptions()
+    errors = [message for key, message in errors if key is None or key not in accepted]
+    for kind, crate, name in sorted(accepted - found, key=str):
+        what = f"`{crate}`" if name is None else f"[{crate}] {kind} `{name}`"
+        errors.append(f"{EXCEPTIONS.name}: {what} matches no violation; remove it")
 
     where = README.relative_to(ROOT)
     if errors:
@@ -137,7 +188,8 @@ def main():
         for e in errors:
             print(f"  {e}")
         return 1
-    print(f"{len(workspace)} crates follow {where}")
+    note = f", {len(accepted)} exception(s)" if accepted else ""
+    print(f"{len(workspace)} crates follow {where}{note}")
     return 0
 
 
