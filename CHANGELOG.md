@@ -13,6 +13,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - waycapture-core: `Frame` (a captured buffer in the compositor's format, its transform,
   crop and place in the layout, over any memory) and `Frame::into_pixels`, which reads it
   upright, cropped and packed as `Pixels`.
+- waycapture-core `image` feature (`image` without codecs): `Frame::into_image`,
+  `Pixels::into_image`, `compose::scale_up` and `compose::compose`, which turns frames into
+  one image of a region, scaling lower-scale outputs up and leaving gaps transparent.
 - waycapture-wayland `testing`: `Sway::window` opens a mapped xdg-shell window in the private
   sway, for live tests of the toplevel list and toplevel capture.
 - waycapture-wayland `testing`: `Sway::start_gpu` and `sway_gpu_or_skip!` start a private

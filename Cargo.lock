@@ -2701,6 +2701,7 @@ dependencies = [
 name = "waycapture-core"
 version = "1.9.0"
 dependencies = [
+ "image",
  "thiserror",
 ]
 

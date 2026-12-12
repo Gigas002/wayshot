@@ -10,8 +10,14 @@ homepage.workspace = true
 keywords.workspace = true
 readme = "README.md"
 
+[features]
+# Frames into one image (`compose`): reading, scaling up and compositing, with `image`
+# but none of its codecs.
+image = ["dep:image"]
+
 [dependencies]
 thiserror.workspace = true
+image = { workspace = true, optional = true }
 
 [lints]
 workspace = true
