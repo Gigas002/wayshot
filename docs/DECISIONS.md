@@ -539,3 +539,20 @@ alterization/g, branch = "master" }` (gbm 0.18.0 with `drm` 0.15, its commit of
 now `Cargo.lock` has one. Back to crates.io `gbm` once it releases on `drm` 0.15.
 **Cost**: a git dependency: waycapture-wayland (and what depends on it) can't publish to
 crates.io until then.
+
+## 2026-12-13 waycapture-kwin: blocking zbus, raw images from a pipe, a headless KWin
+
+**Decision** (mine, Next 6, within the plan's ScreenShot2 over zbus): `zbus` 5 with
+`blocking-api` and `async-io` (no tokio: the capture port is synchronous, one call a
+screenshot). Each call passes a pipe with `native-resolution` and `include-cursor`; a
+thread reads the pipe while KWin answers, as a full screen is larger than a pipe's buffer.
+KWin's 32-bit `QImage` formats (RGB32/ARGB32 = XRGB/ARGB8888, RGBX/RGBA8888 =
+XBGR/ABGR8888) map to the frame formats of the same bytes; others are an error naming the
+number. The live tests start their own `dbus-daemon` (a config without service activation)
+and `kwin_wayland --virtual` in a temp runtime dir, one per two CPUs as sway's;
+`WAYSHOT_KWIN_TESTS=1` makes a missing KWin fail (separate from `WAYSHOT_LIVE_TESTS`, as
+KWin isn't on every machine with sway). **Observed**: KWin 6.8.4 headless answered a
+caller without a `.desktop` file; the grant is shipped anyway, as the plan says (not
+tried on a real Plasma session, which the rules keep me from touching).
+**Alternatives**: the XDG screenshot portal (a dialog per capture; not the plan);
+`tokio` (a runtime for one blocking call).

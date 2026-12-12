@@ -2,6 +2,7 @@
 resolver = "3"
 members = [
 	"crates/waycapture-core",
+	"crates/waycapture-kwin",
 	"crates/waycapture-wayland",
 	"crates/wayshot",
 	"crates/wayshot-core",
@@ -37,6 +38,7 @@ edition = "2024"
 
 [workspace.dependencies]
 waycapture-core = { version = "0.1.0", path = "./crates/waycapture-core" }
+waycapture-kwin = { version = "0.1.0", path = "./crates/waycapture-kwin" }
 waycapture-wayland = { version = "0.1.0", path = "./crates/waycapture-wayland", default-features = false }
 wayfreeze-app = { version = "0.1.0", path = "./crates/wayfreeze-app", default-features = false }
 wayfreeze-wayland = { version = "0.1.0", path = "./crates/wayfreeze-wayland" }
@@ -83,6 +85,8 @@ serde_json = "1"
 shellexpand = "3.1"
 tempfile = "3.27"
 thiserror = "2"
+# KWin's ScreenShot2 (waycapture-kwin): blocking calls; async-io, not tokio.
+zbus = { version = "5.19", default-features = false, features = ["blocking-api", "async-io"] }
 toml = { version = "1.2", default-features = false, features = ["parse", "serde"] }
 tracing = "0.1"
 tracing-subscriber = "0.3"

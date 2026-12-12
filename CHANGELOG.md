@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- waycapture-kwin: screenshots on KDE through KWin's ScreenShot2 over D-Bus (screens, areas,
+  windows, the workspace), read raw from a pipe; with `testing`, a private headless KWin.
 - waycast-vulkan: `VulkanBackend`, a GPU backend on Vulkan (`ash` from git) that imports a
   dmabuf with its DRM format modifier and copies it into host memory; on the first GPU
   that can, or the one behind a render node. waycast-app and waycast have a `vulkan`
