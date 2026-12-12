@@ -1,0 +1,20 @@
+[package]
+name = "waypicker-app"
+description = "waypicker's use case: the color of the pixel at a point"
+version.workspace = true
+authors.workspace = true
+edition.workspace = true
+license = "GPL-3.0-or-later"
+repository.workspace = true
+homepage.workspace = true
+keywords.workspace = true
+readme = "README.md"
+
+[dependencies]
+waycapture-core.workspace = true
+waycapture-wayland = { workspace = true, features = ["capture"] }
+waypicker-core.workspace = true
+thiserror.workspace = true
+
+[lints]
+workspace = true

@@ -35,6 +35,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `Color` (`hsl`, `format`) and `ColorOutput` (named `plain`, `hex`, `hexalpha`, `rgb`,
   `rgba`, `hsl`), with `parse_point` (`X,Y` or `X,Y WxH`) and the `PixelSource` port.
   waycapture-core no longer has `ColorOutput`, `format_pixel` or `rgb_to_hsl`.
+- New crate `waypicker-app` (GPL-3.0-or-later): `pick` (the color at a point, formatted)
+  over the `PixelSource` port, and `WaylandSource`, which captures the one logical pixel
+  and reads it from the frame without an image library.
 
 - New crate `wayshot-core`: wayshot's encoding formats, their codecs and encoder settings
   move there from the binary (its `jpeg`, `pnm`, `qoi`, `webp`, `avif`, `jxl` and

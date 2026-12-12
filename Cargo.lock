@@ -2864,6 +2864,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "waypicker-app"
+version = "1.9.0"
+dependencies = [
+ "thiserror",
+ "waycapture-core",
+ "waycapture-wayland",
+ "waypicker-core",
+]
+
+[[package]]
 name = "waypicker-core"
 version = "1.9.0"
 dependencies = [
