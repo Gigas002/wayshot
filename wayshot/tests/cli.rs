@@ -90,6 +90,24 @@ fn bad_usage_and_config_exit_2() {
     assert_eq!(out.status.code(), Some(2));
 }
 
+/// Options of the selection that left wayshot exit 2, naming the option, before Wayland.
+#[test]
+fn removed_selection_options_exit_2() {
+    let out = wayshot(&["--no-freeze"]);
+    assert_eq!(out.status.code(), Some(2));
+    assert!(String::from_utf8_lossy(&out.stderr).contains("--no-freeze"));
+
+    let (_home, home) = testing::temp_home();
+    let cfg_dir = home.join("config/wayshot");
+    std::fs::create_dir_all(&cfg_dir).unwrap();
+    let cfg_path = cfg_dir.join("config.toml");
+    std::fs::write(&cfg_path, "[base]\nfreeze = true\n").unwrap();
+    let out = wayshot_in(&home, &["--list-outputs"]);
+    assert_eq!(out.status.code(), Some(2));
+    let err = String::from_utf8_lossy(&out.stderr);
+    assert!(err.contains("freeze"), "{err}");
+}
+
 #[test]
 fn missing_compositor_exits_1_cleanly() {
     let out = wayshot(&["--list-outputs"]);

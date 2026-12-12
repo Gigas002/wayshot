@@ -95,7 +95,6 @@ fn example_config_matches_settings_defaults() {
         Settings::resolve(&Cli::parse_from(["wayshot", "-"]), &FileConfig::default()).unwrap();
 
     assert_eq!(from_example.cursor, from_empty.cursor);
-    assert_eq!(from_example.freeze, from_empty.freeze);
     assert_eq!(from_example.delay, from_empty.delay);
     assert_eq!(from_example.encoding, from_empty.encoding);
     assert_eq!(from_example.stdout_print, from_empty.stdout_print);
@@ -140,7 +139,6 @@ fn load_parses_a_full_config_file() {
 [base]
 output = "eDP-1"
 cursor = true
-freeze = false
 delay = 100
 clipboard = true
 file = true
@@ -165,7 +163,6 @@ background_color = "#222222ff"
     let base = config.base.expect("base section present");
     assert_eq!(base.output.as_deref(), Some("eDP-1"));
     assert_eq!(base.cursor, Some(true));
-    assert_eq!(base.freeze, Some(false));
     assert_eq!(base.delay, Some(100));
     assert_eq!(base.clipboard, Some(true));
     assert_eq!(base.notifications, Some(false));
@@ -199,4 +196,12 @@ fn default_path_ends_with_wayshot_config_toml_or_is_empty() {
     assert!(
         s.is_empty() || s.ends_with("wayshot/config.toml") || s.ends_with("wayshot\\config.toml")
     );
+}
+
+#[test]
+fn removed_freeze_key_is_rejected_by_name() {
+    let path = write_temp_toml("freeze", "[base]\nfreeze = true\n");
+    let err = FileConfig::load_required(&path).unwrap_err();
+    let _ = std::fs::remove_file(&path);
+    assert!(err.to_string().contains("freeze"), "{err}");
 }

@@ -130,7 +130,6 @@ pub(crate) fn default_path() -> PathBuf {
 pub(crate) struct BaseConfig {
     pub(crate) output: Option<String>,
     pub(crate) cursor: Option<bool>,
-    pub(crate) freeze: Option<bool>,
     pub(crate) delay: Option<u32>,
     pub(crate) clipboard: Option<bool>,
     pub(crate) file: Option<bool>,

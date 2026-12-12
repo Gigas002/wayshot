@@ -29,7 +29,7 @@ fn config_with_base(base: BaseConfig) -> FileConfig {
     }
 }
 
-// ─── cursor / freeze / delay precedence ────────────────────────────────────
+// ─── cursor / delay precedence ─────────────────────────────────────────────
 
 #[test]
 fn cursor_precedence() {
@@ -53,30 +53,6 @@ fn cursor_precedence() {
         ..BaseConfig::default()
     });
     assert!(Settings::resolve(&cli(&[]), &config).unwrap().cursor);
-}
-
-#[test]
-fn freeze_precedence() {
-    assert!(
-        Settings::resolve(&cli(&[]), &FileConfig::default())
-            .unwrap()
-            .freeze
-    );
-    let config = config_with_base(BaseConfig {
-        freeze: Some(true),
-        ..BaseConfig::default()
-    });
-    assert!(
-        !Settings::resolve(&cli(&["--no-freeze"]), &config)
-            .unwrap()
-            .freeze
-    );
-
-    let config = config_with_base(BaseConfig {
-        freeze: Some(false),
-        ..BaseConfig::default()
-    });
-    assert!(!Settings::resolve(&cli(&[]), &config).unwrap().freeze);
 }
 
 #[test]

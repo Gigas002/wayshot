@@ -35,7 +35,6 @@ fn no_args_uses_defaults() {
     assert!(cli.toplevel.is_none());
     assert!(!cli.choose_toplevel);
     assert!(!cli.cursor);
-    assert!(!cli.no_freeze);
     assert!(cli.delay.is_none());
     assert!(cli.encoding.is_none());
     assert!(cli.file_name_format.is_none());
@@ -201,10 +200,14 @@ fn independent_capture_target_flags_parse_together_fine() {
 }
 
 #[test]
-fn cursor_and_no_freeze_flags() {
-    let cli = parse(&["--cursor", "--no-freeze"]).unwrap();
-    assert!(cli.cursor);
-    assert!(cli.no_freeze);
+fn cursor_flag() {
+    assert!(parse(&["--cursor"]).unwrap().cursor);
+}
+
+#[test]
+fn no_freeze_flag_is_unknown() {
+    // Freezing is no longer wayshot's choice.
+    assert!(parse(&["--no-freeze"]).is_err());
 }
 
 #[test]

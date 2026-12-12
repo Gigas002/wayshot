@@ -53,9 +53,9 @@ Wayshot - Screenshot tool for compositors implementing zwlr_screencopy_v1 such a
 ## Capture target (what to capture)
 
 *-g*, *--geometry*
-	Interactively select a screen region to capture. By default the screen is frozen before the
-	selection overlay is shown, giving a stable view for precise selection. Use *--no-freeze* to
-	select on the live display and capture after selection. _Requires the_ *selector* _feature._
+	Interactively select a screen region to capture. The screen is frozen before the
+	selection overlay is shown, giving a stable view for precise selection. _Requires the_
+	*selector* _feature._
 
 	To capture a region you already know (e.g. from *slurp*(1)), use *--geometry-string* instead.
 
@@ -88,11 +88,6 @@ Wayshot - Screenshot tool for compositors implementing zwlr_screencopy_v1 such a
 
 *-c*, *--cursor*
 	Include the cursor in the screenshot.
-
-*--no-freeze*
-	Do not freeze the screen when selecting a region (*--geometry*).
-	Selection is done on the live display; the capture is taken after selection.
-	Config: *[base] freeze* (see wayshot(5)).
 
 *--delay* _MS_
 	Wait _MS_ milliseconds before taking the screenshot. No delay when omitted.

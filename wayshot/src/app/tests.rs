@@ -75,7 +75,6 @@ impl Backend for FakeBackend {
         &mut self,
         _mode: &CaptureMode,
         _cursor: bool,
-        _freeze: bool,
     ) -> Result<(DynamicImage, ShotResult), AppError> {
         if let Some(msg) = &self.capture_err {
             return Err(AppError::NotFound(msg.clone()));

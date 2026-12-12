@@ -53,8 +53,6 @@ pub(crate) struct Settings {
     pub(crate) command: Command,
     /// Whether to render the cursor in the captured image.
     pub(crate) cursor: bool,
-    /// When true, freeze the screen before region/point selection; when false, select live.
-    pub(crate) freeze: bool,
     /// Milliseconds to wait before capturing; `None` means no delay.
     pub(crate) delay: Option<u32>,
     /// Final encoding format, after resolving extension / flag / config precedence.
@@ -88,7 +86,6 @@ impl Default for Settings {
         Self {
             command: Command::Screenshot(CaptureMode::All),
             cursor: false,
-            freeze: true,
             delay: None,
             encoding: EncodingFormat::Png,
             encoding_mismatch_warning: None,
@@ -118,7 +115,6 @@ impl Settings {
         let encoding_cfg = config.encoding.as_ref();
 
         let cursor = cli.cursor || base.and_then(|b| b.cursor).unwrap_or(defaults.cursor);
-        let freeze = !cli.no_freeze && base.and_then(|b| b.freeze).unwrap_or(defaults.freeze);
         let delay = cli.delay.or_else(|| base.and_then(|b| b.delay));
 
         let input_encoding: Option<EncodingFormat> =
@@ -165,7 +161,6 @@ impl Settings {
         Ok(Self {
             command,
             cursor,
-            freeze,
             delay,
             encoding,
             encoding_mismatch_warning,

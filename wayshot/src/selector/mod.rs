@@ -37,7 +37,7 @@ fn color_from_hex(rgba_hex: String) -> Result<libwaysip::Color, String> {
         .map_err(|e| format!("Failed to parse color \"{rgba_hex}\" as rgba hex: {e}"))
 }
 
-/// Runs WaySip area selection and returns the chosen region. Used for both freeze and live paths.
+/// Runs WaySip area selection on the frozen screen and returns the chosen region.
 pub(crate) fn get_region_area(
     conn: &WayshotConnection,
     foreground_color: Option<String>,

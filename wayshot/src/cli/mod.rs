@@ -130,11 +130,6 @@ pub(crate) struct Cli {
     #[arg(short, long)]
     pub(crate) cursor: bool,
 
-    /// Do not freeze the screen when selecting a region (geometry) or a point (color picker).
-    /// Selection happens on the live display; the capture is taken after selection.
-    #[arg(long)]
-    pub(crate) no_freeze: bool,
-
     /// Wait this many milliseconds before taking the screenshot. No delay when unset.
     #[arg(long, value_name = "MS")]
     pub(crate) delay: Option<u32>,

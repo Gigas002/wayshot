@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Removed
 
 - wayshot: `--color` and the `color_picker` feature; colour picking leaves wayshot.
+- wayshot: `--no-freeze` and `[base] freeze`; a config with `freeze` exits 2 naming it.
 
 ### Added
 

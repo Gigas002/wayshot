@@ -73,7 +73,6 @@ pub(crate) trait Backend {
         &mut self,
         mode: &CaptureMode,
         cursor: bool,
-        freeze: bool,
     ) -> Result<(DynamicImage, ShotResult), AppError>;
     fn write_file(&mut self, path: &Path, bytes: &[u8]) -> Result<(), AppError>;
     #[cfg(feature = "clipboard")]
@@ -110,7 +109,7 @@ pub(crate) fn run(
             if let Some(ms) = settings.delay {
                 backend.sleep(Duration::from_millis(u64::from(ms)));
             }
-            match backend.capture(mode, settings.cursor, settings.freeze) {
+            match backend.capture(mode, settings.cursor) {
                 Ok((image_buffer, shot_result)) => {
                     let encoded = encoding::encode_image(
                         &image_buffer,
@@ -225,7 +224,6 @@ impl Backend for WaylandBackend {
         &mut self,
         mode: &CaptureMode,
         cursor: bool,
-        freeze: bool,
     ) -> Result<(DynamicImage, ShotResult), AppError> {
         match mode {
             #[cfg(feature = "selector")]
@@ -235,7 +233,6 @@ impl Backend for WaylandBackend {
             } => capture_geometry(
                 &self.conn,
                 cursor,
-                freeze,
                 foreground_color.clone(),
                 background_color.clone(),
             ),
@@ -351,27 +348,16 @@ impl Backend for WaylandBackend {
 fn capture_geometry(
     conn: &WayshotConnection,
     cursor: bool,
-    freeze: bool,
     foreground_color: Option<String>,
     background_color: Option<String>,
 ) -> Result<(DynamicImage, ShotResult), AppError> {
-    let image = if freeze {
-        conn.screenshot_freeze(
-            move |w_conn| {
-                selector::get_region_area(
-                    w_conn,
-                    foreground_color.clone(),
-                    background_color.clone(),
-                )
+    let image = conn.screenshot_freeze(
+        move |w_conn| {
+            selector::get_region_area(w_conn, foreground_color.clone(), background_color.clone())
                 .map_err(libwayshot::Error::FreezeCallbackError)
-            },
-            cursor,
-        )?
-    } else {
-        let region = selector::get_region_area(conn, foreground_color, background_color)
-            .map_err(AppError::Selection)?;
-        conn.screenshot(region, cursor)?
-    };
+        },
+        cursor,
+    )?;
     Ok((image, ShotResult::Area))
 }
 
