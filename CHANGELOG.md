@@ -66,6 +66,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - New crate `waycast-wayland` (BSD-2-Clause): a continuous `ext-image-copy-capture-v1`
   `Session` on an output: the compositor's buffer `Constraints`, shm (memfd) or dmabuf
   buffers to capture into, and frame after frame with its damage.
+- New crate `waycast-pipewire` (BSD-2-Clause): `PipeWireSink`, the `FrameSink` on
+  PipeWire. It publishes a video stream (it drives the graph) whose buffers are the capture
+  session's own: dmabufs go through untouched with their DRM modifier, shm goes out as
+  memfd buffers, each with a timestamp and the region's crop meta. With `testing`, a
+  private PipeWire daemon and a test consumer.
 
 - New crate `wayshot-core`: wayshot's encoding formats, their codecs and encoder settings
   move there from the binary (its `jpeg`, `pnm`, `qoi`, `webp`, `avif`, `jxl` and

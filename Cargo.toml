@@ -11,6 +11,7 @@ members = [
 	"crates/waypicker",
 	"crates/waycast-core",
 	"crates/waycast-wayland",
+	"crates/waycast-pipewire",
 	"crates/wayfreeze-wayland",
 	"crates/wayfreeze-app",
 	"crates/wayfreeze",
@@ -61,6 +62,7 @@ libc = "0.2"
 memmap2 = "0.9"
 notify-rust = "4.19"
 parley = "0.14"
+pipewire = "0.10"
 r-egl-wayland = "0.7"
 rustix = "1.1"
 smithay-client-toolkit = { version = "0.21", default-features = false }

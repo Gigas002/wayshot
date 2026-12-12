@@ -2,7 +2,7 @@
 # exactly these violations and fails on any entry that matches none.
 
 missing = ["waycapture-kwin",
-    "waycast-egl", "waycast-vulkan", "waycast-pipewire",
+    "waycast-egl", "waycast-vulkan",
     "waycast-app", "waycast"]
 
 [waycapture-wayland]
