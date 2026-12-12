@@ -1,9 +1,6 @@
 //! End-to-end tests of the `wayshot` binary against private headless sway instances
 //! (`libwayshot::testing`). Never touches the desktop session or user config.
 
-#[cfg(feature = "clipboard")]
-use std::process::Stdio;
-
 use libwayshot::sway_or_skip;
 use libwayshot::testing::{self, ONE};
 
@@ -121,43 +118,4 @@ fn capturing_to_file_writes_png_and_notification_fork_does_not_hang() {
     );
     let bytes = std::fs::read(&path).expect("screenshot written");
     assert!(bytes.starts_with(&[0x89, b'P', b'N', b'G', b'\r', b'\n', 0x1a, b'\n']));
-}
-
-/// Regression test: the forked clipboard child used to inherit stdout/stderr and block
-/// piped callers until overwritten.
-#[cfg(feature = "clipboard")]
-#[test]
-fn clipboard_flag_does_not_hang_when_stdout_is_piped() {
-    let sway = sway_or_skip!(ONE);
-    let (_home, home) = testing::temp_home();
-
-    let (tx, rx) = std::sync::mpsc::channel();
-    let mut cmd = sway.command(env!("CARGO_BIN_EXE_wayshot"), &home);
-    cmd.args(["--clipboard", "--encoding", "png", "-"])
-        .stdin(Stdio::null())
-        .stdout(Stdio::piped())
-        .stderr(Stdio::piped());
-    #[cfg(feature = "notifications")]
-    cmd.arg("--silent");
-
-    std::thread::spawn(move || {
-        let _ = tx.send(cmd.output());
-    });
-
-    match rx.recv_timeout(std::time::Duration::from_secs(15)) {
-        Ok(result) => {
-            let output = result.expect("run wayshot");
-            assert!(
-                output.status.success(),
-                "{}",
-                String::from_utf8_lossy(&output.stderr)
-            );
-            assert!(
-                output
-                    .stdout
-                    .starts_with(&[0x89, b'P', b'N', b'G', b'\r', b'\n', 0x1a, b'\n'])
-            );
-        }
-        Err(_) => panic!("wayshot --clipboard with piped stdout hung for >15s"),
-    }
 }

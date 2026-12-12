@@ -90,9 +90,10 @@ fn bad_usage_and_config_exit_2() {
     assert_eq!(out.status.code(), Some(2));
 }
 
-/// Options of the selection that left wayshot exit 2, naming the option, before Wayland.
+/// Options that left wayshot (selection, freezing, the clipboard) exit 2, naming the option,
+/// before Wayland.
 #[test]
-fn removed_selection_options_exit_2() {
+fn removed_options_exit_2() {
     for (flag, args) in [
         ("--no-freeze", &["--no-freeze"][..]),
         ("-g", &["-g"][..]),
@@ -106,6 +107,7 @@ fn removed_selection_options_exit_2() {
             &["--geometry-background-color", "#00000050"][..],
         ),
         ("--color", &["--color"][..]),
+        ("--clipboard", &["--clipboard"][..]),
     ] {
         let out = wayshot(args);
         assert_eq!(out.status.code(), Some(2), "{flag}");
@@ -115,6 +117,7 @@ fn removed_selection_options_exit_2() {
 
     for (key, config) in [
         ("freeze", "[base]\nfreeze = true\n"),
+        ("clipboard", "[base]\nclipboard = true\n"),
         (
             "geometry_foreground_color",
             "[base]\ngeometry_foreground_color = \"#ffffffff\"\n",

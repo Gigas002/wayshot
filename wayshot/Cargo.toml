@@ -17,7 +17,7 @@ repository.workspace = true
 #
 # Or keep most features but drop one, e.g.:
 #
-#   cargo build --no-default-features --features clipboard
+#   cargo build --no-default-features --features logger
 #
 default = [
 	"jpeg",
@@ -26,7 +26,6 @@ default = [
 	"webp",
 	"avif",
 	"jxl",
-	"clipboard",
 	"completions",
 	"logger",
 	"notifications",
@@ -36,12 +35,6 @@ jpeg = ["image/jpeg"]
 pnm = ["image/pnm"]
 qoi = ["image/qoi"]
 webp = ["image/webp"]
-
-# Copies the screenshot to the Wayland clipboard via wl-clipboard-rs.
-# The image is served by a forked child process so it persists after wayshot exits.
-# Adds the --clipboard CLI flag.
-# Pulls in: wl-clipboard-rs, libc
-clipboard = ["dep:wl-clipboard-rs", "dep:libc"]
 
 # AVIF encoding support via the image crate's `avif` feature (pulls in rav1e, a large AV1 encoder).
 # Disable to significantly reduce compile time on platforms where AVIF output is not needed.
@@ -88,7 +81,6 @@ dialoguer.workspace = true
 jiff.workspace = true
 thiserror.workspace = true
 
-wl-clipboard-rs = { workspace = true, optional = true }
 libc = { workspace = true, optional = true }
 
 shellexpand.workspace = true

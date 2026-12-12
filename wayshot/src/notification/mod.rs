@@ -14,25 +14,18 @@ mod tests;
 
 const DEFAULT_TIMEOUT_MS: i32 = 5000;
 
-/// Describes where the captured screenshot was delivered, for the notification body.
-#[derive(Debug, Clone, Copy)]
-pub(crate) struct Delivery<'a> {
-    pub(crate) saved_to: Option<&'a Path>,
-    pub(crate) clipboard: bool,
-}
-
 /// Sends a desktop notification for a completed screenshot, forking a child to listen for
 /// the "Open Folder" click action when a file was saved.
 pub(crate) fn send_success(
     result: &ShotResult,
-    delivery: Delivery<'_>,
+    saved_to: Option<&Path>,
     config: &NotificationConfig,
 ) {
     let mut notification = build_base_notification(config, true);
     notification.urgency(Urgency::Normal);
-    notification.body(&success_body(result, &delivery));
+    notification.body(&success_body(result, saved_to));
 
-    if let Some(path) = delivery.saved_to {
+    if let Some(path) = saved_to {
         let dir = path.parent().unwrap_or(Path::new(".")).to_path_buf();
 
         notification.action("open_location", "Open Folder");
@@ -69,24 +62,22 @@ pub(crate) fn send_success(
 }
 
 /// Formats the notification body, reporting "saved" only when a file was actually written.
-pub(crate) fn success_body(result: &ShotResult, delivery: &Delivery<'_>) -> String {
+pub(crate) fn success_body(result: &ShotResult, saved_to: Option<&Path>) -> String {
     let what = match result {
         ShotResult::Output { name } => format!("Screenshot of output '{name}'"),
         ShotResult::Toplevel { identifier } => format!("Screenshot of toplevel '{identifier}'"),
         ShotResult::Area => "Screenshot of selected area".to_string(),
         ShotResult::All => "Screenshot of all outputs".to_string(),
     };
-    match (delivery.saved_to, delivery.clipboard) {
-        (Some(path), clipboard) => {
+    match saved_to {
+        Some(path) => {
             let name = path
                 .file_name()
                 .unwrap_or(path.as_os_str())
                 .to_string_lossy();
-            let copied = if clipboard { " and copied" } else { "" };
-            format!("{what} saved to {name}{copied}")
+            format!("{what} saved to {name}")
         }
-        (None, true) => format!("{what} copied to the clipboard"),
-        (None, false) => format!("{what} taken"),
+        None => format!("{what} taken"),
     }
 }
 

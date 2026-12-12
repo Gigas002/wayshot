@@ -14,6 +14,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - wayshot: `-g`/`--geometry`, `--geometry-foreground-color`, `--geometry-background-color`,
   the `selector` feature and libwaysip, `[base] geometry_*_color` and `[geometry]` (a config
   with them exits 2 naming the key). Select a region with `wayshot -G "$(waysip)"`.
+- wayshot: `--clipboard`, `[base] clipboard`, the `clipboard` feature and wl-clipboard-rs
+  (a config with `clipboard` exits 2 naming it); use `wayshot - | wl-copy`. Notifications say
+  "saved to" or "taken".
 
 ### Added
 

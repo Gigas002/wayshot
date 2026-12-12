@@ -68,10 +68,6 @@ pub(crate) enum AppError {
     /// Requested output or toplevel target was not found.
     #[error("{0}")]
     NotFound(String),
-    /// Wayland clipboard copy failed.
-    #[cfg(feature = "clipboard")]
-    #[error("clipboard error: {0}")]
-    Clipboard(String),
     /// Downstream stdout consumer closed the pipe (mapped to exit code 0).
     #[error("broken pipe")]
     BrokenPipe,

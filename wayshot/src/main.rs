@@ -7,8 +7,6 @@
 
 mod app;
 mod cli;
-#[cfg(feature = "clipboard")]
-mod clipboard;
 #[cfg(feature = "completions")]
 mod completions;
 mod config;

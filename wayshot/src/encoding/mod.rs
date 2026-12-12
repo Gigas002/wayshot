@@ -177,7 +177,7 @@ impl FromStr for EncodingFormat {
 
 /// Encode `image` to raw bytes using the given format and per-format settings.
 ///
-/// This is the single encoding path used for file output, stdout, and clipboard.
+/// This is the single encoding path used for file output and stdout.
 pub(crate) fn encode_image(
     image: &DynamicImage,
     encoding: EncodingFormat,

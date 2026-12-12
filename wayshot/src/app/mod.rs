@@ -11,20 +11,16 @@ use dialoguer::{FuzzySelect, theme::ColorfulTheme};
 use image::DynamicImage;
 use libwayshot::{LogicalRegion, WayshotConnection};
 
-#[cfg(feature = "clipboard")]
-use crate::clipboard;
 #[cfg(feature = "notifications")]
 use crate::config::NotificationConfig;
 use crate::encoding;
-#[cfg(feature = "clipboard")]
-use crate::encoding::EncodingFormat;
 use crate::error::{AppError, map_io};
 use crate::listing::{
     DisplayInfo, PositionInfo, SizeInfo, ToplevelInfo, write_outputs, write_outputs_info,
     write_outputs_json, write_toplevels, write_toplevels_json,
 };
 #[cfg(feature = "notifications")]
-use crate::notification::{self, Delivery};
+use crate::notification;
 use crate::settings::{Command, Settings};
 
 #[cfg(test)]
@@ -67,17 +63,11 @@ pub(crate) trait Backend {
         cursor: bool,
     ) -> Result<(DynamicImage, ShotResult), AppError>;
     fn write_file(&mut self, path: &Path, bytes: &[u8]) -> Result<(), AppError>;
-    #[cfg(feature = "clipboard")]
-    fn copy_to_clipboard(
-        &mut self,
-        bytes: Vec<u8>,
-        encoding: EncodingFormat,
-    ) -> Result<(), AppError>;
     #[cfg(feature = "notifications")]
     fn notify_success(
         &mut self,
         result: &ShotResult,
-        delivery: Delivery<'_>,
+        saved_to: Option<&Path>,
         config: &NotificationConfig,
     );
     #[cfg(feature = "notifications")]
@@ -119,22 +109,11 @@ pub(crate) fn run(
                         out.flush().map_err(map_io)?;
                     }
 
-                    #[cfg(feature = "clipboard")]
-                    if settings.clipboard {
-                        backend.copy_to_clipboard(encoded, settings.encoding)?;
-                    }
-
                     #[cfg(feature = "notifications")]
                     if settings.notifications {
                         backend.notify_success(
                             &shot_result,
-                            Delivery {
-                                saved_to: settings.file.as_deref(),
-                                #[cfg(feature = "clipboard")]
-                                clipboard: settings.clipboard,
-                                #[cfg(not(feature = "clipboard"))]
-                                clipboard: false,
-                            },
+                            settings.file.as_deref(),
                             &settings.notification,
                         );
                     }
@@ -296,23 +275,14 @@ impl Backend for WaylandBackend {
         })
     }
 
-    #[cfg(feature = "clipboard")]
-    fn copy_to_clipboard(
-        &mut self,
-        bytes: Vec<u8>,
-        encoding: EncodingFormat,
-    ) -> Result<(), AppError> {
-        clipboard::copy_to_clipboard(bytes, encoding)
-    }
-
     #[cfg(feature = "notifications")]
     fn notify_success(
         &mut self,
         result: &ShotResult,
-        delivery: Delivery<'_>,
+        saved_to: Option<&Path>,
         config: &NotificationConfig,
     ) {
-        notification::send_success(result, delivery, config);
+        notification::send_success(result, saved_to, config);
     }
 
     #[cfg(feature = "notifications")]

@@ -274,11 +274,10 @@ fn color_flag_is_unknown() {
     assert!(parse(&["--color", "hex"]).is_err());
 }
 
-#[cfg(feature = "clipboard")]
 #[test]
-fn clipboard_flag() {
-    assert!(parse(&["--clipboard"]).unwrap().clipboard);
-    assert!(!parse(&[]).unwrap().clipboard);
+fn clipboard_flag_is_unknown() {
+    // The clipboard is `wl-copy`'s job: `wayshot - | wl-copy`.
+    assert!(parse(&["--clipboard"]).is_err());
 }
 
 #[cfg(feature = "notifications")]

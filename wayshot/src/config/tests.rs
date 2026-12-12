@@ -100,8 +100,6 @@ fn example_config_matches_settings_defaults() {
     assert_eq!(from_example.png, from_empty.png);
     #[cfg(feature = "logger")]
     assert_eq!(from_example.log_level, from_empty.log_level);
-    #[cfg(feature = "clipboard")]
-    assert_eq!(from_example.clipboard, from_empty.clipboard);
     #[cfg(feature = "notifications")]
     {
         assert_eq!(from_example.notifications, from_empty.notifications);
@@ -126,7 +124,6 @@ fn load_parses_a_full_config_file() {
 output = "eDP-1"
 cursor = true
 delay = 100
-clipboard = true
 file = true
 stdout = false
 log_level = "debug"
@@ -146,7 +143,6 @@ encoding = "png"
     assert_eq!(base.output.as_deref(), Some("eDP-1"));
     assert_eq!(base.cursor, Some(true));
     assert_eq!(base.delay, Some(100));
-    assert_eq!(base.clipboard, Some(true));
     assert_eq!(base.notifications, Some(false));
 
     let file = config.file.expect("file section present");
@@ -201,4 +197,12 @@ fn removed_selection_keys_are_rejected_by_name() {
         let _ = std::fs::remove_file(&path);
         assert!(err.to_string().contains(key), "{err}");
     }
+}
+
+#[test]
+fn removed_clipboard_key_is_rejected_by_name() {
+    let path = write_temp_toml("clipboard", "[base]\nclipboard = true\n");
+    let err = FileConfig::load_required(&path).unwrap_err();
+    let _ = std::fs::remove_file(&path);
+    assert!(err.to_string().contains("clipboard"), "{err}");
 }

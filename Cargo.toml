@@ -59,12 +59,11 @@ wayland-client = "0.31"
 wayland-protocols = "0.32"
 wayland-protocols-misc = { version = "0.3", features = ["client"] }
 wayland-protocols-wlr = { version = "0.3", features = ["client"] }
-wl-clipboard-rs = "0.9"
 
 [workspace.lints.rust]
 missing_docs = "warn"
-# Denied, not forbidden: mapping SHM frames, EGL/GL FFI, and fork/exec for clipboard
-# and notification daemons need localized `unsafe` blocks allowed at their call sites.
+# Denied, not forbidden: mapping SHM frames, EGL/GL FFI, and fork for the notification
+# daemon need localized `unsafe` blocks allowed at their call sites.
 unsafe_code = "deny"
 
 [profile.release]

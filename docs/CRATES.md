@@ -52,7 +52,7 @@ flowchart TD
 | ----- | ---------- | -------------- | ----------------------- |
 | `wayshot-core` |  |  |  |
 | `libwayshot` | `wayshot-core` | `libwayshot` | `drm`, `gbm`, `gl`, `image`, `r-egl-wayland`, `wayland-backend`, `wayland-client`, `wayland-protocols`, `wayland-protocols-wlr` |
-| `wayshot` | `libwayshot`, `wayshot-core` | `libwayshot` | `clap`, `clap_complete`, `clap_complete_nushell`, `dialoguer`, `dirs`, `image`, `jxl-encoder`, `notify-rust`, `serde_json`, `toml`, `tracing-subscriber`, `wl-clipboard-rs` |
+| `wayshot` | `libwayshot`, `wayshot-core` | `libwayshot` | `clap`, `clap_complete`, `clap_complete_nushell`, `dialoguer`, `dirs`, `image`, `jxl-encoder`, `notify-rust`, `serde_json`, `toml`, `tracing-subscriber` |
 | `waysip-core` |  |  |  |
 | `waysip-gui-ui` | `waysip-core` |  | `parley`, `vello_cpu` |
 | `waysip-wayland` | `waysip-core` | `waysip-wayland` | `wayland-client`, `wayland-protocols`, `wayland-protocols-misc`, `wayland-protocols-wlr` |
@@ -68,7 +68,7 @@ flowchart TD
   crates that list it; every other library is free to use by the rules of ARCHITECTURE.md
   §10. The restricted libraries:
   <!-- restricted:begin -->
-  `clap`, `clap_complete`, `clap_complete_nushell`, `dialoguer`, `dirs`, `drm`, `gbm`, `gl`, `image`, `jxl-encoder`, `notify-rust`, `parley`, `r-egl-wayland`, `serde_json`, `toml`, `tracing-subscriber`, `vello_cpu`, `wayland-backend`, `wayland-client`, `wayland-protocols`, `wayland-protocols-misc`, `wayland-protocols-wlr`, `wl-clipboard-rs`
+  `clap`, `clap_complete`, `clap_complete_nushell`, `dialoguer`, `dirs`, `drm`, `gbm`, `gl`, `image`, `jxl-encoder`, `notify-rust`, `parley`, `r-egl-wayland`, `serde_json`, `toml`, `tracing-subscriber`, `vello_cpu`, `wayland-backend`, `wayland-client`, `wayland-protocols`, `wayland-protocols-misc`, `wayland-protocols-wlr`
   <!-- restricted:end -->
 - A table lists what is **allowed**, not what is used: an edge can be added here before
   its first use.
@@ -79,7 +79,7 @@ flowchart TD
 | ----- | ----- | ---- | ----- |
 | `wayshot-core` | Domain | Regions, embedded intersections, physical crop, 8 transforms, output scale, pixel conversion, stride extraction, resize filter planning, slurp geometry parsing, opaque alpha stripping, color formatting | IO, Wayland, image codecs, CLI, `unsafe` |
 | `libwayshot` | Platform (capture library) | Wayland connection, outputs, toplevels, ext-image-copy, dmabuf/GBM, EGL, screencast, layer-shell freeze; with `testing`, private headless sway harness | CLI flags, config files, clipboard, notifications |
-| `wayshot` | Frontend (binary) | CLI flags, TOML config, settings resolution, logging, output formatting, encoding, clipboard, notifications | Wayland capture protocol code, selection |
+| `wayshot` | Frontend (binary) | CLI flags, TOML config, settings resolution, logging, output formatting, encoding, notifications | Wayland capture protocol code, selection, the clipboard |
 | `waysip-core` | Domain | Geometry, colours and the style, outputs as plain values, the selection's state machine | IO, Wayland, drawing |
 | `waysip-gui-ui` | Design system | How the overlay looks, drawn with vello_cpu and parley from plain values: the backdrop, boxes, the selection, handles, the label, the output panel | Wayland, the selection's rules |
 | `waysip-wayland` | Platform | The Wayland connection, outputs, overlay surfaces and their shared-memory buffers, the cursor, input as plain events; with `testing`, the fake compositor live tests use | drawing, the selection's rules |

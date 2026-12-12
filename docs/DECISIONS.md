@@ -146,3 +146,14 @@ leave it; a config that still has them exits 2 naming the key. A region comes fr
 (crates/README.md, later); waysip is now in this workspace. **Alternatives**: keeping
 `-g` as a wrapper around libwaysip (two ways to do one thing, and wayshot keeps a GUI
 dependency). **Cost**: users of `-g` and `--color` change their bindings.
+
+## 2026-12-12 No in-app clipboard
+
+**Decision** (the user): wayshot no longer copies to the clipboard: `--clipboard`,
+`[base] clipboard`, the `clipboard` feature, `src/clipboard` and `wl-clipboard-rs` go, with
+the live test of the forked clipboard child; a config with `clipboard` exits 2 naming it.
+Notifications say "saved to" or "taken". **Why**: `wl-copy` does it, and serving the
+clipboard meant forking a child that outlives wayshot. **Alternatives**: keeping the
+feature off by default (still code and a dependency to maintain). **Cost**: users pipe to
+`wl-copy`.
+

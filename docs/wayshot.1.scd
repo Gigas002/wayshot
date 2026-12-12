@@ -18,8 +18,6 @@ Wayshot - Screenshot tool for compositors implementing zwlr_screencopy_v1 such a
 
 		3. '-' which sends the screenshot to stdout.
 
-	The *--clipboard* option can also be used simultaneously with any of the above to copy the image to the clipboard too.
-
 # OPTIONS
 
 *-h*,
@@ -103,12 +101,6 @@ Wayshot - Screenshot tool for compositors implementing zwlr_screencopy_v1 such a
 
 	Default: wayshot-%Y_%m_%d-%H_%M_%S
 
-*--clipboard*
-	Copy the screenshot to the Wayland clipboard.
-	Wayshot forks a child process that serves the image until the clipboard is overwritten.
-
-	_Requires the_ *clipboard* _feature (enabled by default)._
-
 ## Notification options
 
 *--silent*, *--no-notifications*
@@ -145,9 +137,9 @@ Wayshot - Screenshot tool for compositors implementing zwlr_screencopy_v1 such a
 Wayshot supports optional Cargo features. All features are enabled by default in the official binary.
 To build with a reduced set, use *--no-default-features* together with *--features*:
 
-	cargo build --no-default-features --features clipboard,logger
+	cargo build --no-default-features --features logger
 
-Available features: *avif*, *clipboard*, *completions*, *jpeg*, *jxl*, *logger*, *notifications*, *pnm*, *qoi*, *webp*
+Available features: *avif*, *completions*, *jpeg*, *jxl*, *logger*, *notifications*, *pnm*, *qoi*, *webp*
 
 # EXIT STATUS
 

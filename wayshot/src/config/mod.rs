@@ -130,7 +130,6 @@ pub(crate) struct BaseConfig {
     pub(crate) output: Option<String>,
     pub(crate) cursor: Option<bool>,
     pub(crate) delay: Option<u32>,
-    pub(crate) clipboard: Option<bool>,
     pub(crate) file: Option<bool>,
     pub(crate) stdout: Option<bool>,
     pub(crate) log_level: Option<String>,

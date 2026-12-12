@@ -44,10 +44,10 @@ Fullscreen:
 wayshot
 ```
 
-Screenshot and copy to clipboard:
+Screenshot and copy to clipboard (with `wl-copy` from wl-clipboard):
 
 ```bash
-wayshot --clipboard
+wayshot - | wl-copy
 ```
 
 Capture a specific output:
@@ -86,7 +86,7 @@ All features are enabled in the default build. To reduce binary size or compile-
 features can be selectively disabled:
 
 ```bash
-cargo build --no-default-features --features clipboard,logger,notifications
+cargo build --no-default-features --features logger,notifications
 ```
 
 | Feature         | What it adds                                                        | Extra dependency          |
@@ -96,15 +96,14 @@ cargo build --no-default-features --features clipboard,logger,notifications
 | `qoi`           | QOI encoding (`--encoding` / `.qoi`)                                | via `image`               |
 | `webp`          | WebP encoding (`--encoding` / `.webp`)                              | via `image`               |
 | `avif`          | AVIF encoding (`--encoding` / `.avif`)                              | rav1e (via `image`)       |
-| `clipboard`     | `--clipboard` flag, copy to Wayland clipboard                       | wl-clipboard-rs           |
 | `jxl`           | JPEG-XL encoding (`--encoding` / `.jxl`)                            | `jxl-encoder`             |
 | `logger`        | `--log-level` flag, tracing output to stderr                        | tracing-subscriber        |
 | `notifications` | Desktop notifications after each capture; configurable click action | notify-rust, libc         |
 | `completions`   | `--completions <SHELL>` flag, generate shell completion scripts     | clap_complete (+ nushell) |
 
-## Clipboard without the built-in feature
+## Clipboard
 
-If you build without the `clipboard` feature, you can still pipe stdout to `wl-copy`:
+wayshot doesn't touch the clipboard; pipe stdout to `wl-copy`:
 
 ```bash
 wayshot - | wl-copy

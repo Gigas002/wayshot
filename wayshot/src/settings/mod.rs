@@ -63,9 +63,6 @@ pub(crate) struct Settings {
     /// Resolved log level for `tracing-subscriber`.
     #[cfg(feature = "logger")]
     pub(crate) log_level: Level,
-    /// Copy encoded image to the Wayland clipboard.
-    #[cfg(feature = "clipboard")]
-    pub(crate) clipboard: bool,
     /// Show desktop notifications after capture.
     #[cfg(feature = "notifications")]
     pub(crate) notifications: bool,
@@ -88,8 +85,6 @@ impl Default for Settings {
             png: PngSettings::default(),
             #[cfg(feature = "logger")]
             log_level: Level::INFO,
-            #[cfg(feature = "clipboard")]
-            clipboard: false,
             #[cfg(feature = "notifications")]
             notifications: true,
             #[cfg(feature = "notifications")]
@@ -162,9 +157,6 @@ impl Settings {
             png,
             #[cfg(feature = "logger")]
             log_level,
-            #[cfg(feature = "clipboard")]
-            clipboard: cli.clipboard
-                || base.and_then(|b| b.clipboard).unwrap_or(defaults.clipboard),
             #[cfg(feature = "notifications")]
             notifications: !cli.silent
                 && base

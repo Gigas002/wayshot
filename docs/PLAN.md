@@ -34,7 +34,7 @@ CLI flags and TOML config stay compatible with 1.7.1, plus:
 | ----- | ------ | -------------- |
 | `wayshot-core` | `error/`, `region/`, `transform/`, `pixel/`, `geometry/`, `color/` | Headless domain (BSD-2-Clause, `#![forbid(unsafe_code)]`, zero Wayland/IO): regions, embedded/crop math, output scale, 8 transforms, SHM pixel conversion & stride row extraction, resize filter selection, slurp geometry parser, color formatting/HSL |
 | `libwayshot` | `error/`, `output/`, `region/`, `screencopy/`, `dispatch/`, `image_util/`, `egl/`, `screencast/`, `connection/`, `testing/` | Wayland capture platform (BSD-2-Clause) over `wayshot-core`: ext-image-copy, wlr-screencopy, xdg-output, foreign-toplevel, dmabuf/GBM, EGL, screencast, layer-shell freeze, and private headless sway harness (`testing` feature) |
-| `wayshot` | `cli/`, `config/`, `settings/`, `logger/`, `error/`, `app/`, `encoding/`, `listing/`, `clipboard/`, `notification/`, `completions/` | Slim CLI frontend (GPL-3.0-or-later): `main` parses, resolves `Settings`, starts logger, runs `app::run` over `Backend` port writing to `impl Write` |
+| `wayshot` | `cli/`, `config/`, `settings/`, `logger/`, `error/`, `app/`, `encoding/`, `listing/`, `notification/`, `completions/` | Slim CLI frontend (GPL-3.0-or-later): `main` parses, resolves `Settings`, starts logger, runs `app::run` over `Backend` port writing to `impl Write` |
 
 ## Milestones and steps
 

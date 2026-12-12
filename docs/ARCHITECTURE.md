@@ -12,7 +12,7 @@ onto this repository.
 | ----- | ----- | ---- |
 | `wayshot-core` | Domain | Geometry, regions, crop/scale math, 8 transforms, SHM pixel conversion and stride row extraction, resize filter selection, slurp geometry parsing, color formatting; headless, no IO, `#![forbid(unsafe_code)]` |
 | `libwayshot` | Platform (Wayland) | The Wayland connection, outputs, toplevels, ext-image-copy, dmabuf/GBM, EGL, screencast, layer-shell freeze; with `testing`, a private headless sway for live tests |
-| `wayshot` | Frontend (binary) | The command line: cli, TOML config, settings resolution, logging, encoding, listing, clipboard, notifications, completions |
+| `wayshot` | Frontend (binary) | The command line: cli, TOML config, settings resolution, logging, encoding, listing, notifications, completions |
 | `waysip-core` | Domain | Geometry, colours and the style, outputs as plain values, the selection's state machine |
 | `waysip-gui-ui` | Design system | The selection overlay's look, drawn with vello_cpu and parley from plain values |
 | `waysip-wayland` | Platform (Wayland) | The connection, outputs, overlay surfaces and their shm buffers, the cursor, input as plain events; with `testing`, a private headless sway for live tests |

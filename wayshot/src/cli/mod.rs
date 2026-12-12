@@ -133,12 +133,6 @@ pub(crate) struct Cli {
     #[arg(long, verbatim_doc_comment)]
     pub(crate) file_name_format: Option<String>,
 
-    /// Copy the screenshot to the Wayland clipboard.
-    /// Wayshot stays in the background offering the image until it is overwritten.
-    #[cfg(feature = "clipboard")]
-    #[arg(long, verbatim_doc_comment)]
-    pub(crate) clipboard: bool,
-
     // ─── Notification options ─────────────────────────────────────────────────
     /// Silents notification after screenshot.
     #[cfg(feature = "notifications")]

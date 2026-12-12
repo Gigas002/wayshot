@@ -28,7 +28,7 @@ Capture all connected outputs:
 
 # SCREENSHOT AND COPY TO CLIPBOARD
 
-	wayshot --clipboard
+	wayshot - | wl-copy
 
 # SCREENSHOT A PARTICULAR DISPLAY
 

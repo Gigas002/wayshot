@@ -283,27 +283,7 @@ fn geometry_string_parses_and_rejects_invalid() {
     assert!(Settings::resolve(&cli(&["-G", "not-valid"]), &FileConfig::default()).is_err());
 }
 
-// ─── clipboard / notifications / logger / encoder settings ─────────────────
-
-#[cfg(feature = "clipboard")]
-#[test]
-fn clipboard_precedence() {
-    assert!(
-        !Settings::resolve(&cli(&[]), &FileConfig::default())
-            .unwrap()
-            .clipboard
-    );
-    assert!(
-        Settings::resolve(&cli(&["--clipboard"]), &FileConfig::default())
-            .unwrap()
-            .clipboard
-    );
-    let config = config_with_base(BaseConfig {
-        clipboard: Some(true),
-        ..BaseConfig::default()
-    });
-    assert!(Settings::resolve(&cli(&[]), &config).unwrap().clipboard);
-}
+// ─── notifications / logger / encoder settings ─────────────────────────────
 
 #[cfg(feature = "notifications")]
 #[test]

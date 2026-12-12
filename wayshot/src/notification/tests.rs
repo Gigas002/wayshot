@@ -1,7 +1,7 @@
 use std::ffi::OsStr;
 use std::path::Path;
 
-use super::{Delivery, build_base_notification, open_folder_command, success_body};
+use super::{build_base_notification, open_folder_command, success_body};
 use crate::app::ShotResult;
 use crate::config::NotificationConfig;
 
@@ -57,28 +57,14 @@ fn success_body_says_where_the_screenshot_went() {
         name: "DP-1".to_string(),
     };
     let saved = Path::new("/home/me/Pictures/shot.png");
-    let body = |saved_to, clipboard| {
-        success_body(
-            &output,
-            &Delivery {
-                saved_to,
-                clipboard,
-            },
-        )
-    };
     assert_eq!(
-        body(Some(saved), false),
+        success_body(&output, Some(saved)),
         "Screenshot of output 'DP-1' saved to shot.png"
     );
     assert_eq!(
-        body(Some(saved), true),
-        "Screenshot of output 'DP-1' saved to shot.png and copied"
+        success_body(&output, None),
+        "Screenshot of output 'DP-1' taken"
     );
-    assert_eq!(
-        body(None, true),
-        "Screenshot of output 'DP-1' copied to the clipboard"
-    );
-    assert_eq!(body(None, false), "Screenshot of output 'DP-1' taken");
 }
 
 #[test]

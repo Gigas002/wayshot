@@ -10,8 +10,6 @@ use crate::config::NotificationConfig;
 use crate::encoding::EncodingFormat;
 use crate::error::AppError;
 use crate::listing::{DisplayInfo, PositionInfo, SizeInfo, ToplevelInfo};
-#[cfg(feature = "notifications")]
-use crate::notification::Delivery;
 use crate::settings::{Command, Settings};
 
 struct FakeBackend {
@@ -20,8 +18,6 @@ struct FakeBackend {
     capture_err: Option<String>,
     written_files: Vec<(PathBuf, Vec<u8>)>,
     slept: Vec<Duration>,
-    #[cfg(feature = "clipboard")]
-    clipboard_copies: Vec<(EncodingFormat, usize)>,
     #[cfg(feature = "notifications")]
     success_notified: bool,
     #[cfg(feature = "notifications")]
@@ -52,8 +48,6 @@ impl FakeBackend {
             capture_err: None,
             written_files: Vec::new(),
             slept: Vec::new(),
-            #[cfg(feature = "clipboard")]
-            clipboard_copies: Vec::new(),
             #[cfg(feature = "notifications")]
             success_notified: false,
             #[cfg(feature = "notifications")]
@@ -89,21 +83,11 @@ impl Backend for FakeBackend {
         Ok(())
     }
 
-    #[cfg(feature = "clipboard")]
-    fn copy_to_clipboard(
-        &mut self,
-        bytes: Vec<u8>,
-        encoding: EncodingFormat,
-    ) -> Result<(), AppError> {
-        self.clipboard_copies.push((encoding, bytes.len()));
-        Ok(())
-    }
-
     #[cfg(feature = "notifications")]
     fn notify_success(
         &mut self,
         _result: &ShotResult,
-        _delivery: Delivery<'_>,
+        _saved_to: Option<&Path>,
         _config: &NotificationConfig,
     ) {
         self.success_notified = true;
@@ -154,7 +138,7 @@ fn run_lists_outputs_and_toplevels_through_backend() {
 }
 
 #[test]
-fn run_screenshot_sleeps_writes_file_stdout_clipboard_and_notifies() {
+fn run_screenshot_sleeps_writes_file_stdout_and_notifies() {
     let mut backend = FakeBackend::new();
     let settings = Settings {
         command: Command::Screenshot(CaptureMode::All),
@@ -162,8 +146,6 @@ fn run_screenshot_sleeps_writes_file_stdout_clipboard_and_notifies() {
         encoding: EncodingFormat::Png,
         file: Some(PathBuf::from("/tmp/shot.png")),
         stdout_print: true,
-        #[cfg(feature = "clipboard")]
-        clipboard: true,
         #[cfg(feature = "notifications")]
         notifications: true,
         ..Settings::default()
@@ -175,11 +157,6 @@ fn run_screenshot_sleeps_writes_file_stdout_clipboard_and_notifies() {
     assert_eq!(backend.written_files.len(), 1);
     assert_eq!(backend.written_files[0].0, PathBuf::from("/tmp/shot.png"));
     assert!(out.starts_with(&[0x89, b'P', b'N', b'G', b'\r', b'\n', 0x1a, b'\n']));
-    #[cfg(feature = "clipboard")]
-    assert_eq!(
-        backend.clipboard_copies,
-        vec![(EncodingFormat::Png, out.len())]
-    );
     #[cfg(feature = "notifications")]
     assert!(backend.success_notified);
 }

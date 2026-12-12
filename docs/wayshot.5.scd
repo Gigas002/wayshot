@@ -50,17 +50,6 @@ This section documents the *[base]* table of the configuration file
 
 	Default: _unset_ (no delay)
 
-*clipboard* = _true_ | _false_
-
-	Controls if screenshot file should be copied into clipboard.
-	Wayshot persists in the background offering the image until the clipboard is overwritten.
-
-	CLI option takes precedence: _wayshot --clipboard_
-
-	_Requires the_ *clipboard* _feature (enabled by default)._
-
-	Default: _false_
-
 *file* = _true_ | _false_
 
 	Controls if screenshot file should be written on disk.
