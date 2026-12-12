@@ -47,6 +47,11 @@ notifications = ["dep:notify-rust", "dep:libc"]
 # Pulls in: clap_complete, clap_complete_nushell
 completions = ["dep:clap_complete", "dep:clap_complete_nushell"]
 
+# Captures on KDE through KWin's ScreenShot2 when the compositor lacks ext-image-copy-capture.
+# KWin may answer only programs with a .desktop file granting it: install
+# data/wayshot.desktop to /usr/share/applications (make install does with FEATURES=kwin).
+kwin = ["wayshot-app/kwin"]
+
 [build-dependencies]
 flate2.workspace = true
 
@@ -75,6 +80,8 @@ notify-rust = { workspace = true, optional = true }
 
 [dev-dependencies]
 waycapture-wayland = { workspace = true, features = ["testing"] }
+# The KWin live tests (`kwin`).
+waycapture-kwin = { workspace = true, features = ["testing"] }
 tempfile.workspace = true
 
 [[bin]]

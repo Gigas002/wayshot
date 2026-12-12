@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=wayshot
+Comment=Screenshot tool for Wayland compositors
+Exec=wayshot
+Terminal=true
+NoDisplay=true
+Categories=Utility;
+X-KDE-DBUS-Restricted-Interfaces=org.kde.KWin.ScreenShot2

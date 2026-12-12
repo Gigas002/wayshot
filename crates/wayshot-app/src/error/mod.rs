@@ -6,6 +6,10 @@ pub enum Error {
     /// Capturing over Wayland failed (connection, protocol, capture or composing).
     #[error(transparent)]
     Wayland(#[from] waycapture_wayland::Error),
+    /// Capturing through KWin's ScreenShot2 failed.
+    #[cfg(feature = "kwin")]
+    #[error(transparent)]
+    KWin(#[from] waycapture_kwin::Error),
     /// Encoding the image failed.
     #[error(transparent)]
     Encode(#[from] wayshot_core::EncodeError),

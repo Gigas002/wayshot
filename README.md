@@ -105,6 +105,11 @@ cargo build --no-default-features --features logger
 | `logger`        | `--log-level` flag, tracing output to stderr                        | tracing-subscriber        |
 | `notifications` | Desktop notifications after each capture; configurable click action | notify-rust, libc         |
 | `completions`   | `--completions <SHELL>` flag, generate shell completion scripts     | clap_complete (+ nushell) |
+| `kwin`          | Capture on KDE through KWin's ScreenShot2 (no window list there)     | zbus                      |
+
+KWin may answer ScreenShot2 only to programs whose `.desktop` file grants it:
+`make install FEATURES=kwin` installs `crates/wayshot/data/wayshot.desktop` to
+`/usr/share/applications`.
 
 ### JPEG XL: `jxl` or `jxl-libjxl`
 

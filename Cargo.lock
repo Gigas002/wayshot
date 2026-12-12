@@ -3438,6 +3438,7 @@ dependencies = [
  "toml",
  "tracing",
  "tracing-subscriber",
+ "waycapture-kwin",
  "waycapture-wayland",
  "wayshot-app",
 ]
@@ -3449,6 +3450,7 @@ dependencies = [
  "image",
  "thiserror",
  "waycapture-core",
+ "waycapture-kwin",
  "waycapture-wayland",
  "wayshot-core",
 ]

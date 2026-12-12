@@ -556,3 +556,19 @@ caller without a `.desktop` file; the grant is shipped anyway, as the plan says 
 tried on a real Plasma session, which the rules keep me from touching).
 **Alternatives**: the XDG screenshot portal (a dialog per capture; not the plan);
 `tokio` (a runtime for one blocking call).
+
+## 2026-12-13 wayshot on KDE: Wayland first, KWin when its capture is missing
+
+**Decision** (mine, Next 6): wayshot-app's `SystemBackend` connects over Wayland and,
+built with `kwin`, falls back to `KWinBackend` only when binding ext-image-copy-capture
+fails (KWin 6.8 has none); if KWin isn't reachable either, the Wayland error is reported.
+`KWinBackend` lists outputs over Wayland (`waycapture_wayland::list_outputs`, xdg-output),
+maps a region to `CaptureArea`, an output to `CaptureScreen`, everything to
+`CaptureWorkspace` and a toplevel identifier to `CaptureWindow`'s handle; it lists no
+windows (KWin offers no ext-foreign-toplevel-list). The `.desktop` file is
+`crates/wayshot/data/wayshot.desktop`, installed by `make install FEATURES=kwin`.
+**Why**: a compositor that later gains the standard protocol is used through it (rule 7
+of crates/README.md); one binary works on both. **Alternatives**: picking by
+`XDG_CURRENT_DESKTOP` (an environment guess, wrong in nested sessions). **Verified**: the
+real `wayshot` binary on a private headless KWin 6.8.4 lists `Virtual-0` and captures an
+output, an area and everything at their sizes.

@@ -1,10 +1,12 @@
 BINARY := wayshot
-BUILDFLAGS := --release
+FEATURES :=
+BUILDFLAGS := --release $(if $(FEATURES),--features $(FEATURES))
 TARGET_DIR := /usr/bin
 SOURCE_DIR := ./target/release
 MAN1_DIR := /usr/share/man/man1
 MAN5_DIR := /usr/share/man/man5
 MAN7_DIR := /usr/share/man/man7
+APPS_DIR := /usr/share/applications
 
 all: build
 
@@ -22,9 +24,12 @@ install: build
 	@find ./docs -type f -iname "*.1.gz" -exec cp {} $(MAN1_DIR) \;
 	@find ./docs -type f -iname "*.5.gz" -exec cp {} $(MAN5_DIR) \;
 	@find ./docs -type f -iname "*.7.gz" -exec cp {} $(MAN7_DIR) \;
+	@# KWin answers ScreenShot2 only to programs its .desktop file grants it.
+	@if echo "$(FEATURES)" | grep -qw kwin; then mkdir -p $(APPS_DIR) && cp crates/wayshot/data/wayshot.desktop $(APPS_DIR); fi
 
 uninstall:
 	@rm -f $(TARGET_DIR)/$(BINARY)
+	@rm -f $(APPS_DIR)/wayshot.desktop
 	@rm -f /usr/share/man/**/wayshot.*
 
 check:

@@ -49,6 +49,10 @@ pub(crate) enum AppError {
     /// Error from `waycapture-wayland` (Wayland connection, protocol, or capture failure).
     #[error(transparent)]
     Wayland(#[from] wayshot_app::CaptureError),
+    /// Capturing through KWin's ScreenShot2 failed.
+    #[cfg(feature = "kwin")]
+    #[error(transparent)]
+    KWin(#[from] wayshot_app::KWinError),
     /// Image encoding failed.
     #[error(transparent)]
     Encode(#[from] wayshot_app::EncodeError),
@@ -80,6 +84,8 @@ impl From<wayshot_app::Error> for AppError {
     fn from(error: wayshot_app::Error) -> Self {
         match error {
             wayshot_app::Error::Wayland(e) => Self::Wayland(e),
+            #[cfg(feature = "kwin")]
+            wayshot_app::Error::KWin(e) => Self::KWin(e),
             wayshot_app::Error::Encode(e) => Self::Encode(e),
             wayshot_app::Error::NotFound(message) => Self::NotFound(message),
             wayshot_app::Error::Write(e) => map_io(e),

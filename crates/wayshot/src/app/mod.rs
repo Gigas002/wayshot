@@ -133,15 +133,16 @@ pub(crate) fn run_live(settings: &Settings, out: &mut impl Write) -> Result<(), 
     run(settings, &mut backend, out)
 }
 
-/// Production [`Backend`]: wayshot-app's capture over Wayland, and the OS services.
+/// Production [`Backend`]: wayshot-app's capture of the running desktop (Wayland, or with
+/// `kwin` KWin's ScreenShot2), and the OS services.
 pub(crate) struct WaylandBackend {
-    app: wayshot_app::WaylandBackend,
+    app: wayshot_app::SystemBackend,
 }
 
 impl WaylandBackend {
     pub(crate) fn connect() -> Result<Self, AppError> {
         Ok(Self {
-            app: wayshot_app::WaylandBackend::connect()?,
+            app: wayshot_app::SystemBackend::connect()?,
         })
     }
 
