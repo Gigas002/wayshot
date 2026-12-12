@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- waysip-core: `paint`, solid rectangles painted in order (each replacing what is under it)
+  as rectangles that don't overlap, and `Rect`.
 - `wayfreeze`, a new binary, and `wayfreeze-app`: `wayfreeze -- cmd` freezes every output on
   its own capture (dmabuf on the compositor's GPU, else shm, never converted), runs `cmd`
   and exits with its status; plain `wayfreeze` prints `ready` once frozen and holds the

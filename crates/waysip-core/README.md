@@ -12,6 +12,7 @@ What it may depend on: [crates/README.md](../README.md).
 | ------ | ---- |
 | `geometry` | Boxes; parsing `x,y WIDTHxHEIGHT`; re-exports `Position` and `Size` |
 | `style` | `Color` (with `#rrggbbaa` parsing) and `Style` |
+| `paint` | `Rect`, `paint`: fills painted in order as rectangles that don't overlap (the overlay's solid parts) |
 | `selection` | `Selection`, `SelectionType`, `AreaInfo`: what each mode does with input |
 | `error` | `ColorError`, `BoxInfoError` |
 

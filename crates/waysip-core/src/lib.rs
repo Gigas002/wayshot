@@ -5,10 +5,12 @@
 
 pub mod error;
 pub mod geometry;
+pub mod paint;
 pub mod selection;
 pub mod style;
 
 pub use geometry::{BoxInfo, Position, Size};
+pub use paint::{Rect, paint};
 pub use selection::{AreaInfo, Selection, SelectionType};
 pub use style::{Color, Style};
 pub use waycapture_core::OutputInfo;
