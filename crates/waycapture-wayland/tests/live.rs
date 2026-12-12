@@ -587,3 +587,47 @@ fn a_software_compositor_without_a_device_keeps_captures_in_shm() {
         Err(Error::NoDMAStateError)
     ));
 }
+
+#[cfg(feature = "dmabuf")]
+#[test]
+fn a_dmabuf_buffer_is_allocated_on_the_compositor_s_gpu() {
+    let sway = waycapture_wayland::sway_gpu_or_skip!(ONE);
+    let mut conn = sway.wayshot();
+    assert!(conn.use_compositor_dmabuf().expect("ask for the device"));
+    // A format and modifiers the compositor offers (NVIDIA has no linear layout).
+    let output = conn.get_all_outputs()[0].wl_output.clone();
+    let (state, frame) = conn
+        .capture_target_frame_get_state(&WayshotTarget::Screen(output), false, None)
+        .expect("buffer constraints");
+    frame.destroy();
+    let offered = state
+        .dmabuf_formats
+        .first()
+        .expect("a dmabuf format")
+        .clone();
+    let buffer = conn
+        .allocate_dmabuf_buffer(offered.format, (64, 32), &offered.modifiers)
+        .expect("allocate");
+    assert_eq!(buffer.size(), (64, 32));
+    assert_eq!(buffer.fourcc(), offered.format);
+    assert!(!buffer.fds().is_empty());
+    assert_eq!(buffer.fds().len(), buffer.planes().len());
+    assert!(buffer.planes()[0].1 >= 64 * 4, "a row holds the pixels");
+    // The compositor took the wl_buffer without a protocol error.
+    conn.conn.roundtrip().expect("roundtrip");
+    drop(buffer);
+    conn.conn
+        .roundtrip()
+        .expect("roundtrip after destroying it");
+}
+
+#[cfg(feature = "dmabuf")]
+#[test]
+fn allocating_a_dmabuf_without_a_device_is_an_error() {
+    let sway = sway_or_skip!(ONE);
+    let conn = sway.wayshot();
+    assert!(matches!(
+        conn.allocate_dmabuf_buffer(u32::from_le_bytes(*b"XR24"), (64, 32), &[]),
+        Err(Error::NoDMAStateError)
+    ));
+}

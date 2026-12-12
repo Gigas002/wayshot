@@ -39,6 +39,8 @@ pub use crate::{
     output::Output,
 };
 
+#[cfg(feature = "dmabuf")]
+pub use crate::buffer::DmabufBuffer;
 #[cfg(feature = "egl")]
 pub use crate::egl::EGLImageGuard;
 

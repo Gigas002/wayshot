@@ -60,3 +60,70 @@ impl CapturedBuffer {
         !matches!(self.memory, Memory::Shm(_))
     }
 }
+
+/// A GPU buffer on the compositor's device, with a `wl_buffer` over every plane: for a
+/// caller that captures into it again and again (a screencast) and passes its fds on.
+#[cfg(feature = "dmabuf")]
+pub struct DmabufBuffer {
+    /// Destroyed on drop, before the memory (fields drop in order).
+    pub(crate) wl_buffer: WlBuffer,
+    pub(crate) fds: Vec<std::os::fd::OwnedFd>,
+    pub(crate) planes: Vec<(u32, u32)>,
+    pub(crate) fourcc: u32,
+    pub(crate) modifier: u64,
+    pub(crate) size: (u32, u32),
+    pub(crate) _memory: BufferObject<()>,
+}
+
+#[cfg(feature = "dmabuf")]
+impl std::fmt::Debug for DmabufBuffer {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("DmabufBuffer")
+            .field("wl_buffer", &self.wl_buffer)
+            .field("fourcc", &format_args!("{:#010x}", self.fourcc))
+            .field("modifier", &format_args!("{:#x}", self.modifier))
+            .field("size", &self.size)
+            .field("planes", &self.planes)
+            .finish_non_exhaustive()
+    }
+}
+
+#[cfg(feature = "dmabuf")]
+impl Drop for DmabufBuffer {
+    fn drop(&mut self) {
+        self.wl_buffer.destroy();
+    }
+}
+
+#[cfg(feature = "dmabuf")]
+impl DmabufBuffer {
+    /// The `wl_buffer` to capture into.
+    pub fn wl_buffer(&self) -> &WlBuffer {
+        &self.wl_buffer
+    }
+
+    /// One fd a plane, in plane order.
+    pub fn fds(&self) -> &[std::os::fd::OwnedFd] {
+        &self.fds
+    }
+
+    /// `(offset, stride)` a plane, in plane order.
+    pub fn planes(&self) -> &[(u32, u32)] {
+        &self.planes
+    }
+
+    /// The DRM fourcc.
+    pub fn fourcc(&self) -> u32 {
+        self.fourcc
+    }
+
+    /// The DRM format modifier the buffer was allocated with.
+    pub fn modifier(&self) -> u64 {
+        self.modifier
+    }
+
+    /// `(width, height)` in pixels.
+    pub fn size(&self) -> (u32, u32) {
+        self.size
+    }
+}

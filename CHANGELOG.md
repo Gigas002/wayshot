@@ -22,6 +22,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - waycapture-wayland: `capture_output_buffer_shm` / `capture_output_buffer_dmabuf` capture an
   output into an unread `CapturedBuffer` (`wl_buffer`, transform), and
   `use_compositor_dmabuf` takes the GPU the compositor names for dmabuf captures.
+- waycapture-wayland: `allocate_dmabuf_buffer` allocates a `DmabufBuffer` (GPU memory with
+  a `wl_buffer` over all its planes, its fds and layout) to capture into again and again.
 
 - `waypicker`, a new binary: `waypicker [-f plain|hex|hexalpha|rgb|rgba|hsl] [X,Y]` prints
   the color of the pixel at a point, taken from the argument or from stdin

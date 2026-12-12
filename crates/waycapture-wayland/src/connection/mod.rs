@@ -515,6 +515,77 @@ impl WayshotConnection {
         })
     }
 
+    /// Allocates a GPU buffer of `size` in `fourcc` with one of `modifiers` (those the
+    /// compositor named; linear when it named none or only `DRM_FORMAT_MOD_INVALID`), and a
+    /// `wl_buffer` over all its planes. Needs a dmabuf device
+    /// ([`Self::use_compositor_dmabuf`] or [`Self::from_connection_with_dmabuf`]).
+    ///
+    /// # Errors
+    ///
+    /// [`Error::NoDMAStateError`] without a device; the GBM error when the device can't
+    /// allocate it.
+    #[cfg(feature = "dmabuf")]
+    pub fn allocate_dmabuf_buffer(
+        &self,
+        fourcc: u32,
+        size: (u32, u32),
+        modifiers: &[u64],
+    ) -> Result<crate::DmabufBuffer> {
+        let Some(dmabuf_state) = &self.dmabuf_state else {
+            return Err(Error::NoDMAStateError);
+        };
+        let format = DMAFrameFormat {
+            format: fourcc,
+            size: crate::Size {
+                width: size.0,
+                height: size.1,
+            },
+            modifiers: modifiers.to_vec(),
+        };
+        let bo = crate::screencopy::allocate_dmabuf(&dmabuf_state.gbmdev, &format)?;
+        let modifier: u64 = bo.modifier().into();
+        let count = bo.plane_count() as i32;
+        let mut fds = Vec::new();
+        let mut planes = Vec::new();
+        for plane in 0..count {
+            fds.push(bo.fd_for_plane(plane)?);
+            planes.push((bo.offset(plane), bo.stride_for_plane(plane)));
+        }
+        let qh = self.registers.registry_queue.handle();
+        let params = self
+            .registers
+            .lists
+            .dmabuf
+            .create_params(&qh)
+            .map_err(|e| Error::ProtocolNotFound(format!("zwp_linux_dmabuf_v1: {e}")))?;
+        for (plane, (fd, &(offset, stride))) in fds.iter().zip(&planes).enumerate() {
+            params.add(
+                std::os::fd::AsFd::as_fd(fd),
+                plane as u32,
+                offset,
+                stride,
+                modifier,
+            );
+        }
+        let (wl_buffer, params) = params.create_immed(
+            size.0 as i32,
+            size.1 as i32,
+            fourcc,
+            zwp_linux_buffer_params_v1::Flags::empty(),
+            &qh,
+        );
+        params.destroy();
+        Ok(crate::DmabufBuffer {
+            wl_buffer,
+            fds,
+            planes,
+            fourcc,
+            modifier,
+            size,
+            _memory: bo,
+        })
+    }
+
     /// Takes the GPU the compositor names for dmabuf captures (its `dmabuf_device`), unless a
     /// device is set already. `Ok(false)` when there is no output, no `zwp_linux_dmabuf_v1`
     /// or the compositor names no device (a software renderer): captures stay in shm.
