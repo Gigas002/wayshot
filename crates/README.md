@@ -330,14 +330,17 @@ and what comes next. Each step is one commit with its tests, docs (README, `docs
    Crates with git dependencies can't publish to crates.io: `waycast-vulkan` (ash) and
    `waycapture-wayland` (gbm) wait for releases.
 
+16. **KDE** (was Next 6; `kwin` features): `waycapture-kwin` takes screenshots over
+   ScreenShot2 (zbus, the image read from a pipe), with a private headless KWin
+   (`kwin_wayland --virtual` on a private `dbus-daemon`) for live tests. wayshot, waypicker
+   and wayfreeze fall back to it when the compositor lacks ext-image-copy-capture, outputs
+   listed over Wayland (`waycapture_wayland::list_outputs`); wayfreeze uploads its images
+   into shm (`freeze_images`, as ARGB/XRGB8888); waycast `--pipewire` passes on KWin's
+   `zkde_screencast` node. Each binary ships `data/*.desktop` granting the interface. No
+   window list on KDE. `EXCEPTIONS.toml` is empty.
+
 ### Next
 
-6. **KDE** (`kwin` features): `waycapture-kwin` implements the capture port over
-   ScreenShot2, and the `-app` crates that capture use it when built with `kwin`;
-   `waycast-wayland` passes on `zkde_screencast`'s PipeWire stream; binaries built with
-   `kwin` install a `.desktop` file granting ScreenShot2. On KDE, wayfreeze uploads the
-   image data into shm buffers (ScreenShot2 returns images, not buffers), and
-   `--choose-toplevel` can't list windows (no ext-foreign-toplevel-list).
 7. **Audit**: a full audit of the workspace ([AUDIT.md](../docs/agents/AUDIT.md)), its
    findings fixed one commit each, with the results in `docs/AUDIT.md`.
 8. **Split the repository**: one repository per family (`waycapture`, `wayshot`,
