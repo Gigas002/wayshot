@@ -338,10 +338,11 @@ and what comes next. Each step is one commit with its tests, docs (README, `docs
    `zkde_screencast` node. Each binary ships `data/*.desktop` granting the interface. No
    window list on KDE. `EXCEPTIONS.toml` is empty.
 
+17. **Audit** (was Next 7): a full audit of the workspace from b89a8de, its findings fixed
+   one commit each; the results in [docs/AUDIT.md](../docs/AUDIT.md).
+
 ### Next
 
-7. **Audit**: a full audit of the workspace ([AUDIT.md](../docs/agents/AUDIT.md)), its
-   findings fixed one commit each, with the results in `docs/AUDIT.md`.
 8. **Split the repository**: one repository per family (`waycapture`, `wayshot`,
    `waypicker`, `waycast`, `wayfreeze`, `waysip`); the others use `waycapture-*` from
    crates.io.
