@@ -5,8 +5,10 @@
 
 mod error;
 pub mod format;
+pub mod pacing;
 pub mod stream;
 
 pub use error::Error;
+pub use pacing::{Pacer, RateLimit};
 pub use stream::{StreamFormat, StreamParams};
 pub use waycapture_core::{LogicalRegion, PixelFormat, Size};
