@@ -280,3 +280,25 @@ merely starts earlier. The live tests (configure, resize, hot-plug, unplug) pass
 **Alternatives**: keep the hand-written layer-shell code to keep the strict order.
 **Cost**: the order guarantee has an exception.
 
+
+## 2026-12-12 Next 2 (split to the spec): what the user settled
+
+**Decision** (the user, QA selector, crates/README.md Next 2):
+- Next 2 ends with three `EXCEPTIONS.toml` entries left, each naming the step that removes
+  it: `waycapture-kwin` missing (Next 5), `gl` and `r-egl-wayland` in the EGL code (Next 4)
+  and `waycast-vulkan` missing (added only if needed).
+- `waypicker [-f plain|hex|hexalpha|rgb|rgba|hsl] [X,Y]`: the old `wayshot --color`
+  formats; the point comes from the argument, or from stdin without one
+  (`waysip -p | waypicker`).
+- `waycast-pipewire` passes dmabufs through untouched and, when the compositor offers only
+  shm, publishes the shm frames as PipeWire memfd buffers, never converted.
+- waypicker, wayfreeze and waycast get a README and `--help`; no man pages or completions.
+- Every crate is version 0.1.0, wayshot and waysip included, although crates.io has
+  wayshot 1.7.1 and waysip 0.7.0: publishing isn't planned for now.
+- The family keeps the name `waycast` though crates.io's `waycast` is an unrelated crate.
+- The deploy workflows are left as they are (the repository is split later), though
+  `deploy_wayshot.yml` publishes only `wayshot`.
+**Why**: the user's answers.
+**Cost**: `cargo install wayshot` / `waysip` keep installing the published 1.7.1 / 0.7.0;
+`deploy_wayshot.yml` can't release until it publishes `wayshot-core` and `wayshot-app`
+first; waycast needs another crates.io name before it is ever published.
