@@ -2,4 +2,7 @@
 
 pub mod encoding;
 
-pub use encoding::{EncodeError, EncodingFormat, JxlSettings, PngSettings, encode_image};
+pub use encoding::{
+    EncodeError, EncodingFormat, JxlSettings, PngCompressionType, PngFilterType, PngSettings,
+    encode_image,
+};

@@ -36,16 +36,102 @@ pub const DEFAULT_PNG_LEVEL: u8 = 3;
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct PngSettings {
     /// zlib compression level.
-    pub compression: CompressionType,
+    pub compression: PngCompressionType,
     /// Row filter.
-    pub filter: FilterType,
+    pub filter: PngFilterType,
+}
+
+/// How hard PNG compresses.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum PngCompressionType {
+    /// The codec's balanced level (zlib 6).
+    Default,
+    /// The codec's fastest level.
+    Fast,
+    /// The codec's smallest output.
+    Best,
+    /// No compression.
+    Uncompressed,
+    /// A zlib level, 0 to 9; anything above 9 is [`Self::Default`].
+    Level(u8),
+}
+
+impl PngCompressionType {
+    /// The compression a name means: `default`, `fast`, `best`, `none` or `uncompressed`.
+    pub fn from_name(name: &str) -> Option<Self> {
+        match name {
+            "default" => Some(Self::Default),
+            "fast" => Some(Self::Fast),
+            "best" => Some(Self::Best),
+            "none" | "uncompressed" => Some(Self::Uncompressed),
+            _ => None,
+        }
+    }
+}
+
+impl From<PngCompressionType> for CompressionType {
+    fn from(compression: PngCompressionType) -> Self {
+        match compression {
+            PngCompressionType::Default => Self::Default,
+            PngCompressionType::Fast => Self::Fast,
+            PngCompressionType::Best => Self::Best,
+            PngCompressionType::Uncompressed => Self::Uncompressed,
+            PngCompressionType::Level(level) if level <= 9 => Self::Level(level),
+            PngCompressionType::Level(_) => Self::Default,
+        }
+    }
+}
+
+/// PNG's row filter.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum PngFilterType {
+    /// No filter.
+    NoFilter,
+    /// Difference to the left pixel.
+    Sub,
+    /// Difference to the pixel above.
+    Up,
+    /// Difference to the average of left and above.
+    Avg,
+    /// Paeth predictor.
+    Paeth,
+    /// The best filter for each row.
+    Adaptive,
+}
+
+impl PngFilterType {
+    /// The filter a name means: `none`, `sub`, `up`, `avg`, `paeth` or `adaptive`.
+    pub fn from_name(name: &str) -> Option<Self> {
+        match name {
+            "none" => Some(Self::NoFilter),
+            "sub" => Some(Self::Sub),
+            "up" => Some(Self::Up),
+            "avg" => Some(Self::Avg),
+            "paeth" => Some(Self::Paeth),
+            "adaptive" => Some(Self::Adaptive),
+            _ => None,
+        }
+    }
+}
+
+impl From<PngFilterType> for FilterType {
+    fn from(filter: PngFilterType) -> Self {
+        match filter {
+            PngFilterType::NoFilter => Self::NoFilter,
+            PngFilterType::Sub => Self::Sub,
+            PngFilterType::Up => Self::Up,
+            PngFilterType::Avg => Self::Avg,
+            PngFilterType::Paeth => Self::Paeth,
+            PngFilterType::Adaptive => Self::Adaptive,
+        }
+    }
 }
 
 impl Default for PngSettings {
     fn default() -> Self {
         Self {
-            compression: CompressionType::Level(DEFAULT_PNG_LEVEL),
-            filter: FilterType::Adaptive,
+            compression: PngCompressionType::Level(DEFAULT_PNG_LEVEL),
+            filter: PngFilterType::Adaptive,
         }
     }
 }
@@ -224,7 +310,9 @@ pub fn encode_image(
     match encoding {
         #[cfg(any(feature = "jxl", feature = "jxl-libjxl"))]
         EncodingFormat::Jxl => encode_to_jxl_bytes(image, jxl.lossless, jxl.distance, jxl.effort),
-        EncodingFormat::Png => encode_to_png_bytes(image, png.compression, png.filter),
+        EncodingFormat::Png => {
+            encode_to_png_bytes(image, png.compression.into(), png.filter.into())
+        }
         #[cfg(feature = "pnm")]
         EncodingFormat::Ppm => encode_to_ppm_bytes(image),
         #[cfg(any(feature = "jpeg", feature = "qoi", feature = "webp", feature = "avif"))]

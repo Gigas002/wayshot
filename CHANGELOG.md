@@ -34,6 +34,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - New crate `wayshot-core`: wayshot's encoding formats, their codecs and encoder settings
   move there from the binary (its `jpeg`, `pnm`, `qoi`, `webp`, `avif`, `jxl` and
   `jxl-libjxl` features turn on wayshot-core's). `--help` and completions are unchanged.
+- wayshot-core's `PngSettings` take its own `PngCompressionType` and `PngFilterType`
+  (with `from_name`), so its callers need no `image` codec types.
 
 - waycapture-wayland makes no images: `screenshot`, `screenshot_all`, `screenshot_outputs`
   and `screenshot_freeze` return a `Shot` (frames, region, scale) and

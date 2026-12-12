@@ -6,7 +6,6 @@
 use std::env;
 use std::path::{Path, PathBuf};
 
-use image::codecs::png::{CompressionType, FilterType};
 #[cfg(feature = "logger")]
 use tracing::Level;
 use waycapture_core::parse_slurp_geometry;
@@ -15,7 +14,9 @@ use crate::app::CaptureMode;
 use crate::cli::Cli;
 use crate::config::{self, BaseConfig, FileConfig, FileSection, PngCompression};
 use crate::error::UsageError;
-use wayshot_core::encoding::{DEFAULT_PNG_LEVEL, EncodingFormat, JxlSettings, PngSettings};
+use wayshot_core::encoding::{
+    DEFAULT_PNG_LEVEL, EncodingFormat, JxlSettings, PngCompressionType, PngFilterType, PngSettings,
+};
 
 #[cfg(test)]
 mod tests;
@@ -196,27 +197,20 @@ pub(crate) fn resolve_png(cfg: Option<&config::PngConfig>) -> PngSettings {
     let Some(cfg) = cfg else {
         return defaults;
     };
+    // Values were validated with the config; anything else falls back to the codec's
+    // balanced level and the adaptive filter, as before.
     let compression = match cfg.compression.as_ref() {
-        Some(PngCompression::Level(level)) if *level <= 9 => CompressionType::Level(*level),
-        Some(PngCompression::Level(_)) => CompressionType::Default,
-        Some(PngCompression::Named(name)) => match name.as_str() {
-            "default" => CompressionType::Default,
-            "best" => CompressionType::Best,
-            "fast" => CompressionType::Fast,
-            "none" | "uncompressed" => CompressionType::Uncompressed,
-            _ => CompressionType::Default,
-        },
-        None => CompressionType::Level(DEFAULT_PNG_LEVEL),
+        Some(PngCompression::Level(level)) => PngCompressionType::Level(*level),
+        Some(PngCompression::Named(name)) => {
+            PngCompressionType::from_name(name).unwrap_or(PngCompressionType::Default)
+        }
+        None => PngCompressionType::Level(DEFAULT_PNG_LEVEL),
     };
-    let filter = match cfg.filter.as_deref() {
-        Some("none") => FilterType::NoFilter,
-        Some("sub") => FilterType::Sub,
-        Some("up") => FilterType::Up,
-        Some("avg") => FilterType::Avg,
-        Some("paeth") => FilterType::Paeth,
-        Some("adaptive") => FilterType::Adaptive,
-        _ => FilterType::Adaptive,
-    };
+    let filter = cfg
+        .filter
+        .as_deref()
+        .and_then(PngFilterType::from_name)
+        .unwrap_or(PngFilterType::Adaptive);
     PngSettings {
         compression,
         filter,

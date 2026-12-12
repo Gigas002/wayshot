@@ -3,7 +3,11 @@ use std::str::FromStr;
 
 use image::{DynamicImage, Rgba, RgbaImage};
 
-use super::{EncodingFormat, JxlSettings, PngSettings, encode_image, without_opaque_alpha};
+use super::{
+    EncodingFormat, JxlSettings, PngCompressionType, PngFilterType, PngSettings, encode_image,
+    without_opaque_alpha,
+};
+use image::codecs::png::{CompressionType, FilterType};
 
 fn sample_image() -> DynamicImage {
     DynamicImage::ImageRgba8(RgbaImage::from_pixel(4, 4, Rgba([10, 20, 30, 255])))
@@ -251,4 +255,48 @@ fn ppm_output_is_a_p6_pixmap() {
     let decoded = image::load_from_memory(&bytes).unwrap();
     assert!(matches!(decoded, DynamicImage::ImageRgb8(_)));
     assert_eq!(decoded.to_rgba8(), image.to_rgba8());
+}
+
+#[test]
+fn png_compression_names_and_levels_map_to_the_codec() {
+    for (name, expected) in [
+        ("default", CompressionType::Default),
+        ("best", CompressionType::Best),
+        ("fast", CompressionType::Fast),
+        ("none", CompressionType::Uncompressed),
+        ("uncompressed", CompressionType::Uncompressed),
+    ] {
+        let compression = PngCompressionType::from_name(name).expect(name);
+        assert_eq!(CompressionType::from(compression), expected, "{name}");
+    }
+    assert_eq!(PngCompressionType::from_name("other"), None);
+    assert_eq!(
+        CompressionType::from(PngCompressionType::Level(5)),
+        CompressionType::Level(5)
+    );
+    assert_eq!(
+        CompressionType::from(PngCompressionType::Level(200)),
+        CompressionType::Default
+    );
+    assert_eq!(
+        CompressionType::from(PngSettings::default().compression),
+        CompressionType::Level(3)
+    );
+}
+
+#[test]
+fn png_filter_names_map_to_the_codec() {
+    for (name, expected) in [
+        ("none", FilterType::NoFilter),
+        ("sub", FilterType::Sub),
+        ("up", FilterType::Up),
+        ("avg", FilterType::Avg),
+        ("paeth", FilterType::Paeth),
+        ("adaptive", FilterType::Adaptive),
+    ] {
+        let filter = PngFilterType::from_name(name).expect(name);
+        assert_eq!(FilterType::from(filter), expected, "{name}");
+    }
+    assert_eq!(PngFilterType::from_name("unknown"), None);
+    assert_eq!(PngSettings::default().filter, PngFilterType::Adaptive);
 }

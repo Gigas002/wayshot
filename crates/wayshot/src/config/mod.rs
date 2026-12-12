@@ -9,7 +9,7 @@ use std::path::{Path, PathBuf};
 use serde::{Deserialize, Serialize};
 
 use crate::error::ConfigError;
-use wayshot_core::encoding::EncodingFormat;
+use wayshot_core::encoding::{EncodingFormat, PngCompressionType, PngFilterType};
 
 #[cfg(test)]
 mod tests;
@@ -78,10 +78,7 @@ impl FileConfig {
                     "[encoding.png] compression: level {level} is out of range (0-9)"
                 )));
             }
-            Some(PngCompression::Named(name))
-                if !["default", "best", "fast", "none", "uncompressed"]
-                    .contains(&name.as_str()) =>
-            {
+            Some(PngCompression::Named(name)) if PngCompressionType::from_name(name).is_none() => {
                 return Err(invalid(format!(
                     "[encoding.png] compression: unknown value '{name}' \
                      (default, fast, best, none, uncompressed or 0-9)"
@@ -90,7 +87,7 @@ impl FileConfig {
             _ => {}
         }
         if let Some(filter) = png.and_then(|p| p.filter.as_deref())
-            && !["none", "sub", "up", "avg", "paeth", "adaptive"].contains(&filter)
+            && PngFilterType::from_name(filter).is_none()
         {
             return Err(invalid(format!(
                 "[encoding.png] filter: unknown value '{filter}' \

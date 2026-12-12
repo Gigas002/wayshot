@@ -1,7 +1,7 @@
 use std::path::{Path, PathBuf};
 
 use clap::Parser;
-use image::codecs::png::{CompressionType, FilterType};
+use wayshot_core::encoding::{PngCompressionType as CompressionType, PngFilterType as FilterType};
 
 use super::{
     Command, Settings, get_absolute_path, get_default_file_name, get_expanded_path,
@@ -429,7 +429,8 @@ fn jxl_and_png_settings_resolution() {
             filter: None,
         }))
         .compression,
-        CompressionType::Default
+        // wayshot-core encodes a level above 9 at the codec's default.
+        CompressionType::Level(200)
     );
     for (name, expected) in [
         ("none", FilterType::NoFilter),
