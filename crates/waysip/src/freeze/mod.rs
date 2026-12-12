@@ -5,13 +5,13 @@
 use std::cell::RefCell;
 use std::collections::HashMap;
 
-use libwaysip::Image;
+use waysip_app::Image;
 
 #[cfg(test)]
 mod tests;
 
 /// Takes a screenshot of every output up front and returns a
-/// [`libwaysip::BackgroundProvider`]-compatible closure that hands out the
+/// [`waysip_app::BackgroundProvider`]-compatible closure that hands out the
 /// image captured for an output, by name (once each).
 ///
 /// Returns `None` (falling back to the normal, non-frozen overlay) if the
@@ -54,7 +54,7 @@ pub fn capture_backgrounds() -> Option<impl Fn(&str) -> Option<Image> + 'static>
     Some(move |name: &str| backgrounds.borrow_mut().remove(name))
 }
 
-/// The screenshot as libwaysip's image: premultiplied ARGB, `None` when empty.
+/// The screenshot as waysip-app's image: premultiplied ARGB, `None` when empty.
 pub(crate) fn to_image(image: image::DynamicImage) -> Option<Image> {
     // `into_rgba8` takes the buffer as is when it already is RGBA8.
     let rgba = image.into_rgba8();

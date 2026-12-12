@@ -1276,16 +1276,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "libwaysip"
-version = "0.9.0"
-dependencies = [
- "thiserror",
- "waysip-core",
- "waysip-gui-ui",
- "waysip-wayland",
-]
-
-[[package]]
 name = "linebender_resource_handle"
 version = "0.1.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2726,10 +2716,20 @@ dependencies = [
  "clap_complete_nushell",
  "image",
  "libwayshot",
- "libwaysip",
  "thiserror",
  "tracing",
  "tracing-subscriber",
+ "waysip-app",
+ "waysip-wayland",
+]
+
+[[package]]
+name = "waysip-app"
+version = "0.9.0"
+dependencies = [
+ "thiserror",
+ "waysip-core",
+ "waysip-gui-ui",
  "waysip-wayland",
 ]
 

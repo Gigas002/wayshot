@@ -1,5 +1,5 @@
 [package]
-name = "libwaysip"
+name = "waysip-app"
 description = "Wayland native (zwlr_layer_shell) area selection client lib"
 version = "0.9.0"
 authors = [

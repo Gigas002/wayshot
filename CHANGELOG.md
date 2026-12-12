@@ -12,6 +12,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Every crate moved into `crates/`.
 - `wayshot-core` is renamed `waycapture-core` (`use waycapture_core::…`).
 - `libwayshot` is renamed `waycapture-wayland` (`use waycapture_wayland::…`).
+- `libwaysip` is renamed `waysip-app` (`use waysip_app::…`).
 - wayshot's default features are `jpeg`, `webp`, `jxl` and `logger`; `pnm`, `qoi`, `avif`,
   `completions` and `notifications` are opt-in.
 - waysip's default features are `logger`; `completions` is opt-in.

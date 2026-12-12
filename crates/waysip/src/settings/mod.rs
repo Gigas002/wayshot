@@ -1,8 +1,8 @@
 //! What waysip does, resolved from the command line over the defaults. Bad values are
 //! usage errors (exit 2), with the messages waysip has always printed.
 
-use libwaysip::{Color, SelectionType, Style};
 use thiserror::Error;
+use waysip_app::{Color, SelectionType, Style};
 
 use crate::cli::Cli;
 #[cfg(feature = "completions")]
@@ -28,7 +28,7 @@ pub(crate) enum Mode {
 }
 
 impl Mode {
-    /// The selection libwaysip runs.
+    /// The selection waysip-app runs.
     pub(crate) fn selection_type(self) -> SelectionType {
         match self {
             Mode::Point => SelectionType::Point,
@@ -144,7 +144,7 @@ pub(crate) fn resolve(cli: &Cli) -> Result<Settings, UsageError> {
     let mut style = Style {
         background_color: color(cli.background.as_ref(), defaults.background_color)?,
         // `-c` is the border and text colour, `-s` fills the selection (as in slurp);
-        // libwaysip calls the selection's fill the foreground.
+        // waysip-app calls the selection's fill the foreground.
         border_text_color: color(cli.border_color.as_ref(), defaults.border_text_color)?,
         foreground_color: color(cli.selection_color.as_ref(), defaults.foreground_color)?,
         box_color: color(cli.box_color.as_ref(), defaults.box_color)?,

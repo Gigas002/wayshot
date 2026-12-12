@@ -1,6 +1,6 @@
 use super::*;
 use clap::Parser;
-use libwaysip::{BoxInfo, Position, ScreenInfo, Size};
+use waysip_app::{BoxInfo, Position, ScreenInfo, Size};
 
 use crate::cli::Cli;
 

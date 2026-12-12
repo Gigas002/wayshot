@@ -2,7 +2,7 @@
 //! (`waysip_wayland::testing`): what each mode returns, and that the overlay is gone
 //! afterwards even when the caller keeps the connection.
 
-use libwaysip::{AreaInfo, BoxInfo, SelectionType, WaySip};
+use waysip_app::{AreaInfo, BoxInfo, SelectionType, WaySip};
 use waysip_wayland::sway_or_skip;
 use waysip_wayland::testing::{self, Input, KEY_ENTER, KEY_ESC, ONE, Sway, TWO};
 

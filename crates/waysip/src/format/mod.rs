@@ -1,6 +1,6 @@
 //! The output: a selection written in the format `-f` gives (slurp's placeholders).
 
-use libwaysip::{AreaInfo, Position, Size};
+use waysip_app::{AreaInfo, Position, Size};
 
 #[cfg(test)]
 mod tests;

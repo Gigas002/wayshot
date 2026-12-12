@@ -16,7 +16,7 @@ onto this repository.
 | `waysip-core` | Domain | Geometry, colours and the style, outputs as plain values, the selection's state machine |
 | `waysip-gui-ui` | Design system | The selection overlay's look, drawn with vello_cpu and parley from plain values |
 | `waysip-wayland` | Platform (Wayland) | The connection, outputs, overlay surfaces and their shm buffers, the cursor, input as plain events; with `testing`, a private headless sway for live tests |
-| `libwaysip` | Frontend (library) | The selection overlay as a library (`WaySip`) |
+| `waysip-app` | Frontend (library) | The selection overlay as a library (`WaySip`) |
 | `waysip` | Frontend (binary) | The command line: flags, output formatting, completions, logging, `--freeze` |
 
 What each may depend on, and who owns what: [CRATES.md](CRATES.md). The crates sit in

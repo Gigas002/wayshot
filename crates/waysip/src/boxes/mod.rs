@@ -1,7 +1,7 @@
 //! `-r`: the predefined boxes, one `x,y WIDTHxHEIGHT [label]` a line on stdin.
 
-use libwaysip::BoxInfo;
-use libwaysip::error::BoxInfoError;
+use waysip_app::BoxInfo;
+use waysip_app::error::BoxInfoError;
 
 #[cfg(test)]
 mod tests;

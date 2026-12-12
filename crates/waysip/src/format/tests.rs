@@ -1,5 +1,5 @@
 use super::*;
-use libwaysip::{BoxInfo, ScreenInfo};
+use waysip_app::{BoxInfo, ScreenInfo};
 
 #[allow(clippy::too_many_arguments)]
 fn area_info(

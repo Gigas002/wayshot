@@ -4,9 +4,9 @@
 
 use std::io::{self, Read, Write};
 
-use libwaysip::error::{BoxInfoError, WaySipError};
-use libwaysip::{AreaInfo, SelectionType, WaySip};
 use thiserror::Error;
+use waysip_app::error::{BoxInfoError, WaySipError};
+use waysip_app::{AreaInfo, SelectionType, WaySip};
 
 use crate::settings::{Command, Mode, Selection, Settings};
 use crate::{boxes, format};
@@ -68,7 +68,7 @@ impl Compositor for Wayland {
 }
 
 /// The selection `selection` asks for, with the predefined `boxes` (`-r`).
-pub(crate) fn request(selection: &Selection, boxes: Option<Vec<libwaysip::BoxInfo>>) -> WaySip {
+pub(crate) fn request(selection: &Selection, boxes: Option<Vec<waysip_app::BoxInfo>>) -> WaySip {
     let style = &selection.style;
     let mut sip = WaySip::new()
         .with_selection_type(selection.mode.selection_type())
@@ -139,7 +139,7 @@ pub(crate) fn run<R: Read>(
 }
 
 /// The boxes piped to stdin.
-fn read_boxes<R: Read>(mut stdin: Stdin<R>) -> Result<Vec<libwaysip::BoxInfo>, AppError> {
+fn read_boxes<R: Read>(mut stdin: Stdin<R>) -> Result<Vec<waysip_app::BoxInfo>, AppError> {
     if stdin.terminal {
         return Err(AppError::NoStdin);
     }

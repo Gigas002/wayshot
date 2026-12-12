@@ -17,7 +17,7 @@ flowchart TD
     subgraph l0 [Frontend]
         wayshot[wayshot: the command line]
         waysip[waysip: the command line]
-        libwaysip[libwaysip: the selection overlay]
+        waysip_app[waysip-app: the selection overlay]
     end
     subgraph l1 [Platform]
         waycapture_wayland[waycapture-wayland: Wayland screen capture]
@@ -35,10 +35,10 @@ flowchart TD
     wayshot --> waycapture_core
     waycapture_wayland --> waycapture_core
 
-    waysip --> libwaysip
-    libwaysip --> waysip_core
-    libwaysip --> waysip_gui_ui
-    libwaysip --> waysip_wayland
+    waysip --> waysip_app
+    waysip_app --> waysip_core
+    waysip_app --> waysip_gui_ui
+    waysip_app --> waysip_wayland
     waysip_gui_ui --> waysip_core
     waysip_wayland --> waysip_core
 ```
@@ -54,8 +54,8 @@ flowchart TD
 | `waysip-core` |  |  |  |
 | `waysip-gui-ui` | `waysip-core` |  | `parley`, `vello_cpu` |
 | `waysip-wayland` | `waysip-core` | `waysip-wayland` | `wayland-client`, `wayland-protocols`, `wayland-protocols-misc`, `wayland-protocols-wlr` |
-| `libwaysip` | `waysip-core`, `waysip-gui-ui`, `waysip-wayland` | `waysip-wayland` |  |
-| `waysip` | `libwaysip` | `waysip-wayland` | `clap`, `clap_complete`, `clap_complete_nushell`, `image`, `tracing-subscriber` |
+| `waysip-app` | `waysip-core`, `waysip-gui-ui`, `waysip-wayland` | `waysip-wayland` |  |
+| `waysip` | `waysip-app` | `waysip-wayland` | `clap`, `clap_complete`, `clap_complete_nushell`, `image`, `tracing-subscriber` |
 <!-- crates:end -->
 
 - **Depends on**: the workspace crates a crate may use; **Tests also use**: the workspace
@@ -81,7 +81,7 @@ flowchart TD
 | `waysip-core` | Domain | Geometry, colours and the style, outputs as plain values, the selection's state machine | IO, Wayland, drawing |
 | `waysip-gui-ui` | Design system | How the overlay looks, drawn with vello_cpu and parley from plain values: the backdrop, boxes, the selection, handles, the label, the output panel | Wayland, the selection's rules |
 | `waysip-wayland` | Platform | The Wayland connection, outputs, overlay surfaces and their shared-memory buffers, the cursor, input as plain events; with `testing`, the fake compositor live tests use | drawing, the selection's rules |
-| `libwaysip` | Frontend (library) | The selection overlay as a library (`WaySip`): the loop over the compositor (a port), the selector screen (state, view model, view) | Wayland protocol code, vello_cpu/parley, the selection's rules |
+| `waysip-app` | Frontend (library) | The selection overlay as a library (`WaySip`): the loop over the compositor (a port), the selector screen (state, view model, view) | Wayland protocol code, vello_cpu/parley, the selection's rules |
 | `waysip` | Frontend (binary) | The command line: flags, output formatting, completions, logging, `--freeze` | Wayland protocol code, drawing |
 
 How these crates map onto the template's layers: [ARCHITECTURE.md](ARCHITECTURE.md) §0.

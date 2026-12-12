@@ -1,6 +1,6 @@
 //! Runs an area selection with a few style options and prints the result.
 
-use libwaysip::{Color, Connection, SelectionType, WaySip};
+use waysip_app::{Color, Connection, SelectionType, WaySip};
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     let connection = Connection::connect_to_env()?;

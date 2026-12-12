@@ -34,7 +34,7 @@ fn an_area_by_default() {
 }
 
 #[test]
-fn modes_map_to_libwaysips() {
+fn modes_map_to_waysip_app_types() {
     assert_eq!(Mode::Point.selection_type(), SelectionType::Point);
     assert_eq!(Mode::Area.selection_type(), SelectionType::Area);
     assert_eq!(Mode::Screen.selection_type(), SelectionType::Screen);

@@ -1,7 +1,7 @@
 # waysip-gui-ui
 
 waysip's design system: the selection overlay drawn with `vello_cpu` and `parley` from plain values.
-It knows nothing of Wayland or of the selection's rules; the view model in libwaysip says
+It knows nothing of Wayland or of the selection's rules; the view model in waysip-app says
 what goes where, and this draws it.
 
 May depend on: `waysip-core`; restricted: `vello_cpu`, `parley`
