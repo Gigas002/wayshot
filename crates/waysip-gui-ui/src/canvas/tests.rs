@@ -5,16 +5,16 @@ use crate::atoms::{BLEND_COPY, set_color};
 
 const BLUE: u32 = 0xff0000ff;
 
-fn blue_style() -> Style {
-    Style {
-        background_color: opaque(0.0, 0.0, 1.0),
-        ..Style::default()
-    }
-}
-
 #[test]
-fn it_starts_painted_with_the_backdrop() {
-    let canvas = test_canvas((20, 10), 1.0, blue_style());
+fn it_starts_as_its_buffer_was() {
+    let len = Canvas::stride(20).unwrap() as usize * 10;
+    let canvas = Canvas::new(
+        BLUE.to_ne_bytes().repeat(len / 4),
+        (20, 10),
+        1.0,
+        Style::default(),
+    )
+    .unwrap();
     assert_eq!(canvas.count([0, 0, 20, 10], |px| px == BLUE), 200);
 }
 
