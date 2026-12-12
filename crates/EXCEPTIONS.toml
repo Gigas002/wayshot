@@ -1,8 +1,12 @@
 # Where the code doesn't follow crates/README.md yet. scripts/check_crates.py accepts
 # exactly these violations and fails on any entry that matches none.
 
-missing = ["waycapture-kwin",
-    "waycast-vulkan"]
+missing = [
+    # Next 6 (KDE): capture over KWin's ScreenShot2.
+    "waycapture-kwin",
+    # Next 4 (GPU dependencies): Vulkan read-back on `ash` from git.
+    "waycast-vulkan",
+]
 
 # Next 4 (GPU dependencies): GL entry points loaded through EGL instead of the `gl` crate.
 [waycast-egl]
