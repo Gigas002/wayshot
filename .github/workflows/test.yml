@@ -6,8 +6,10 @@ on:
 
 env:
   CARGO_TERM_COLOR: always
-  # Live tests start their own private headless sway; missing sway is a failure here.
+  # Live tests start their own private headless sway; missing sway (or, for waysip, grim)
+  # is a failure here.
   WAYSHOT_LIVE_TESTS: "1"
+  WAYSIP_LIVE_TESTS: "1"
 
 permissions:
   contents: read
@@ -42,7 +44,7 @@ jobs:
 
       - name: Install build and test dependencies
         run: |
-          pacman -Syu --noconfirm base-devel egl-wayland egl-gbm mesa wayland cairo pango sway
+          pacman -Syu --noconfirm base-devel egl-wayland egl-gbm mesa wayland cairo pango fontconfig ttf-dejavu sway grim
           # Arch sets cap_sys_nice=ep on /usr/bin/sway, which fails execve with EPERM
           # inside unprivileged Docker containers whose bounding set lacks CAP_SYS_NICE.
           cp /usr/bin/sway /usr/bin/sway.nocap && mv /usr/bin/sway.nocap /usr/bin/sway
@@ -75,7 +77,7 @@ jobs:
   #
   #     - name: Install build and test dependencies
   #       run: |
-  #         pacman -Syu --noconfirm base-devel egl-wayland egl-gbm mesa wayland cairo pango sway
+  #         pacman -Syu --noconfirm base-devel egl-wayland egl-gbm mesa wayland cairo pango fontconfig ttf-dejavu sway grim
   #         # Arch sets cap_sys_nice=ep on /usr/bin/sway, which fails execve with EPERM
   #         # inside unprivileged Docker containers whose bounding set lacks CAP_SYS_NICE.
   #         cp /usr/bin/sway /usr/bin/sway.nocap && mv /usr/bin/sway.nocap /usr/bin/sway

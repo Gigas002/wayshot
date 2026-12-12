@@ -50,7 +50,7 @@ jobs:
           components: clippy
 
       - name: Install build dependencies
-        run: pacman -Syu --noconfirm base-devel egl-wayland egl-gbm mesa wayland cairo pango
+        run: pacman -Syu --noconfirm base-devel egl-wayland egl-gbm mesa wayland cairo pango fontconfig
 
       - name: Build cache
         uses: Swatinem/rust-cache@v2
