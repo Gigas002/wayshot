@@ -283,6 +283,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- waycapture-wayland's docs built without `capture` had a broken link (`cargo doc` with
+  `-D warnings` failed).
 - wayshot(1) named zwlr_screencopy_v1 ("such as sway and river"), which wayshot no longer
   uses, and listed no `kwin` feature.
 - waycapture-kwin's test KWin forwards `LLVM_PROFILE_FILE`, so `scripts/coverage.sh` counts

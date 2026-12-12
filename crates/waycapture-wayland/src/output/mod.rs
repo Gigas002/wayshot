@@ -98,7 +98,7 @@ pub struct Output {
 }
 
 /// Lightweight output descriptor carrying only a [`WlOutput`] and [`wl_output::Transform`]
-/// for [`crate::WayshotConnection::screenshot_single_output`].
+/// for `WayshotConnection::screenshot_single_output` (`capture`).
 pub struct SingleOutputInfo {
     wl_output: WlOutput,
     transform: wl_output::Transform,
