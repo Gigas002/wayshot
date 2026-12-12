@@ -1,0 +1,32 @@
+[package]
+name = "wayshot-app"
+description = "wayshot's use case: a capture request to frames, an image, encoded bytes and a writer"
+version.workspace = true
+authors.workspace = true
+edition.workspace = true
+license = "GPL-3.0-or-later"
+repository.workspace = true
+homepage.workspace = true
+keywords.workspace = true
+readme = "README.md"
+
+[features]
+default = ["jpeg", "webp", "jxl"]
+# Encoding formats: wayshot-core's.
+jpeg = ["wayshot-core/jpeg"]
+pnm = ["wayshot-core/pnm"]
+qoi = ["wayshot-core/qoi"]
+webp = ["wayshot-core/webp"]
+avif = ["wayshot-core/avif"]
+jxl = ["wayshot-core/jxl"]
+jxl-libjxl = ["wayshot-core/jxl-libjxl"]
+
+[dependencies]
+waycapture-core = { workspace = true, features = ["image"] }
+waycapture-wayland = { workspace = true, features = ["capture"] }
+wayshot-core.workspace = true
+image.workspace = true
+thiserror.workspace = true
+
+[lints]
+workspace = true

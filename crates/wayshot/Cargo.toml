@@ -21,17 +21,17 @@ repository.workspace = true
 #
 default = ["jpeg", "webp", "jxl", "logger"]
 
-# Encoding formats, from wayshot-core (PNG is always on). AVIF pulls in rav1e, a large AV1
+# Encoding formats, from wayshot-app (wayshot-core's; PNG is always on). AVIF pulls in rav1e, a large AV1
 # encoder. JPEG XL comes from jxl-encoder (`jxl`) or the system libjxl via jpegxl-rs
 # (`jxl-libjxl`, GPL-3.0-or-later); with both on, `jxl` is used. Each adds its name to
 # --encoding; either JPEG XL feature adds the [encoding.jxl] config section.
-jpeg = ["wayshot-core/jpeg"]
-pnm = ["wayshot-core/pnm"]
-qoi = ["wayshot-core/qoi"]
-webp = ["wayshot-core/webp"]
-avif = ["wayshot-core/avif"]
-jxl = ["wayshot-core/jxl"]
-jxl-libjxl = ["wayshot-core/jxl-libjxl"]
+jpeg = ["wayshot-app/jpeg"]
+pnm = ["wayshot-app/pnm"]
+qoi = ["wayshot-app/qoi"]
+webp = ["wayshot-app/webp"]
+avif = ["wayshot-app/avif"]
+jxl = ["wayshot-app/jxl"]
+jxl-libjxl = ["wayshot-app/jxl-libjxl"]
 
 # Initialises the tracing subscriber and exposes the --log-level CLI flag.
 # Disable to suppress all stderr log output entirely.
@@ -55,6 +55,7 @@ tracing.workspace = true
 tracing-subscriber = { workspace = true, optional = true }
 
 waycapture-core = { workspace = true, features = ["image"] }
+wayshot-app.workspace = true
 wayshot-core.workspace = true
 waycapture-wayland = { workspace = true, features = ["capture"] }
 

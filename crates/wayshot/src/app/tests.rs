@@ -2,8 +2,6 @@ use std::io::{self, Write};
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
-use image::{DynamicImage, Rgba, RgbaImage};
-
 use super::{Backend, CaptureMode, ShotResult, run};
 #[cfg(feature = "notifications")]
 use crate::config::NotificationConfig;
@@ -65,16 +63,19 @@ impl Backend for FakeBackend {
         self.toplevels.clone()
     }
 
-    fn capture(
+    fn screenshot(
         &mut self,
         _mode: &CaptureMode,
-        _cursor: bool,
-    ) -> Result<(DynamicImage, ShotResult), AppError> {
+        settings: &Settings,
+    ) -> Result<(Vec<u8>, ShotResult), AppError> {
         if let Some(msg) = &self.capture_err {
             return Err(AppError::NotFound(msg.clone()));
         }
-        let img = DynamicImage::ImageRgba8(RgbaImage::from_pixel(2, 2, Rgba([10, 20, 30, 255])));
-        Ok((img, ShotResult::All))
+        // wayshot-app's tests cover capturing and encoding; this stands for their bytes.
+        Ok((
+            format!("{} bytes", settings.encoding).into_bytes(),
+            ShotResult::All,
+        ))
     }
 
     fn write_file(&mut self, path: &Path, bytes: &[u8]) -> Result<(), AppError> {
@@ -156,7 +157,8 @@ fn run_screenshot_sleeps_writes_file_stdout_and_notifies() {
     assert_eq!(backend.slept, vec![Duration::from_millis(150)]);
     assert_eq!(backend.written_files.len(), 1);
     assert_eq!(backend.written_files[0].0, PathBuf::from("/tmp/shot.png"));
-    assert!(out.starts_with(&[0x89, b'P', b'N', b'G', b'\r', b'\n', 0x1a, b'\n']));
+    assert_eq!(out, b"png bytes");
+    assert_eq!(backend.written_files[0].1, b"png bytes");
     #[cfg(feature = "notifications")]
     assert!(backend.success_notified);
 }

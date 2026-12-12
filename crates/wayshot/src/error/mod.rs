@@ -76,6 +76,17 @@ pub(crate) enum AppError {
     BrokenPipe,
 }
 
+impl From<wayshot_app::Error> for AppError {
+    fn from(error: wayshot_app::Error) -> Self {
+        match error {
+            wayshot_app::Error::Wayland(e) => Self::Wayland(e),
+            wayshot_app::Error::Encode(e) => Self::Encode(e),
+            wayshot_app::Error::NotFound(message) => Self::NotFound(message),
+            wayshot_app::Error::Write(e) => map_io(e),
+        }
+    }
+}
+
 /// Maps an I/O error to [`AppError`], converting `ErrorKind::BrokenPipe` to [`AppError::BrokenPipe`].
 pub(crate) fn map_io(err: io::Error) -> AppError {
     if err.kind() == io::ErrorKind::BrokenPipe {

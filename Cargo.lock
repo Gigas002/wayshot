@@ -2887,6 +2887,18 @@ dependencies = [
  "tracing-subscriber",
  "waycapture-core",
  "waycapture-wayland",
+ "wayshot-app",
+ "wayshot-core",
+]
+
+[[package]]
+name = "wayshot-app"
+version = "1.9.0"
+dependencies = [
+ "image",
+ "thiserror",
+ "waycapture-core",
+ "waycapture-wayland",
  "wayshot-core",
 ]
 

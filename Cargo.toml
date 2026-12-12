@@ -5,6 +5,7 @@ members = [
 	"crates/waycapture-wayland",
 	"crates/wayshot",
 	"crates/wayshot-core",
+	"crates/wayshot-app",
 	"crates/waysip",
 	"crates/waysip-app",
 	"crates/waysip-core",
@@ -24,6 +25,7 @@ edition = "2024"
 [workspace.dependencies]
 waycapture-core = { version = "1.9.0", path = "./crates/waycapture-core" }
 waycapture-wayland = { version = "1.9.0", path = "./crates/waycapture-wayland", default-features = false }
+wayshot-app = { version = "1.9.0", path = "./crates/wayshot-app", default-features = false }
 wayshot-core = { version = "1.9.0", path = "./crates/wayshot-core", default-features = false }
 waysip-app = { version = "0.9.0", path = "./crates/waysip-app", default-features = false }
 waysip-core = { version = "0.9.0", path = "./crates/waysip-core" }

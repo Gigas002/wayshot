@@ -8,8 +8,8 @@ use std::path::Path;
 use std::time::Duration;
 
 use dialoguer::{FuzzySelect, theme::ColorfulTheme};
-use image::DynamicImage;
-use waycapture_wayland::{LogicalRegion, WayshotConnection};
+use waycapture_wayland::LogicalRegion;
+use wayshot_app::{Backend as _, Request, Target};
 
 #[cfg(feature = "notifications")]
 use crate::config::NotificationConfig;
@@ -21,7 +21,6 @@ use crate::listing::{
 #[cfg(feature = "notifications")]
 use crate::notification;
 use crate::settings::{Command, Settings};
-use wayshot_core::encoding;
 
 #[cfg(test)]
 mod tests;
@@ -57,11 +56,12 @@ pub(crate) enum CaptureMode {
 pub(crate) trait Backend {
     fn outputs(&self) -> Vec<DisplayInfo>;
     fn toplevels(&self) -> Vec<ToplevelInfo>;
-    fn capture(
+    /// `mode`'s screenshot, encoded as `settings` asks, and what it shows.
+    fn screenshot(
         &mut self,
         mode: &CaptureMode,
-        cursor: bool,
-    ) -> Result<(DynamicImage, ShotResult), AppError>;
+        settings: &Settings,
+    ) -> Result<(Vec<u8>, ShotResult), AppError>;
     fn write_file(&mut self, path: &Path, bytes: &[u8]) -> Result<(), AppError>;
     #[cfg(feature = "notifications")]
     fn notify_success(
@@ -91,15 +91,8 @@ pub(crate) fn run(
             if let Some(ms) = settings.delay {
                 backend.sleep(Duration::from_millis(u64::from(ms)));
             }
-            match backend.capture(mode, settings.cursor) {
-                Ok((image_buffer, shot_result)) => {
-                    let encoded = encoding::encode_image(
-                        &image_buffer,
-                        settings.encoding,
-                        &settings.jxl,
-                        &settings.png,
-                    )?;
-
+            match backend.screenshot(mode, settings) {
+                Ok((encoded, shot_result)) => {
                     if let Some(path) = settings.file.as_deref() {
                         backend.write_file(path, &encoded)?;
                     }
@@ -140,150 +133,122 @@ pub(crate) fn run_live(settings: &Settings, out: &mut impl Write) -> Result<(), 
     run(settings, &mut backend, out)
 }
 
-/// Production [`Backend`] talking to Wayland via `waycapture-wayland` and OS services.
+/// Production [`Backend`]: wayshot-app's capture over Wayland, and the OS services.
 pub(crate) struct WaylandBackend {
-    conn: WayshotConnection,
+    app: wayshot_app::WaylandBackend,
 }
 
 impl WaylandBackend {
     pub(crate) fn connect() -> Result<Self, AppError> {
         Ok(Self {
-            conn: WayshotConnection::new()?,
+            app: wayshot_app::WaylandBackend::connect()?,
+        })
+    }
+
+    /// What `mode` captures, asking the user to choose where it says so.
+    fn target(&self, mode: &CaptureMode) -> Result<(Target, ShotResult), AppError> {
+        Ok(match mode {
+            CaptureMode::GeometryRegion(region) => (Target::Region(*region), ShotResult::Area),
+            CaptureMode::Toplevel(identifier) => (
+                Target::Toplevel(identifier.clone()),
+                ShotResult::Toplevel {
+                    identifier: identifier.clone(),
+                },
+            ),
+            CaptureMode::ChooseToplevel => {
+                let toplevels = self.app.toplevels();
+                if toplevels.is_empty() {
+                    return Err(AppError::NotFound(
+                        "No active toplevel windows found!".to_string(),
+                    ));
+                }
+                let names: Vec<String> = toplevels
+                    .iter()
+                    .map(|t| format!("{} {}", t.app_id, t.title))
+                    .collect();
+                let idx = fuzzy_select(&names).ok_or_else(|| {
+                    AppError::Selection("No toplevel window selected!".to_string())
+                })?;
+                (
+                    Target::Toplevel(toplevels[idx].identifier.clone()),
+                    ShotResult::Toplevel {
+                        identifier: names[idx].clone(),
+                    },
+                )
+            }
+            CaptureMode::Output(name) => (
+                Target::Output(name.clone()),
+                ShotResult::Output { name: name.clone() },
+            ),
+            CaptureMode::ChooseOutput => {
+                let names: Vec<String> = self.app.outputs().into_iter().map(|o| o.name).collect();
+                let idx = fuzzy_select(&names)
+                    .ok_or_else(|| AppError::Selection("No output selected!".to_string()))?;
+                (
+                    Target::Output(names[idx].clone()),
+                    ShotResult::Output {
+                        name: names[idx].clone(),
+                    },
+                )
+            }
+            CaptureMode::All => (Target::All, ShotResult::All),
         })
     }
 }
 
-/// A region's frames as one image.
-fn shot_image(shot: waycapture_wayland::Shot) -> Result<DynamicImage, AppError> {
-    waycapture_core::compose::compose(shot.frames, shot.region, shot.max_scale)
-        .map_err(|e| waycapture_wayland::Error::from(e).into())
-}
-
-/// One output's or window's frame as an image.
-fn frame_image(
-    frame: waycapture_core::Frame<waycapture_wayland::FrameMemory>,
-) -> Result<DynamicImage, AppError> {
-    frame
-        .into_image()
-        .map_err(|e| waycapture_wayland::Error::from(e).into())
-}
-
 impl Backend for WaylandBackend {
     fn outputs(&self) -> Vec<DisplayInfo> {
-        self.conn
-            .get_all_outputs()
-            .iter()
+        self.app
+            .outputs()
+            .into_iter()
             .map(|output| DisplayInfo {
-                name: output.info.name.clone(),
-                description: output.info.description.clone(),
                 size: SizeInfo {
-                    width: output.info.physical_size.width,
-                    height: output.info.physical_size.height,
+                    width: output.physical_size.width,
+                    height: output.physical_size.height,
                 },
                 logical_size: SizeInfo {
-                    width: output.info.logical_region.inner.size.width,
-                    height: output.info.logical_region.inner.size.height,
+                    width: output.logical_region.inner.size.width,
+                    height: output.logical_region.inner.size.height,
                 },
                 position: PositionInfo {
-                    x: output.info.logical_region.inner.position.x,
-                    y: output.info.logical_region.inner.position.y,
+                    x: output.logical_region.inner.position.x,
+                    y: output.logical_region.inner.position.y,
                 },
+                name: output.name,
+                description: output.description,
             })
             .collect()
     }
 
     fn toplevels(&self) -> Vec<ToplevelInfo> {
-        self.conn
-            .get_all_toplevels()
-            .iter()
-            .filter(|t| t.active)
+        self.app
+            .toplevels()
+            .into_iter()
             .map(|tl| ToplevelInfo {
-                title: tl.title.clone(),
-                app_id: tl.app_id.clone(),
-                identifier: tl.identifier.clone(),
+                title: tl.title,
+                app_id: tl.app_id,
+                identifier: tl.identifier,
             })
             .collect()
     }
 
-    fn capture(
+    fn screenshot(
         &mut self,
         mode: &CaptureMode,
-        cursor: bool,
-    ) -> Result<(DynamicImage, ShotResult), AppError> {
-        match mode {
-            CaptureMode::GeometryRegion(region) => {
-                let image = shot_image(self.conn.screenshot(*region, cursor)?)?;
-                Ok((image, ShotResult::Area))
-            }
-            CaptureMode::Toplevel(identifier) => {
-                let toplevel = self
-                    .conn
-                    .get_all_toplevels()
-                    .iter()
-                    .filter(|t| t.active)
-                    .find(|t| t.identifier == *identifier)
-                    .ok_or_else(|| {
-                        AppError::NotFound(format!("No toplevel window matched '{identifier}'"))
-                    })?;
-                Ok((
-                    frame_image(self.conn.screenshot_toplevel(toplevel, cursor)?)?,
-                    ShotResult::Toplevel {
-                        identifier: identifier.clone(),
-                    },
-                ))
-            }
-            CaptureMode::ChooseToplevel => {
-                let active: Vec<_> = self
-                    .conn
-                    .get_all_toplevels()
-                    .iter()
-                    .filter(|t| t.active)
-                    .collect();
-                if active.is_empty() {
-                    return Err(AppError::NotFound(
-                        "No active toplevel windows found!".to_string(),
-                    ));
-                }
-                let names: Vec<String> = active.iter().map(|t| t.id_and_title()).collect();
-                let idx = fuzzy_select(&names).ok_or_else(|| {
-                    AppError::Selection("No toplevel window selected!".to_string())
-                })?;
-                Ok((
-                    frame_image(self.conn.screenshot_toplevel(active[idx], cursor)?)?,
-                    ShotResult::Toplevel {
-                        identifier: names[idx].clone(),
-                    },
-                ))
-            }
-            CaptureMode::Output(name) => {
-                let output = self
-                    .conn
-                    .get_all_outputs()
-                    .iter()
-                    .find(|o| o.info.name == *name)
-                    .ok_or_else(|| AppError::NotFound(format!("No output named '{name}' found")))?;
-                Ok((
-                    frame_image(self.conn.screenshot_single_output(output, cursor)?)?,
-                    ShotResult::Output { name: name.clone() },
-                ))
-            }
-            CaptureMode::ChooseOutput => {
-                let outputs = self.conn.get_all_outputs();
-                let names: Vec<&str> = outputs.iter().map(|o| o.info.name.as_str()).collect();
-                let idx = fuzzy_select(&names)
-                    .ok_or_else(|| AppError::Selection("No output selected!".to_string()))?;
-                Ok((
-                    frame_image(self.conn.screenshot_single_output(&outputs[idx], cursor)?)?,
-                    ShotResult::Output {
-                        name: names[idx].to_string(),
-                    },
-                ))
-            }
-            CaptureMode::All => Ok((
-                shot_image(self.conn.screenshot_all(cursor)?)?,
-                ShotResult::All,
-            )),
-        }
+        settings: &Settings,
+    ) -> Result<(Vec<u8>, ShotResult), AppError> {
+        let (target, shot_result) = self.target(mode)?;
+        let request = Request {
+            target,
+            cursor: settings.cursor,
+            encoding: settings.encoding,
+            png: settings.png.clone(),
+            jxl: settings.jxl.clone(),
+        };
+        Ok((
+            wayshot_app::screenshot(&mut self.app, &request)?,
+            shot_result,
+        ))
     }
 
     fn write_file(&mut self, path: &Path, bytes: &[u8]) -> Result<(), AppError> {
