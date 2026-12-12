@@ -3,12 +3,14 @@
 
 #![forbid(unsafe_code)]
 
+pub mod buffer;
 mod error;
 pub mod format;
 pub mod pacing;
 pub mod stream;
 
+pub use buffer::{BufferLayout, DmabufLayout, Plane, ShmLayout, buffer_crop};
 pub use error::Error;
 pub use pacing::{Pacer, RateLimit};
 pub use stream::{StreamFormat, StreamParams};
-pub use waycapture_core::{LogicalRegion, PixelFormat, Size};
+pub use waycapture_core::{LogicalRegion, OutputInfo, PixelFormat, Region, Size};
