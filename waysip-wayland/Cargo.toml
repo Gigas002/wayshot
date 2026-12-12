@@ -1,0 +1,33 @@
+[package]
+name = "waysip-wayland"
+description = "waysip's platform: the Wayland connection, outputs, overlay surfaces, shared-memory buffers, the cursor and input as plain events"
+version.workspace = true
+authors.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+keywords.workspace = true
+readme = "README.md"
+
+[features]
+default = []
+# A private headless sway, a virtual pointer and keyboard and `grim`, for other crates'
+# live tests (`testing`).
+testing = ["dep:tempfile", "dep:wayland-protocols-misc"]
+
+[dependencies]
+waysip-core.workspace = true
+memmap2.workspace = true
+rustix.workspace = true
+thiserror.workspace = true
+wayland-client.workspace = true
+wayland-protocols.workspace = true
+wayland-protocols-wlr.workspace = true
+tempfile = { workspace = true, optional = true }
+wayland-protocols-misc = { workspace = true, optional = true }
+
+[dev-dependencies]
+waysip-wayland = { path = ".", features = ["testing"] }
+
+[lints]
+workspace = true

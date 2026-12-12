@@ -1,0 +1,43 @@
+[package]
+name = "waysip"
+description = "Wayland native (zwlr_layer_shell) area selection client, like slurp"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+keywords.workspace = true
+authors.workspace = true
+readme.workspace = true
+
+# See more keys and their definitions at https://doc.rust-lang.org/cargo/reference/manifest.html
+
+[features]
+default = ["logger", "completions", "frame-limit"]
+# Initialises the tracing subscriber and exposes the `--log-level` CLI flag.
+# Disable to suppress all stderr log output entirely.
+logger = ["dep:tracing", "dep:tracing-subscriber"]
+# Adds `--completions <SHELL>` for generating shell completion scripts.
+completions = ["dep:clap_complete", "dep:clap_complete_nushell"]
+frame-limit = ["libwaysip/frame-limit"]
+benchmark = ["libwaysip/benchmark"]
+# Captures a screenshot of each output (via `libwayshot`) and uses it as a
+# static backdrop while selecting, giving the effect of a frozen screen.
+freeze = ["dep:libwayshot", "dep:image"]
+
+[dependencies]
+clap.workspace = true
+clap_complete = { workspace = true, optional = true }
+clap_complete_nushell = { workspace = true, optional = true }
+thiserror.workspace = true
+image = { workspace = true, optional = true }
+libwaysip.workspace = true
+libwayshot = { workspace = true, optional = true }
+tracing = { workspace = true, optional = true }
+tracing-subscriber = { workspace = true, optional = true }
+
+[dev-dependencies]
+# The live tests' fake compositor.
+waysip-wayland = { workspace = true, features = ["testing"] }
+
+[lints]
+workspace = true

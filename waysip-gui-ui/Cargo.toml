@@ -1,0 +1,19 @@
+[package]
+name = "waysip-gui-ui"
+description = "waysip's design system: the selection overlay drawn with vello_cpu and parley from plain values"
+version.workspace = true
+authors.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+keywords.workspace = true
+readme = "README.md"
+
+[dependencies]
+waysip-core.workspace = true
+parley.workspace = true
+thiserror.workspace = true
+vello_cpu.workspace = true
+
+[lints]
+workspace = true
