@@ -48,10 +48,10 @@ pub(crate) enum UsageError {
 pub(crate) enum AppError {
     /// Error from `waycapture-wayland` (Wayland connection, protocol, or capture failure).
     #[error(transparent)]
-    Wayland(#[from] waycapture_wayland::Error),
+    Wayland(#[from] wayshot_app::CaptureError),
     /// Image encoding failed.
     #[error(transparent)]
-    Encode(#[from] wayshot_core::EncodeError),
+    Encode(#[from] wayshot_app::EncodeError),
     /// Writing the encoded image to disk failed.
     #[error("failed to write screenshot to {}: {source}", path.display())]
     WriteFile {

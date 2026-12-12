@@ -8,7 +8,7 @@ use std::path::Path;
 use std::time::Duration;
 
 use dialoguer::{FuzzySelect, theme::ColorfulTheme};
-use waycapture_wayland::LogicalRegion;
+use wayshot_app::LogicalRegion;
 use wayshot_app::{Backend as _, Request, Target};
 
 #[cfg(feature = "notifications")]

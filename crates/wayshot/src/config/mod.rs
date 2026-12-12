@@ -9,7 +9,7 @@ use std::path::{Path, PathBuf};
 use serde::{Deserialize, Serialize};
 
 use crate::error::ConfigError;
-use wayshot_core::encoding::{EncodingFormat, PngCompressionType, PngFilterType};
+use wayshot_app::encoding::{EncodingFormat, PngCompressionType, PngFilterType};
 
 #[cfg(test)]
 mod tests;

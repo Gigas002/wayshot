@@ -8,7 +8,7 @@ use crate::config::NotificationConfig;
 use crate::error::AppError;
 use crate::listing::{DisplayInfo, PositionInfo, SizeInfo, ToplevelInfo};
 use crate::settings::{Command, Settings};
-use wayshot_core::encoding::EncodingFormat;
+use wayshot_app::encoding::EncodingFormat;
 
 struct FakeBackend {
     outputs: Vec<DisplayInfo>,

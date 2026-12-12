@@ -3,7 +3,7 @@ use std::path::PathBuf;
 use clap::Parser;
 
 use super::Cli;
-use wayshot_core::encoding::EncodingFormat;
+use wayshot_app::encoding::EncodingFormat;
 
 fn parse(args: &[&str]) -> Result<Cli, clap::Error> {
     let mut full = vec!["wayshot"];

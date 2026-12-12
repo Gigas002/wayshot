@@ -10,3 +10,11 @@ mod wayland;
 pub use error::Error;
 pub use screenshot::{Backend, Request, Target, Toplevel, screenshot, write_screenshot};
 pub use wayland::WaylandBackend;
+
+/// What the frontend needs of the layers below, so it depends on this crate only.
+pub use waycapture_core::{LogicalRegion, parse_slurp_geometry};
+/// A capture over Wayland failed.
+pub use waycapture_wayland::Error as CaptureError;
+pub use wayshot_core::{
+    DEFAULT_FILE_NAME_FORMAT, EncodeError, EncodingFormat, FileNameError, encoding, file_name,
+};

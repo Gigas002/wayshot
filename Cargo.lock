@@ -2873,7 +2873,6 @@ dependencies = [
  "dialoguer",
  "dirs 7.0.0",
  "flate2",
- "image",
  "jiff",
  "libc",
  "notify-rust",
@@ -2885,10 +2884,8 @@ dependencies = [
  "toml",
  "tracing",
  "tracing-subscriber",
- "waycapture-core",
  "waycapture-wayland",
  "wayshot-app",
- "wayshot-core",
 ]
 
 [[package]]

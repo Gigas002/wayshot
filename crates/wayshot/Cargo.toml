@@ -54,16 +54,11 @@ flate2.workspace = true
 tracing.workspace = true
 tracing-subscriber = { workspace = true, optional = true }
 
-waycapture-core = { workspace = true, features = ["image"] }
 wayshot-app.workspace = true
-wayshot-core.workspace = true
-waycapture-wayland = { workspace = true, features = ["capture"] }
 
 clap.workspace = true
 clap_complete = { workspace = true, optional = true }
 clap_complete_nushell = { workspace = true, optional = true }
-
-image.workspace = true
 
 dialoguer.workspace = true
 jiff.workspace = true

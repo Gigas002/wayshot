@@ -1,7 +1,7 @@
 use std::path::{Path, PathBuf};
 
 use clap::Parser;
-use wayshot_core::encoding::{PngCompressionType as CompressionType, PngFilterType as FilterType};
+use wayshot_app::encoding::{PngCompressionType as CompressionType, PngFilterType as FilterType};
 
 use super::{
     Command, Settings, get_absolute_path, get_default_file_name, get_expanded_path,
@@ -12,7 +12,7 @@ use crate::cli::Cli;
 #[cfg(any(feature = "jxl", feature = "jxl-libjxl"))]
 use crate::config::FileSection;
 use crate::config::{BaseConfig, FileConfig, JxlConfig, PngCompression, PngConfig};
-use wayshot_core::encoding::EncodingFormat;
+use wayshot_app::encoding::EncodingFormat;
 
 fn cli(args: &[&str]) -> Cli {
     let mut full = vec!["wayshot"];

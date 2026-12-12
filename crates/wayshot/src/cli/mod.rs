@@ -14,7 +14,7 @@ use clap::{
 #[cfg(feature = "logger")]
 use tracing::Level;
 
-use wayshot_core::encoding::EncodingFormat;
+use wayshot_app::encoding::EncodingFormat;
 
 #[cfg(test)]
 mod tests;

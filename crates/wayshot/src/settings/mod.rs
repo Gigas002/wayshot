@@ -8,20 +8,20 @@ use std::path::{Path, PathBuf};
 
 #[cfg(feature = "logger")]
 use tracing::Level;
-use waycapture_core::parse_slurp_geometry;
+use wayshot_app::parse_slurp_geometry;
 
 use crate::app::CaptureMode;
 use crate::cli::Cli;
 use crate::config::{self, BaseConfig, FileConfig, FileSection, PngCompression};
 use crate::error::UsageError;
-use wayshot_core::encoding::{
+use wayshot_app::encoding::{
     DEFAULT_PNG_LEVEL, EncodingFormat, JxlSettings, PngCompressionType, PngFilterType, PngSettings,
 };
 
 #[cfg(test)]
 mod tests;
 
-pub(crate) use wayshot_core::DEFAULT_FILE_NAME_FORMAT;
+pub(crate) use wayshot_app::DEFAULT_FILE_NAME_FORMAT;
 /// The top-level operation to perform, fully resolved from CLI + config.
 #[derive(Debug, PartialEq, Eq)]
 pub(crate) enum Command {
@@ -320,7 +320,7 @@ pub(crate) fn get_default_file_name(
     filename_format: &str,
     encoding: EncodingFormat,
 ) -> Result<PathBuf, UsageError> {
-    let name = wayshot_core::file_name(filename_format, encoding, &jiff::ZonedDateTime::now())
+    let name = wayshot_app::file_name(filename_format, encoding, &jiff::ZonedDateTime::now())
         .map_err(|e| UsageError::InvalidFileNameFormat {
             format: e.format,
             reason: e.reason,
