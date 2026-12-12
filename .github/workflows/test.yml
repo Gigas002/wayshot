@@ -58,7 +58,7 @@ jobs:
   #   strategy:
   #     fail-fast: false
   #     matrix:
-  #       package: [waycapture-core, libwayshot, wayshot]
+  #       package: [waycapture-core, waycapture-wayland, wayshot]
   #
   #   name: codecov (${{ matrix.package }})
   #   runs-on: ubuntu-latest

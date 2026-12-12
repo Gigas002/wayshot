@@ -6,7 +6,7 @@
 use std::path::Path;
 use std::process::{Command, Output, Stdio};
 
-use libwayshot::testing;
+use waycapture_wayland::testing;
 
 fn wayshot_in(home: &Path, args: &[&str]) -> Output {
     let runtime = home.join("runtime");

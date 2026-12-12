@@ -1,6 +1,6 @@
 //! Checks whether the active Wayland compositor supports toplevel capture.
 
-use libwayshot::WayshotConnection;
+use waycapture_wayland::WayshotConnection;
 fn main() {
     let wayshot_conn = WayshotConnection::new().unwrap();
 

@@ -20,7 +20,7 @@ flowchart TD
         libwaysip[libwaysip: the selection overlay]
     end
     subgraph l1 [Platform]
-        libwayshot[libwayshot: Wayland screen capture]
+        waycapture_wayland[waycapture-wayland: Wayland screen capture]
         waysip_wayland[waysip-wayland]
     end
     subgraph ds [Design system]
@@ -31,12 +31,11 @@ flowchart TD
         waysip_core[waysip-core]
     end
 
-    wayshot --> libwayshot
+    wayshot --> waycapture_wayland
     wayshot --> waycapture_core
-    libwayshot --> waycapture_core
+    waycapture_wayland --> waycapture_core
 
     waysip --> libwaysip
-    waysip --> libwayshot
     libwaysip --> waysip_core
     libwaysip --> waysip_gui_ui
     libwaysip --> waysip_wayland
@@ -50,13 +49,13 @@ flowchart TD
 | Crate | Depends on | Tests also use | Restricted dependencies |
 | ----- | ---------- | -------------- | ----------------------- |
 | `waycapture-core` |  |  |  |
-| `libwayshot` | `waycapture-core` | `libwayshot` | `drm`, `gbm`, `gl`, `image`, `r-egl-wayland`, `wayland-backend`, `wayland-client`, `wayland-protocols`, `wayland-protocols-wlr` |
-| `wayshot` | `libwayshot`, `waycapture-core` | `libwayshot` | `clap`, `clap_complete`, `clap_complete_nushell`, `dialoguer`, `dirs`, `image`, `jxl-encoder`, `notify-rust`, `serde_json`, `toml`, `tracing-subscriber` |
+| `waycapture-wayland` | `waycapture-core` | `waycapture-wayland` | `drm`, `gbm`, `gl`, `image`, `r-egl-wayland`, `wayland-backend`, `wayland-client`, `wayland-protocols`, `wayland-protocols-wlr` |
+| `wayshot` | `waycapture-wayland`, `waycapture-core` | `waycapture-wayland` | `clap`, `clap_complete`, `clap_complete_nushell`, `dialoguer`, `dirs`, `image`, `jxl-encoder`, `notify-rust`, `serde_json`, `toml`, `tracing-subscriber` |
 | `waysip-core` |  |  |  |
 | `waysip-gui-ui` | `waysip-core` |  | `parley`, `vello_cpu` |
 | `waysip-wayland` | `waysip-core` | `waysip-wayland` | `wayland-client`, `wayland-protocols`, `wayland-protocols-misc`, `wayland-protocols-wlr` |
 | `libwaysip` | `waysip-core`, `waysip-gui-ui`, `waysip-wayland` | `waysip-wayland` |  |
-| `waysip` | `libwaysip`, `libwayshot` | `waysip-wayland` | `clap`, `clap_complete`, `clap_complete_nushell`, `image`, `tracing-subscriber` |
+| `waysip` | `libwaysip` | `waysip-wayland` | `clap`, `clap_complete`, `clap_complete_nushell`, `image`, `tracing-subscriber` |
 <!-- crates:end -->
 
 - **Depends on**: the workspace crates a crate may use; **Tests also use**: the workspace
@@ -77,7 +76,7 @@ flowchart TD
 | Crate | Layer | Owns | Never |
 | ----- | ----- | ---- | ----- |
 | `waycapture-core` | Domain | Regions, embedded intersections, physical crop, 8 transforms, output scale, pixel conversion, stride extraction, resize filter planning, slurp geometry parsing, opaque alpha stripping, color formatting | IO, Wayland, image codecs, CLI, `unsafe` |
-| `libwayshot` | Platform (capture library) | Wayland connection, outputs, toplevels, ext-image-copy, dmabuf/GBM, EGL, screencast, layer-shell freeze; with `testing`, private headless sway harness | CLI flags, config files, clipboard, notifications |
+| `waycapture-wayland` | Platform (capture library) | Wayland connection, outputs, toplevels, ext-image-copy, dmabuf/GBM, EGL, screencast, layer-shell freeze; with `testing`, private headless sway harness | CLI flags, config files, clipboard, notifications |
 | `wayshot` | Frontend (binary) | CLI flags, TOML config, settings resolution, logging, output formatting, encoding, notifications | Wayland capture protocol code, selection, the clipboard |
 | `waysip-core` | Domain | Geometry, colours and the style, outputs as plain values, the selection's state machine | IO, Wayland, drawing |
 | `waysip-gui-ui` | Design system | How the overlay looks, drawn with vello_cpu and parley from plain values: the backdrop, boxes, the selection, handles, the label, the output panel | Wayland, the selection's rules |
@@ -90,5 +89,5 @@ How these crates map onto the template's layers: [ARCHITECTURE.md](ARCHITECTURE.
 **Headless first**: everything wayshot and waysip do runs without a desktop session in unit tests,
 through pure domain logic and ports with hand-written fakes.
 
-`waysip`'s `libwayshot` is still the crates.io release 0.10, under the same name as the
-workspace's crate.
+`waysip`'s `--freeze` uses the crates.io release of `libwayshot` (0.10), the old name of
+`waycapture-wayland`.

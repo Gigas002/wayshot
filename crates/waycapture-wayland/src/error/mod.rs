@@ -1,4 +1,4 @@
-//! Error types for `libwayshot`.
+//! Error types for `waycapture-wayland`.
 
 use std::{io, result};
 

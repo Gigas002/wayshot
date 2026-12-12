@@ -8,14 +8,14 @@
   </p>
 </p>
 
-# `libwayshot`
+# `waycapture-wayland`
 
-`libwayshot` is a convenient wrapper over the wlroots screenshot protocol that provides a simple API to take screenshots with.
+`waycapture-wayland` is a convenient wrapper over the wlroots screenshot protocol that provides a simple API to take screenshots with.
 
 # Example usage
 
 ```rust
-use libwayshot::WayshotConnection;
+use waycapture-wayland::WayshotConnection;
 
 let wayshot_connection = WayshotConnection::new()?;
 let image_buffer = wayshot_connection.screenshot_all(false)?;
@@ -26,7 +26,7 @@ let image_buffer = wayshot_connection.screenshot_all(false)?;
 The default features are `png`, `egl`, and `screencast`. To opt out or enable additional image codecs:
 
 ```toml
-libwayshot = { version = "1.8", default-features = false, features = ["png", "egl"] }
+waycapture-wayland = { version = "1.8", default-features = false, features = ["png", "egl"] }
 ```
 
 | Feature      | Default | What it enables                                                            | Extra dependencies      |
@@ -39,7 +39,7 @@ libwayshot = { version = "1.8", default-features = false, features = ["png", "eg
 | `dmabuf`     | via egl | GPU DMA-BUF capture via GBM/DRM                                            | `gbm`, `drm`            |
 | `egl`        | yes     | EGL/OpenGL GPU capture backend (DMA-BUF → EGLImage → GL texture)           | `gl`, `r-egl-wayland`   |
 | `screencast` | yes     | Continuous screencast sessions (`WayshotScreenCast`)                       | `dmabuf`                |
-| `testing`    | no      | Private headless `sway` harness (`libwayshot::testing`) for live tests     | `tempfile`              |
+| `testing`    | no      | Private headless `sway` harness (`waycapture-wayland::testing`) for live tests     | `tempfile`              |
 
 ## EGL capture backend
 

@@ -1,5 +1,5 @@
 [package]
-name = "libwayshot"
+name = "waycapture-wayland"
 version.workspace = true
 authors.workspace = true
 description.workspace = true
@@ -46,7 +46,7 @@ r-egl-wayland = { workspace = true, optional = true }
 tempfile = { workspace = true, optional = true }
 
 [dev-dependencies]
-libwayshot = { path = ".", features = ["testing"] }
+waycapture-wayland = { path = ".", features = ["testing"] }
 
 [lints]
 workspace = true

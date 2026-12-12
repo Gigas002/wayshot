@@ -1,8 +1,8 @@
 //! End-to-end tests of the `wayshot` binary against private headless sway instances
-//! (`libwayshot::testing`). Never touches the desktop session or user config.
+//! (`waycapture_wayland::testing`). Never touches the desktop session or user config.
 
-use libwayshot::sway_or_skip;
-use libwayshot::testing::{self, ONE};
+use waycapture_wayland::sway_or_skip;
+use waycapture_wayland::testing::{self, ONE};
 
 #[test]
 fn list_outputs_and_json_and_info_print_headless_output() {

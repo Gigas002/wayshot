@@ -2,7 +2,7 @@
 resolver = "3"
 members = [
 	"crates/waycapture-core",
-	"crates/libwayshot",
+	"crates/waycapture-wayland",
 	"crates/wayshot",
 	"crates/waysip",
 	"crates/libwaysip",
@@ -22,7 +22,7 @@ edition = "2024"
 
 [workspace.dependencies]
 waycapture-core = { version = "1.9.0", path = "./crates/waycapture-core" }
-libwayshot = { version = "1.9.0", path = "./crates/libwayshot", default-features = false }
+waycapture-wayland = { version = "1.9.0", path = "./crates/waycapture-wayland", default-features = false }
 libwaysip = { version = "0.9.0", path = "./crates/libwaysip", default-features = false }
 waysip-core = { version = "0.9.0", path = "./crates/waysip-core" }
 waysip-gui-ui = { version = "0.9.0", path = "./crates/waysip-gui-ui" }

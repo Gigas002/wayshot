@@ -1,9 +1,9 @@
-//! Live compositor integration tests for `libwayshot`, running against private headless
-//! sway instances (`libwayshot::testing`). Never touches `WAYLAND_DISPLAY`.
+//! Live compositor integration tests for `waycapture-wayland`, running against private headless
+//! sway instances (`waycapture_wayland::testing`). Never touches `WAYLAND_DISPLAY`.
 
-use libwayshot::region::{LogicalRegion, Position, Region, Size};
-use libwayshot::testing::{ONE, ROTATED_HIDPI, TWO};
-use libwayshot::{Error, WayshotTarget, sway_or_skip};
+use waycapture_wayland::region::{LogicalRegion, Position, Region, Size};
+use waycapture_wayland::testing::{ONE, ROTATED_HIDPI, TWO};
+use waycapture_wayland::{Error, WayshotTarget, sway_or_skip};
 
 #[test]
 fn connects_and_lists_outputs_with_populated_fields() {
@@ -161,7 +161,7 @@ fn shm_screencast_captures_multiple_frames() {
     let format = formats[0];
 
     let fd = memfd_create(
-        CString::new("libwayshot-test").unwrap().as_c_str(),
+        CString::new("waycapture-wayland-test").unwrap().as_c_str(),
         MemfdFlags::CLOEXEC | MemfdFlags::ALLOW_SEALING,
     )
     .expect("memfd_create");
@@ -244,7 +244,7 @@ fn freeze_and_unsupported_format_destroy_all_protocol_objects() {
 fn protocol_balance_child() {
     use wayland_client::protocol::wl_shm;
 
-    let conn = libwayshot::WayshotConnection::new().expect("connect to private sway");
+    let conn = waycapture_wayland::WayshotConnection::new().expect("connect to private sway");
     let outputs = conn.get_all_outputs().to_vec();
     let expected = LogicalRegion::from(&outputs[0]);
     let frozen = conn

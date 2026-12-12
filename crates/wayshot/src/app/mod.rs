@@ -9,7 +9,7 @@ use std::time::Duration;
 
 use dialoguer::{FuzzySelect, theme::ColorfulTheme};
 use image::DynamicImage;
-use libwayshot::{LogicalRegion, WayshotConnection};
+use waycapture_wayland::{LogicalRegion, WayshotConnection};
 
 #[cfg(feature = "notifications")]
 use crate::config::NotificationConfig;
@@ -140,7 +140,7 @@ pub(crate) fn run_live(settings: &Settings, out: &mut impl Write) -> Result<(), 
     run(settings, &mut backend, out)
 }
 
-/// Production [`Backend`] talking to Wayland via `libwayshot` and OS services.
+/// Production [`Backend`] talking to Wayland via `waycapture-wayland` and OS services.
 pub(crate) struct WaylandBackend {
     conn: WayshotConnection,
 }

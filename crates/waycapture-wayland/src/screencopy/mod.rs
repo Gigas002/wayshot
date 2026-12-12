@@ -204,7 +204,7 @@ impl TryFrom<&FrameCopy> for DynamicImage {
 
 fn get_mem_file_handle() -> String {
     format!(
-        "/libwayshot-{}",
+        "/waycapture-wayland-{}",
         SystemTime::now()
             .duration_since(UNIX_EPOCH)
             .map(|time| time.subsec_nanos().to_string())
@@ -222,7 +222,7 @@ pub fn create_shm_fd() -> std::io::Result<OwnedFd> {
     #[cfg(any(target_os = "linux", target_os = "freebsd"))]
     loop {
         match fs::memfd_create(
-            CString::new("libwayshot")?.as_c_str(),
+            CString::new("waycapture-wayland")?.as_c_str(),
             fs::MemfdFlags::CLOEXEC | fs::MemfdFlags::ALLOW_SEALING,
         ) {
             Ok(fd) => {

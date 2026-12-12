@@ -43,9 +43,9 @@ pub(crate) enum UsageError {
 /// Errors raised during Wayland capture, encoding, or delivery (exit code 1; `BrokenPipe` exits 0).
 #[derive(Debug, Error)]
 pub(crate) enum AppError {
-    /// Error from `libwayshot` (Wayland connection, protocol, or capture failure).
+    /// Error from `waycapture-wayland` (Wayland connection, protocol, or capture failure).
     #[error(transparent)]
-    Wayland(#[from] libwayshot::Error),
+    Wayland(#[from] waycapture_wayland::Error),
     /// Image encoding failed.
     #[error("failed to encode image: {0}")]
     Encode(String),

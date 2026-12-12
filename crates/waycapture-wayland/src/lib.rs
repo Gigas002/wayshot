@@ -1,4 +1,4 @@
-//! `libwayshot` is a convenient wrapper over the Wayland `ext-image-copy-capture`
+//! `waycapture-wayland` is a convenient wrapper over the Wayland `ext-image-copy-capture`
 //! protocol that provides a simple API to take screenshots and screencasts.
 //!
 //! To get started, look at [`WayshotConnection`].
@@ -28,7 +28,7 @@ pub use crate::{
 #[cfg(feature = "egl")]
 pub use crate::egl::EGLImageGuard;
 
-/// Re-exported Wayland protocol types that appear in `libwayshot`'s public API.
+/// Re-exported Wayland protocol types that appear in `waycapture-wayland`'s public API.
 pub mod reexport {
     use wayland_client::protocol::wl_output;
     pub use wayland_client::WEnum;

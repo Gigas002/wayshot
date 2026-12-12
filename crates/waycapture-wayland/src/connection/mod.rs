@@ -77,7 +77,7 @@ mod tests;
 /// # Example usage
 ///
 /// ```ignore
-/// use libwayshot::WayshotConnection;
+/// use waycapture_wayland::WayshotConnection;
 /// let wayshot_connection = WayshotConnection::new()?;
 /// let image_buffer = wayshot_connection.screenshot_all(false)?;
 /// ```
