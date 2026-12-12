@@ -303,25 +303,24 @@ and what comes next. Each step is one commit with its tests, docs (README, `docs
      it. Bugs fixed on the way: a `wl_shm` bound per capture session, a frame lost while the
      PipeWire stream was paused. Why: [DECISIONS.md](../docs/DECISIONS.md), 2026-12-12/13.
 
+13. **Performance** (was Next 3; numbers in the commits and DECISIONS.md, 2026-12-13):
+   - capturing all outputs at once: measured, not adopted (no gain: the compositor copies
+     one output after another);
+   - shm formats that need no conversion are preferred (ABGR/XBGR8888, BGR888);
+   - frames are cropped before they are converted;
+   - waysip: a frame is a scene of solid single-pixel buffers stretched by viewports on
+     subsurfaces, with the label and handles as small images (a move: 11.5 to 0.6 ms on a
+     4K output); the overlay needs `wl_subcompositor`, `wp_viewporter` and
+     `wp_single_pixel_buffer_manager_v1`;
+   - waysip: buffers at the compositor's fractional scale;
+   - waysip: canvases start blank (start 17.2 to 11.6 ms on two outputs); `-F` takes a font
+     file's path and loads only it (first label 31.7 to 4.9 ms); without it the system's
+     fonts are found at the first label; roundtrips measured, none to cut;
+   - JPEG XL: `jxl-encoder` and `jpegxl-rs` measured; numbers in wayshot's README, the
+     default stays.
+
 ### Next
 
-3. **Performance** (each with before/after numbers from `scripts/measure.py`):
-   - capture all outputs at once: request every frame, then dispatch once, instead of one
-     output after another (`capture_frames`);
-   - pick an shm format the compositor offers that needs no color conversion
-     (ABGR/XBGR8888, `image`'s byte order);
-   - with `-G`, crop before converting, so only the selected rows are converted;
-   - waysip: the backdrop and selection border as `wp-single-pixel-buffer-v1` buffers
-     stretched by `wp_viewporter` on subsurfaces, so moving the selection only moves
-     subsurfaces; vello_cpu draws only the label;
-   - waysip: draw at the fractional scale (`wp_fractional_scale_v1`) instead of the next
-     integer scale;
-   - waysip: measure startup, cut roundtrips, and load one font: a `font` config key
-     (a family name or a file path) loads only that font; without it the default font is
-     found lazily, when the first label is drawn;
-   - JPEG XL: benchmark `jxl-encoder` against `jpegxl-rs` (time, peak memory, file size,
-     at several efforts, on real screenshots); the numbers go in DECISIONS.md and wayshot's
-     README, and the default encoder stays.
 4. **GPU dependencies**: `waycast-egl` uses `r-egl` only: no `gl` (the one GL call,
    `glEGLImageTargetTexture2DOES`, is loaded through EGL; `GL_TEXTURE_2D` is a constant)
    and no `r-egl-wayland` (dmabuf import needs no Wayland EGL display). `waycast-vulkan`
