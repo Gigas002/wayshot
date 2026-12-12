@@ -29,5 +29,4 @@ fn an_output_is_known_once_its_xdg_output_is() {
     assert_eq!(info.screen.get_wloutput_size(), Size::from((2560, 1440)));
     assert_eq!(info.screen.get_position(), Position { x: 1920, y: 0 });
     assert_eq!(info.scale, 1, "at least 1");
-    assert_eq!(info.logical_description, "xdg description");
 }

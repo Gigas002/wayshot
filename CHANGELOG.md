@@ -53,6 +53,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Removed
 
+- waysip-wayland: `OutputInfo::logical_name` and `logical_description`, xdg-output's copies
+  of `screen.name` and `screen.description` (deprecated since xdg-output v3); output panels
+  show `screen.name` and `screen.description`.
 - waysip, libwaysip: the `frame-limit` feature, which did nothing (redraws follow the
   compositor's frame callbacks).
 - waysip, libwaysip, waysip-core: the `benchmark` feature with `--bench`, `WaySip::with_bench`,

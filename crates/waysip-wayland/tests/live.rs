@@ -76,7 +76,7 @@ fn the_outputs_are_read_with_their_place_and_scale() {
     assert_eq!((size.width, size.height), (640, 360));
     let mode = second.screen.get_wloutput_size();
     assert_eq!((mode.width, mode.height), (1280, 720));
-    assert_eq!(second.logical_name, "HEADLESS-2");
+    assert_eq!(second.screen.get_name(), "HEADLESS-2");
     overlay.close();
 }
 

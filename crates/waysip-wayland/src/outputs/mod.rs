@@ -20,10 +20,6 @@ pub struct OutputInfo {
     pub screen: ScreenInfo,
     /// Its integer scale: buffers have `scale` pixels per logical pixel.
     pub scale: i32,
-    /// Its name as xdg-output gives it.
-    pub logical_name: String,
-    /// Its description as xdg-output gives it.
-    pub logical_description: String,
 }
 
 /// An output's xdg-output.
@@ -80,8 +76,6 @@ impl Output {
                 description: self.description.clone(),
             },
             scale: self.scale.max(1),
-            logical_name: xdg.name.clone(),
-            logical_description: xdg.description.clone(),
         })
     }
 

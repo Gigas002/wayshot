@@ -109,8 +109,6 @@ pub(crate) fn output(
             description: format!("{name} monitor"),
         },
         scale,
-        logical_name: name.to_string(),
-        logical_description: format!("{name} monitor"),
     }
 }
 

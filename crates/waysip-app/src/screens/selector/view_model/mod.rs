@@ -55,8 +55,8 @@ pub(crate) fn panel(output: &OutputInfo, selected: bool) -> OutputView {
     OutputView::Panel {
         size: (size.width, size.height),
         selected,
-        name: output.logical_name.clone(),
-        description: output.logical_description.clone(),
+        name: output.screen.name.clone(),
+        description: output.screen.description.clone(),
         position: (position.x, position.y),
     }
 }
