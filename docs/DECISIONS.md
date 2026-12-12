@@ -176,3 +176,14 @@ developer-only code in the public API; startup and frame times are measured with
 `scripts/measure.py` instead. **Alternatives**: keeping `benchmark` off by default (still
 API surface behind a feature). **Cost**: none for users; `AreaInfo` loses a field.
 
+
+## 2026-12-12 Crates in `crates/`, renamed for the families
+
+**Decision** (the user): every crate moves into `crates/`; `wayshot-core` becomes
+`waycapture-core`, `libwayshot` becomes `waycapture-wayland` and `libwaysip` becomes
+`waysip-app`; `docs/CRATES.md` becomes `crates/README.md`; `deploy_libwayshot.yml` becomes
+`deploy_waycapture.yml`, run by `v*-waycapture` tags. waysip's `--freeze` keeps crates.io
+`libwayshot` 0.10 under its old name. **Why**: crates are named `<family>-<layer>`
+(crates/README.md); `waycapture` is the family every tool shares. **Alternatives**:
+keeping the old names (they say "wayshot" for code waysip and others use). **Cost**: new
+crate names on crates.io; dependents change their `use` lines.
