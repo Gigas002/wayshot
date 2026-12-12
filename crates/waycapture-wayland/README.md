@@ -43,6 +43,14 @@ waycapture-wayland = { version = "1.8", default-features = false, features = ["c
 | `screencast` | yes     | Continuous screencast sessions (`WayshotScreenCast`)                       | `dmabuf`                |
 | `testing`    | no      | Private headless `sway` harness (`waycapture_wayland::testing`) for live tests     | `tempfile`              |
 
+## Buffers to show as they are
+
+`capture_output_buffer_shm` and `capture_output_buffer_dmabuf` capture an output into a
+`CapturedBuffer`: a `wl_buffer` that is never mapped, read or converted, with the transform
+to show it with (what freezing the screen attaches). The dmabuf one needs a device:
+`use_compositor_dmabuf` takes the GPU the compositor names (`Ok(false)` from a software
+renderer), `from_connection_with_dmabuf` a render node you choose.
+
 ## EGL capture backend
 
 The `egl` feature enables zero-copy GPU screen capture via the EGL/OpenGL path.

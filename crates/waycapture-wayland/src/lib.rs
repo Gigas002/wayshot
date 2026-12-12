@@ -4,6 +4,8 @@
 //! `WayshotConnection`.
 
 #[cfg(feature = "capture")]
+mod buffer;
+#[cfg(feature = "capture")]
 mod connection;
 #[cfg(feature = "capture")]
 mod dispatch;
@@ -26,6 +28,7 @@ pub mod testing;
 
 #[cfg(feature = "capture")]
 pub use crate::{
+    buffer::CapturedBuffer,
     connection::{Shot, WayshotConnection, WayshotFrame, WayshotTarget},
     region::{EmbeddedRegion, LogicalRegion, RegionCapturer, Size, TopLevel},
     screencopy::FrameMemory,

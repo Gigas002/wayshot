@@ -47,6 +47,8 @@ use crate::egl::EGLImageGuard;
 use crate::screencopy::{DMAFrameFormat, DMAFrameGuard};
 use waycapture_core::Frame;
 
+use crate::buffer::{CapturedBuffer, Memory};
+
 use crate::{
     dispatch::{CaptureFrameState, ExtSessionGuard, FrameState, LayerShellState},
     error::{Error, Result},
@@ -528,6 +530,65 @@ impl WayshotConnection {
         let frame_guard = self.image_copy_frame_inner(state, frame, frame_format, fd)?;
 
         Ok((frame_format, frame_guard))
+    }
+
+    /// Captures `output` into a `wl_buffer` over shared memory, unread, to show as it is.
+    pub fn capture_output_buffer_shm(
+        &self,
+        output: &Output,
+        cursor_overlay: bool,
+    ) -> Result<CapturedBuffer> {
+        let (_, guard) =
+            self.capture_output_frame_shm_owned(&output.wl_output, cursor_overlay, None)?;
+        Ok(CapturedBuffer {
+            transform: guard
+                .transform
+                .map_or(output.info.transform, wl_transform_to_core),
+            memory: Memory::Shm(guard),
+        })
+    }
+
+    /// Captures `output` into a GPU buffer (dmabuf), never copied to the CPU, to show as it
+    /// is. Needs a dmabuf device ([`Self::use_compositor_dmabuf`] or
+    /// [`Self::from_connection_with_dmabuf`]) and a compositor offering dmabuf formats.
+    #[cfg(feature = "dmabuf")]
+    pub fn capture_output_buffer_dmabuf(
+        &self,
+        output: &Output,
+        cursor_overlay: bool,
+    ) -> Result<CapturedBuffer> {
+        let target = WayshotTarget::Screen(output.wl_output.clone());
+        let (_, guard, bo) = self.capture_target_frame_dmabuf(&target, cursor_overlay, None)?;
+        Ok(CapturedBuffer {
+            transform: output.info.transform,
+            memory: Memory::Dmabuf { guard, _memory: bo },
+        })
+    }
+
+    /// Takes the GPU the compositor names for dmabuf captures (its `dmabuf_device`), unless a
+    /// device is set already. `Ok(false)` when there is no output, no `zwp_linux_dmabuf_v1`
+    /// or the compositor names no device (a software renderer): captures stay in shm.
+    #[cfg(feature = "dmabuf")]
+    pub fn use_compositor_dmabuf(&mut self) -> Result<bool> {
+        if self.dmabuf_state.is_some() {
+            return Ok(true);
+        }
+        if self.registers.lists.dmabuf.version().is_none() {
+            return Ok(false);
+        }
+        let Some(output) = self.output_infos.first().map(|o| o.wl_output.clone()) else {
+            return Ok(false);
+        };
+        let (mut state, frame) =
+            self.capture_output_frame_get_state_ext(CaptureFrameState::new(true), 0, &output)?;
+        frame.destroy();
+        Ok(match state.gbm.take() {
+            Some(gbmdev) => {
+                self.dmabuf_state = Some(DMABUFState { gbmdev });
+                true
+            }
+            None => false,
+        })
     }
 
     /// Captures `output` into shared memory this crate creates, read with

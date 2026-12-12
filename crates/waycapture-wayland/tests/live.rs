@@ -556,3 +556,49 @@ fn a_dmabuf_connection_without_linux_dmabuf_names_the_protocol() {
         "{err:?}"
     );
 }
+
+#[test]
+fn an_output_captured_into_an_shm_buffer_carries_the_output_transform() {
+    let sway = sway_or_skip!(ROTATED_HIDPI);
+    let conn = sway.wayshot();
+    let output = conn.get_all_outputs()[0].clone();
+    let buffer = conn
+        .capture_output_buffer_shm(&output, false)
+        .expect("shm buffer capture");
+    assert!(!buffer.is_dmabuf());
+    assert_eq!(buffer.transform(), output.info.transform);
+    assert_ne!(buffer.transform(), waycapture_core::Transform::Normal);
+}
+
+#[cfg(feature = "dmabuf")]
+#[test]
+fn the_compositor_names_its_gpu_and_outputs_are_captured_into_dmabufs() {
+    let sway = waycapture_wayland::sway_gpu_or_skip!(ONE);
+    let mut conn = sway.wayshot();
+    assert!(
+        conn.use_compositor_dmabuf().expect("ask for the device"),
+        "a GPU sway names its device"
+    );
+    let output = conn.get_all_outputs()[0].clone();
+    let buffer = conn
+        .capture_output_buffer_dmabuf(&output, false)
+        .expect("dmabuf buffer capture");
+    assert!(buffer.is_dmabuf());
+    assert_eq!(buffer.transform(), waycapture_core::Transform::Normal);
+}
+
+#[cfg(feature = "dmabuf")]
+#[test]
+fn a_software_compositor_without_a_device_keeps_captures_in_shm() {
+    let sway = sway_or_skip!(ONE);
+    let mut conn = sway.wayshot();
+    if conn.use_compositor_dmabuf().expect("ask for the device") {
+        // This sway renders on a GPU after all: nothing to check.
+        return;
+    }
+    let output = conn.get_all_outputs()[0].clone();
+    assert!(matches!(
+        conn.capture_output_buffer_dmabuf(&output, false),
+        Err(Error::NoDMAStateError)
+    ));
+}
