@@ -20,10 +20,24 @@ fn positions_are_put_in_the_layout() {
 }
 
 #[test]
-fn nothing_shows_before_an_area_starts() {
+fn the_backdrop_alone_shows_before_an_area_starts() {
     let mut s = selector(SelectionType::Area);
     s.selection.pointer_moved(Position { x: 10.0, y: 10.0 });
-    assert!(s.frame(|_| true, measure).is_empty());
+    let views = s.frame(|i| i == 1, measure);
+    assert_eq!(views.len(), 1, "only outputs shown");
+    let OutputView::Frame {
+        size,
+        boxes,
+        selection,
+        label,
+        ..
+    } = &views[0].1
+    else {
+        panic!("{views:?}")
+    };
+    assert_eq!(*size, (640, 360));
+    assert!(boxes.is_empty() && label.is_none());
+    assert_eq!(*selection, [0.0; 4]);
 }
 
 #[test]

@@ -78,6 +78,17 @@ pub(crate) fn label_text(start: Position<f64>, end: Position<f64>) -> String {
     )
 }
 
+/// `output`'s frame before a selection starts: the backdrop alone.
+pub(crate) fn backdrop(output: &OutputInfo) -> OutputView {
+    OutputView::Frame {
+        size: logical_size(output),
+        boxes: Vec::new(),
+        selection: [0.0; 4],
+        handles: false,
+        label: None,
+    }
+}
+
 /// `output`'s frame of `area`: the rectangle (with its handles when editing), the boxes,
 /// and the label below-right of it on the output with its bottom-right corner.
 pub(crate) fn frame(

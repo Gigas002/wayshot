@@ -173,6 +173,12 @@ fn a_drag_shows_the_backdrop_the_border_and_the_desktop_inside() {
         |input| {
             input.move_to(100, 100);
             input.down();
+            input.move_to(300, 300);
+            testing::wait_for("the first selection on screen", || {
+                (sway.screenshot().pixel(300, 200) == [255, 0, 0]).then_some(())
+            });
+            // A frame once the opaque backdrop covers the surface: its callback went on
+            // the hidden surface and never came, so the selection stopped following.
             input.move_to(500, 400);
             let shot = testing::wait_for("the selection on screen", || {
                 let shot = sway.screenshot();

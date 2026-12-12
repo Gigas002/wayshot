@@ -66,6 +66,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- waysip starts faster: canvases start blank instead of painted (the first frame shows the
+  backdrop as a scene), `Event::Redraw` also comes when a surface first shows, and frame
+  callbacks go on a part of the scene the compositor shows. Two 1080p outputs: 17.2 to
+  11.6 ms to the first frame, peak memory 20.9 to 5.4 MB.
 - waysip shows a frame of the selection as solid rectangles on subsurfaces with the label
   and handles as small images, instead of repainting it on the CPU: a move costs about
   0.6 ms whatever the selection's size (a near-full selection on a 4K output took 11.5 ms).

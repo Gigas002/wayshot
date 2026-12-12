@@ -50,7 +50,8 @@ impl Selector {
 
     /// What every output shows this frame, in the order to draw them: the output panels
     /// (`-o`, `-i`, and `-d -o` before a press) on the outputs that have shown their first
-    /// buffer, or the selection on every output once it has a start corner. `measure`
+    /// buffer, the selection on every output once it has a start corner, or before that
+    /// the backdrop alone on the outputs that have shown their first buffer. `measure`
     /// sizes the label on an output.
     pub fn frame(
         &mut self,
@@ -83,6 +84,12 @@ impl Selector {
             for (index, output) in self.outputs.iter().enumerate() {
                 let view = view_model::frame(output, &area, |text| measure(index, text));
                 views.push((index, view));
+            }
+        } else {
+            for (index, output) in self.outputs.iter().enumerate() {
+                if inited(index) {
+                    views.push((index, view_model::backdrop(output)));
+                }
             }
         }
         views

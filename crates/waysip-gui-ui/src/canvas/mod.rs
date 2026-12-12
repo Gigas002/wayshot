@@ -128,7 +128,7 @@ impl Canvas {
     /// A canvas drawing into `buffer`, `(width, height)` pixels of premultiplied ARGB, row
     /// by row [`Canvas::stride`] bytes apart. Drawing is scaled by `scale` (fractional
     /// scales too; anything but a positive finite number is taken as 1), so callers draw in
-    /// logical pixels. It starts painted with the style's background colour.
+    /// logical pixels. It draws nothing until asked: `buffer` is as it was given.
     ///
     /// # Errors
     ///
@@ -179,7 +179,6 @@ impl Canvas {
             scale,
             style,
         };
-        canvas.fill_solid(canvas.style.background_color);
         Ok(canvas)
     }
 

@@ -128,6 +128,11 @@ impl Drop for Part {
 }
 
 impl Part {
+    /// Whether it shows a buffer.
+    pub(crate) fn is_shown(&self) -> bool {
+        self.shown
+    }
+
     /// Shows nothing until shown again.
     fn hide(&mut self) {
         if self.shown {

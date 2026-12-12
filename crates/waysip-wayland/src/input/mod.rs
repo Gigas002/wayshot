@@ -58,8 +58,8 @@ pub enum Event {
     /// A new output was plugged in while the overlay was shown, and now has a surface at
     /// the next index.
     OutputAdded(Box<OutputInfo>),
-    /// Output `output`'s canvas was made again, blank (its surface's size or scale
-    /// changed): draw it again.
+    /// Output `output`'s canvas is new, as the canvas maker made it: shown for the first
+    /// time, or made again because its surface's size or scale changed. Draw it.
     Redraw {
         /// The output's index.
         output: usize,

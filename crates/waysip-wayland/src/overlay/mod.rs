@@ -101,6 +101,10 @@ pub struct Overlay<C> {
     surfaces: Vec<Surface<C>>,
     /// Buffers made again while the compositor held them: destroyed once it lets go.
     retired: Vec<WlBuffer>,
+    /// What a surface showing a scene shows itself: one clear pixel in shared memory. Not a
+    /// single-pixel buffer: compositors skip clear ones as invisible, and an invisible
+    /// surface gets no frame callbacks.
+    clear: Option<(Buffer, WlBuffer)>,
     make: Option<MakeCanvas<C>>,
     /// The output the pointer entered last.
     current: usize,
@@ -199,6 +203,7 @@ impl<C> Overlay<C> {
             fractional_scale,
             surfaces: Vec::new(),
             retired: Vec::new(),
+            clear: None,
             make: None,
             current: 0,
             serial: None,
@@ -471,8 +476,8 @@ impl<C> Overlay<C> {
 
     /// Makes output `index`'s buffer again when it is stale (the old one is destroyed once
     /// the compositor lets go of it), and attaches a buffer not attached yet once
-    /// configured. [`Event::Redraw`] when
-    /// a configured surface's buffer was made again: it starts blank.
+    /// configured. [`Event::Redraw`] when a buffer is attached for the first time or was
+    /// made again: its canvas is as the caller made it, to be drawn.
     fn renew(&mut self, index: usize) -> Result<Option<Event>, WaylandError> {
         let mut renewed = false;
         let surface = &self.surfaces[index];
@@ -507,6 +512,7 @@ impl<C> Overlay<C> {
                 surface.busy = true;
             }
             surface.inited = true;
+            renewed = true;
         }
         Ok(renewed.then_some(Event::Redraw { output: index }))
     }
@@ -557,15 +563,14 @@ impl<C> Overlay<C> {
     /// [`WaylandError::Buffer`] when an image's memory can't be made.
     pub fn present_scene(&mut self, index: usize, scene: &Scene<'_>) -> Result<(), WaylandError> {
         let qh = self.queue.handle();
-        let clear = self.parts.solid(
-            waysip_core::Color {
-                r: 0.0,
-                g: 0.0,
-                b: 0.0,
-                a: 0.0,
-            },
-            &qh,
-        );
+        let clear = match &self.clear {
+            Some((_, buffer)) => buffer.clone(),
+            None => {
+                // Shared memory starts zeroed: clear.
+                let (memory, buffer) = Buffer::new(&self.shm, &qh, (1, 1))?;
+                self.clear.insert((memory, buffer)).1.clone()
+            }
+        };
         let Some(s) = self.surfaces.get_mut(index) else {
             return Ok(());
         };
@@ -592,10 +597,23 @@ impl<C> Overlay<C> {
             return false;
         };
         let wl_surface = s.layer.wl_surface();
-        wl_surface.frame(
+        // Compositors send frame callbacks only to surfaces they show: a scene's backdrop
+        // covers the surface under it, so the callback goes on a part shown (solids don't
+        // overlap: each shows). Parts are synchronized: the surface's commit applies it.
+        let part = s
+            .solids
+            .iter()
+            .chain(&s.images)
+            .find(|p| p.is_shown())
+            .map(|p| &p.surface);
+        let target = part.unwrap_or(wl_surface);
+        target.frame(
             &self.queue.handle(),
-            smithay_client_toolkit::compositor::FrameCallbackData(wl_surface.clone()),
+            smithay_client_toolkit::compositor::FrameCallbackData(target.clone()),
         );
+        if part.is_some() {
+            target.commit();
+        }
         wl_surface.commit();
         self.frame_pending = true;
         true
@@ -630,6 +648,9 @@ impl<C> Overlay<C> {
             s.viewport.destroy();
             drop(s.layer);
             s.buffer.destroy();
+        }
+        if let Some((_, buffer)) = self.clear.take() {
+            buffer.destroy();
         }
         for buffer in self.retired.drain(..) {
             buffer.destroy();
