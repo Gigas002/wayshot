@@ -10,7 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - wayfreeze-wayland: `freeze_images` freezes outputs on images the CPU has, uploaded into
-  shared memory (waycapture-wayland's `shm::Image` and `shm_format`).
+  shared memory (waycapture-wayland's `shm::Image`).
 - waypicker: `kwin` feature, pixels on KDE through KWin's ScreenShot2 when the compositor
   lacks ext-image-copy-capture, with `data/waypicker.desktop` granting it.
 - wayshot: `kwin` feature, capture on KDE through KWin's ScreenShot2 when the compositor
@@ -277,6 +277,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- wayfreeze-wayland: `freeze_images` uploads as ARGB or XRGB8888 (`upload_format`), the
+  formats every compositor has: KWin refused XBGR8888, its own screenshots' format.
 - waysip: a surface configured to a new size while the compositor held its buffer kept
   the old buffer; the new one is made at once and the old destroyed when released.
 - waycapture-wayland: dmabuf capture and screencasts always allocated a linear GBM buffer and

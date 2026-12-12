@@ -15,6 +15,9 @@ pub enum Error {
     /// An image's bytes don't fill its size (the output's name).
     #[error("the image of output {0} is smaller than its size")]
     Image(String),
+    /// An image isn't 8-bit RGB with a fourth byte (the output's name).
+    #[error("the image of output {0} isn't in a format that can be shown")]
+    Format(String),
     /// Shared memory for an image couldn't be made.
     #[error(transparent)]
     Shm(#[from] waycapture_wayland::shm::ShmError),

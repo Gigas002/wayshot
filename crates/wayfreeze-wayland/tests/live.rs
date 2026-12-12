@@ -170,13 +170,14 @@ fn an_uploaded_image_shows_until_unfrozen() {
     let sway = sway_or_skip!(TWO);
     let before = [middle(&sway, 0), middle(&sway, 1)];
     let conn = sway.wayshot();
-    // Red, in Xrgb8888's bytes (B, G, R, X), at each output's size in pixels.
+    // Red, in Xbgr8888's bytes (R, G, B, X; uploaded as Xrgb8888), at each output's size
+    // in pixels.
     let images: Vec<_> = conn
         .get_all_outputs()
         .iter()
         .map(|output| {
             let size = output.info.physical_size;
-            let data = [0, 0, 0xff, 0xff].repeat((size.width * size.height) as usize);
+            let data = [0xff, 0, 0, 0xff].repeat((size.width * size.height) as usize);
             (output.clone(), size, data)
         })
         .collect();
@@ -186,7 +187,7 @@ fn an_uploaded_image_shows_until_unfrozen() {
             (
                 output.clone(),
                 Image {
-                    format: PixelFormat::Xrgb8888,
+                    format: PixelFormat::Xbgr8888,
                     width: size.width,
                     height: size.height,
                     stride: size.width as usize * 4,

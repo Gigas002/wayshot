@@ -146,15 +146,31 @@ impl Image<'_> {
     }
 }
 
-/// The `wl_shm` format of the same bytes as `format`.
-pub fn shm_format(format: PixelFormat) -> wl_shm::Format {
+/// The format to upload `format` as, one of the two every compositor has (`ARGB8888`,
+/// `XRGB8888`; KWin has no other), and whether red and blue swap on the way; `None` for
+/// the formats that aren't 8-bit RGB with a fourth byte.
+pub fn upload_format(format: PixelFormat) -> Option<(wl_shm::Format, bool)> {
     match format {
-        PixelFormat::Xbgr8888 => wl_shm::Format::Xbgr8888,
-        PixelFormat::Abgr8888 => wl_shm::Format::Abgr8888,
-        PixelFormat::Xrgb8888 => wl_shm::Format::Xrgb8888,
-        PixelFormat::Argb8888 => wl_shm::Format::Argb8888,
-        PixelFormat::Xbgr2101010 => wl_shm::Format::Xbgr2101010,
-        PixelFormat::Abgr2101010 => wl_shm::Format::Abgr2101010,
-        PixelFormat::Bgr888 => wl_shm::Format::Bgr888,
+        PixelFormat::Xrgb8888 => Some((wl_shm::Format::Xrgb8888, false)),
+        PixelFormat::Argb8888 => Some((wl_shm::Format::Argb8888, false)),
+        PixelFormat::Xbgr8888 => Some((wl_shm::Format::Xrgb8888, true)),
+        PixelFormat::Abgr8888 => Some((wl_shm::Format::Argb8888, true)),
+        PixelFormat::Xbgr2101010 | PixelFormat::Abgr2101010 | PixelFormat::Bgr888 => None,
+    }
+}
+
+impl Image<'_> {
+    /// Copies the image's rows (`layout`'s, from [`Image::layout`]) into `to`, swapping the
+    /// first and third byte of every pixel when `swap`.
+    pub fn copy_into(&self, layout: &Layout, to: &mut [u8], swap: bool) {
+        let len = layout.len;
+        to[..len].copy_from_slice(&self.data[..len]);
+        if swap {
+            to[..len]
+                .as_chunks_mut::<4>()
+                .0
+                .iter_mut()
+                .for_each(|px| px.swap(0, 2));
+        }
     }
 }

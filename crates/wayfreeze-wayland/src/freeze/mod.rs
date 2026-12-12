@@ -9,7 +9,7 @@ use smithay_client_toolkit::{
         wlr_layer::{Anchor, KeyboardInteractivity, Layer, LayerShell, LayerSurface},
     },
 };
-use waycapture_wayland::shm::{Image, Pool, shm_format};
+use waycapture_wayland::shm::{Image, Pool, upload_format};
 use waycapture_wayland::{CapturedBuffer, Output, WayshotConnection, output::core_transform_to_wl};
 use wayland_client::globals::{GlobalList, registry_queue_init};
 use wayland_client::protocol::{wl_buffer::WlBuffer, wl_output};
@@ -61,7 +61,8 @@ pub fn freeze(
 ///
 /// # Errors
 ///
-/// [`Error::Image`] for an image whose bytes don't fill its size; [`Error::Shm`];
+/// [`Error::Image`] for an image whose bytes don't fill its size, [`Error::Format`] for
+/// one not in 8-bit RGB; [`Error::Shm`];
 /// [`Error::Globals`]; as [`freeze`].
 pub fn freeze_images(conn: &Connection, images: &[(Output, Image<'_>)]) -> Result<Freeze, Error> {
     let (globals, queue) = registry_queue_init::<State>(conn)?;
@@ -75,9 +76,11 @@ pub fn freeze_images(conn: &Connection, images: &[(Output, Image<'_>)]) -> Resul
         let layout = image
             .layout()
             .ok_or_else(|| Error::Image(output.info.name.clone()))?;
+        let (format, swap) =
+            upload_format(image.format).ok_or_else(|| Error::Format(output.info.name.clone()))?;
         let mut pool = Pool::new(&shm, &layout)?;
-        pool.bytes()[..layout.len].copy_from_slice(&image.data[..layout.len]);
-        let buffer = pool.buffer(&layout, shm_format(image.format), (), &qh);
+        image.copy_into(&layout, pool.bytes(), swap);
+        let buffer = pool.buffer(&layout, format, (), &qh);
         uploads.push((pool, buffer));
     }
     let shown = images

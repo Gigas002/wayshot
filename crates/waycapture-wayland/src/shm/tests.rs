@@ -28,22 +28,43 @@ fn a_layout_needs_a_positive_size_that_fits() {
 }
 
 #[test]
-fn every_pixel_format_has_its_shm_twin() {
-    for format in [
-        PixelFormat::Xbgr8888,
-        PixelFormat::Abgr8888,
-        PixelFormat::Xrgb8888,
-        PixelFormat::Argb8888,
-        PixelFormat::Xbgr2101010,
-        PixelFormat::Abgr2101010,
-        PixelFormat::Bgr888,
-    ] {
-        assert_eq!(
-            format!("{:?}", shm_format(format)),
-            format!("{format:?}"),
-            "{format:?}"
-        );
-    }
+fn uploads_use_the_formats_every_compositor_has() {
+    use wl_shm::Format;
+    assert_eq!(
+        upload_format(PixelFormat::Xrgb8888),
+        Some((Format::Xrgb8888, false))
+    );
+    assert_eq!(
+        upload_format(PixelFormat::Argb8888),
+        Some((Format::Argb8888, false))
+    );
+    assert_eq!(
+        upload_format(PixelFormat::Xbgr8888),
+        Some((Format::Xrgb8888, true))
+    );
+    assert_eq!(
+        upload_format(PixelFormat::Abgr8888),
+        Some((Format::Argb8888, true))
+    );
+    assert_eq!(upload_format(PixelFormat::Bgr888), None);
+}
+
+#[test]
+fn a_copy_swaps_red_and_blue_when_asked() {
+    let data = [1, 2, 3, 4, 5, 6, 7, 8];
+    let image = Image {
+        format: PixelFormat::Xbgr8888,
+        width: 2,
+        height: 1,
+        stride: 8,
+        data: &data,
+    };
+    let layout = image.layout().unwrap();
+    let mut to = [0; 8];
+    image.copy_into(&layout, &mut to, true);
+    assert_eq!(to, [3, 2, 1, 4, 7, 6, 5, 8]);
+    image.copy_into(&layout, &mut to, false);
+    assert_eq!(to, data);
 }
 
 #[test]
