@@ -8,8 +8,7 @@ use wayland_client::{
     globals::registry_queue_init,
     protocol::{
         wl_buffer::{self, WlBuffer},
-        wl_output,
-        wl_shm::{self, WlShm},
+        wl_output, wl_shm,
         wl_shm_pool::WlShmPool,
     },
 };
@@ -373,9 +372,7 @@ impl WayshotConnection {
         };
         let qh = event_queue.handle();
 
-        // Instantiate shm global.
-        let shm = self.globals.bind::<WlShm, _, _>(&qh, 1..=1, ())?;
-        let shm_pool = shm.create_pool(
+        let shm_pool = self.registers.shm.wl_shm().create_pool(
             fd.as_fd(),
             frame_format
                 .byte_size()

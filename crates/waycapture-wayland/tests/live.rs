@@ -312,3 +312,62 @@ fn an_output_unplugged_is_gone_on_refresh() {
     let all = conn.screenshot_all(false).expect("screenshot_all");
     assert_eq!((all.width(), all.height()), (1280, 720));
 }
+
+/// Regression test: `create_screencast_with_shm` bound a new `wl_shm` global on every call
+/// (never released) instead of using the connection's. Run a child under `WAYLAND_DEBUG=1`
+/// that starts two screencasts and count the binds.
+#[cfg(feature = "screencast")]
+#[test]
+fn shm_screencasts_reuse_the_connections_wl_shm() {
+    use std::process::Command;
+
+    let sway = sway_or_skip!(ONE);
+    let exe = std::env::current_exe().expect("test executable path");
+    let out = Command::new(exe)
+        .args([
+            "--exact",
+            "shm_screencast_child",
+            "--ignored",
+            "--nocapture",
+        ])
+        .env("WAYLAND_DEBUG", "1")
+        .env("XDG_RUNTIME_DIR", sway.runtime_dir())
+        .env("WAYLAND_DISPLAY", &sway.display)
+        .output()
+        .expect("spawn shm screencast child");
+    let stderr = String::from_utf8_lossy(&out.stderr);
+    assert!(
+        out.status.success(),
+        "child failed ({:?}):\n{stderr}",
+        out.status
+    );
+
+    let binds = stderr
+        .lines()
+        .filter(|l| {
+            l.contains(" -> wl_registry#") && l.contains(".bind(") && l.contains("\"wl_shm\"")
+        })
+        .count();
+    assert_eq!(binds, 1, "wl_shm bound {binds} times");
+}
+
+#[cfg(feature = "screencast")]
+#[test]
+#[ignore = "helper invoked by shm_screencasts_reuse_the_connections_wl_shm"]
+fn shm_screencast_child() {
+    let conn = waycapture_wayland::WayshotConnection::new().expect("connect to private sway");
+    let output = conn.get_all_outputs()[0].clone();
+    let target = WayshotTarget::Screen(output.wl_output);
+    let format = conn
+        .get_available_frame_formats(&target)
+        .expect("available formats")[0];
+    for _ in 0..2 {
+        let file = tempfile::tempfile().expect("temp shm file");
+        file.set_len(format.byte_size()).expect("size the shm file");
+        let mut screencast = conn
+            .create_screencast_with_shm(target.clone(), false, format.format, &file)
+            .expect("create shm screencast");
+        screencast.screencast().expect("a frame");
+    }
+    let _ = conn.conn.flush();
+}

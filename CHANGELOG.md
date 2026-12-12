@@ -58,6 +58,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   (a config with `clipboard` exits 2 naming it); use `wayshot - | wl-copy`. Notifications say
   "saved to" or "taken".
 
+### Fixed
+
+- waycapture-wayland: `create_screencast_with_shm` bound a new `wl_shm` global on every call
+  and never released it; it uses the connection's.
+
 ## [1.9.0] - 2026-12-09
 
 ### Removed
