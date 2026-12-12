@@ -2713,6 +2713,7 @@ dependencies = [
 name = "waycast-core"
 version = "1.9.0"
 dependencies = [
+ "thiserror",
  "waycapture-core",
 ]
 

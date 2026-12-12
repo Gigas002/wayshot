@@ -3,6 +3,10 @@
 
 #![forbid(unsafe_code)]
 
+mod error;
 pub mod format;
+pub mod stream;
 
-pub use waycapture_core::PixelFormat;
+pub use error::Error;
+pub use stream::{StreamFormat, StreamParams};
+pub use waycapture_core::{LogicalRegion, PixelFormat, Size};

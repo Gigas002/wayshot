@@ -56,8 +56,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - New crate `waypicker-app` (GPL-3.0-or-later): `pick` (the color at a point, formatted)
   over the `PixelSource` port, and `WaylandSource`, which captures the one logical pixel
   and reads it from the frame without an image library.
-- New crate `waycast-core` (BSD-2-Clause): waycast's domain, starting with the pixel
-  formats' DRM fourccs and ffmpeg names.
+- New crate `waycast-core` (BSD-2-Clause): waycast's domain: the pixel formats' DRM
+  fourccs and ffmpeg names, and `StreamParams` / `StreamFormat` (with the
+  `--print-format` line).
 
 - New crate `wayshot-core`: wayshot's encoding formats, their codecs and encoder settings
   move there from the binary (its `jpeg`, `pnm`, `qoi`, `webp`, `avif`, `jxl` and
