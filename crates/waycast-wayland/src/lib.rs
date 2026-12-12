@@ -1,0 +1,10 @@
+//! waycast on Wayland: a continuous `ext-image-copy-capture-v1` session into buffers a sink
+//! can share, with each frame's damage.
+
+mod dispatch;
+mod error;
+mod format;
+mod session;
+
+pub use error::{Error, Result};
+pub use session::{Constraints, Session};

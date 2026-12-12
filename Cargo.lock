@@ -2718,6 +2718,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "waycast-wayland"
+version = "1.9.0"
+dependencies = [
+ "rustix 1.1.6",
+ "thiserror",
+ "waycapture-wayland",
+ "waycast-core",
+ "wayland-client",
+ "wayland-protocols",
+]
+
+[[package]]
 name = "wayfreeze"
 version = "1.9.0"
 dependencies = [

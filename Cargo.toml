@@ -10,6 +10,7 @@ members = [
 	"crates/waypicker-app",
 	"crates/waypicker",
 	"crates/waycast-core",
+	"crates/waycast-wayland",
 	"crates/wayfreeze-wayland",
 	"crates/wayfreeze-app",
 	"crates/wayfreeze",
@@ -36,6 +37,7 @@ wayfreeze-app = { version = "1.9.0", path = "./crates/wayfreeze-app", default-fe
 wayfreeze-wayland = { version = "1.9.0", path = "./crates/wayfreeze-wayland" }
 waypicker-app = { version = "1.9.0", path = "./crates/waypicker-app" }
 waypicker-core = { version = "1.9.0", path = "./crates/waypicker-core" }
+waycast-core = { version = "1.9.0", path = "./crates/waycast-core" }
 wayshot-app = { version = "1.9.0", path = "./crates/wayshot-app", default-features = false }
 wayshot-core = { version = "1.9.0", path = "./crates/wayshot-core", default-features = false }
 waysip-app = { version = "0.9.0", path = "./crates/waysip-app", default-features = false }

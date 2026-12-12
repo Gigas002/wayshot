@@ -1,0 +1,25 @@
+[package]
+name = "waycast-wayland"
+description = "waycast on Wayland: a continuous ext-image-copy-capture session into buffers a sink can share, with damage"
+version.workspace = true
+authors.workspace = true
+edition.workspace = true
+license = "BSD-2-Clause"
+repository.workspace = true
+homepage.workspace = true
+keywords.workspace = true
+readme = "README.md"
+
+[dependencies]
+waycast-core.workspace = true
+waycapture-wayland = { workspace = true, features = ["capture"] }
+wayland-client.workspace = true
+wayland-protocols = { workspace = true, default-features = false, features = ["client", "staging"] }
+rustix = { workspace = true, features = ["event"] }
+thiserror.workspace = true
+
+[dev-dependencies]
+waycapture-wayland = { workspace = true, features = ["capture", "testing"] }
+
+[lints]
+workspace = true
