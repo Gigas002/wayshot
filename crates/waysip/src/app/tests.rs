@@ -181,7 +181,7 @@ fn boxes_need_a_pipe_with_boxes() {
         ),
         (
             piped(b"10,20\n"),
-            "Err: Invalid string format for Box `10,20`, expected `x,y WIDTHxHEIGHT`",
+            "Err: Invalid box: invalid geometry: expected 'x,y widthxheight', got '10,20'",
         ),
     ];
     for (stdin, message) in cases {

@@ -91,7 +91,7 @@ fn bad_boxes_exit_1_naming_the_line() {
     assert_eq!(out.status.code(), Some(1));
     assert_eq!(
         text(&out.stderr),
-        "Err: Invalid string format for Box `10,20`, expected `x,y WIDTHxHEIGHT`\n"
+        "Err: Invalid box: invalid geometry: expected 'x,y widthxheight', got '10,20'\n"
     );
 }
 
