@@ -282,18 +282,29 @@ and what comes next. Each step is one commit with its tests, docs (README, `docs
    (skipped without one). Bugs fixed on the way: toplevels lost on refresh, a `wl_shm`
    bound per shm screencast, dmabuf allocation ignoring the compositor's modifiers.
    Why each choice was made: [DECISIONS.md](../docs/DECISIONS.md), 2026-12-12.
+12. **Split to this spec** (was Next 2), one family per step:
+   - shared code out of `waysip-*` into `waycapture-*` (geometry and output info into
+     `waycapture-core`; connection, outputs, shm pools and the headless sway harness into
+     `waycapture-wayland`, capture behind `capture`); image work into `waycapture-core`
+     behind `image` (`waycapture-wayland` uses no `image`);
+   - `wayshot-core` (codecs, encoding, file names) and `wayshot-app` (the use case; the
+     binary depends on it only);
+   - `waypicker-core`, `waypicker-app` and the `waypicker` binary
+     (`waypicker [-f FORMAT] [X,Y]`, the point read from stdin without one);
+   - `wayfreeze-wayland`, `wayfreeze-app` and the `wayfreeze` binary: captured buffers shown
+     as they are (dmabuf when the compositor names its GPU, else shm), never read or
+     converted; `ready` on stdout only without a command. `waycapture-wayland`'s freeze and
+     `waysip --freeze` (and waysip's frozen backdrop) removed: `wayfreeze -- waysip`;
+   - `waycast-core`, `waycast-wayland` (the capture session), `waycast-pipewire` (dmabuf
+     pass-through, shm as memfd buffers), `waycast-egl` (GPU read-back), `waycast-app` and
+     the `waycast` binary (raw frames at a constant rate, `--print-format`, `--pipewire`);
+     `waycapture-wayland`'s screencast and EGL removed;
+   - every crate at version 0.1.0; three exceptions left, each naming the step that removes
+     it. Bugs fixed on the way: a `wl_shm` bound per capture session, a frame lost while the
+     PipeWire stream was paused. Why: [DECISIONS.md](../docs/DECISIONS.md), 2026-12-12/13.
 
 ### Next
 
-2. **Split to this spec**, one family per step, until `EXCEPTIONS.toml` is empty: shared
-   code out of `waysip-*` into `waycapture-*` (geometry and output info into
-   `waycapture-core`; connection, outputs, shm pools and the headless sway harness into
-   `waycapture-wayland`), capture behind `capture`, image work behind `image`; image
-   work into `waycapture-core`; codecs and encoding into `wayshot-core`, the use case into
-   `wayshot-app`; color formatting into `waypicker-*`; screencast and EGL into `waycast-*`,
-   adding `waycast-pipewire` (dmabuf pass-through) and, only if needed, `waycast-vulkan`; freezing into `wayfreeze-*`: the captured buffers are shown as
-   they are, never read back or converted (no CPU copy with dmabuf); removing
-   `waycapture-wayland`'s freeze and `waysip --freeze`.
 3. **Performance** (each with before/after numbers from `scripts/measure.py`):
    - capture all outputs at once: request every frame, then dispatch once, instead of one
      output after another (`capture_frames`);
