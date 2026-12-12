@@ -4,7 +4,7 @@
 use waysip_core::{Color, Style};
 
 use crate::atoms::{self, BLEND_OVER};
-use crate::tokens::{HANDLE_OUTLINE, LABEL_DAMAGE_MARGIN, handle_radius};
+use crate::tokens::{HANDLE_OUTLINE, LABEL_PAD, handle_radius};
 use crate::{Canvas, CanvasError};
 
 #[cfg(test)]
@@ -71,7 +71,7 @@ fn sprite(
 ///
 /// [`CanvasError`] when the label is too big to draw.
 pub fn label(style: &Style, text: &str, scale: i32) -> Result<Sprite, CanvasError> {
-    let pad = LABEL_DAMAGE_MARGIN as i32;
+    let pad = LABEL_PAD;
     let (tw, th) = Canvas::new(vec![0u8; 4], (1, 1), 1, clear(style))?.measure_label(text);
     sprite(
         style,
@@ -81,7 +81,7 @@ pub fn label(style: &Style, text: &str, scale: i32) -> Result<Sprite, CanvasErro
         |canvas| {
             let layout = canvas.layout_text(text, true);
             let full = [0, 0, canvas.width, canvas.height];
-            canvas.render_region(full, false, |ctx, resources| {
+            canvas.render_region(full, |ctx, resources| {
                 ctx.set_blend_mode(BLEND_OVER);
                 atoms::set_color(ctx, style.border_text_color);
                 atoms::text(ctx, resources, &layout, (f64::from(pad), f64::from(pad)));
@@ -106,7 +106,7 @@ pub fn handle(style: &Style, scale: i32) -> Result<Sprite, CanvasError> {
         scale,
         |canvas| {
             let full = [0, 0, canvas.width, canvas.height];
-            canvas.render_region(full, false, |ctx, _| {
+            canvas.render_region(full, |ctx, _| {
                 ctx.set_blend_mode(BLEND_OVER);
                 atoms::handle(
                     ctx,

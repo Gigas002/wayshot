@@ -8,7 +8,7 @@ What it may depend on: [crates/README.md](../README.md).
 
 | Module | What |
 | ------ | ---- |
-| `tokens` | The look's measures: handle radius, border margin, the label's and the panel's offsets |
-| `atoms` | The backdrop, a box, the selection's rectangle, a handle, text |
-| `molecules` | `Frame` (a frame of the selection: backdrop, boxes, rectangle, handles, label), `Panel` (the output panel), and the label and a handle as `Sprite`s |
+| `tokens` | The look's measures: handle radius, the label's and the panel's offsets |
+| `atoms` | The backdrop, a handle, text |
+| `molecules` | `Panel` (the output panel), `label_origin` and `Canvas::measure_label` (the label's place and size), and the label and a handle as `Sprite`s |
 | `canvas` | `Canvas`: one output's context over its pixels, scaled to logical pixels |

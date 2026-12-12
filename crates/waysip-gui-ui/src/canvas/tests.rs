@@ -35,7 +35,7 @@ fn the_buffer_must_hold_the_pixels() {
 #[test]
 fn drawing_is_scaled_to_the_buffer() {
     let canvas = test_canvas((20, 20), 2, Style::default());
-    canvas.render_region([0, 0, 20, 20], true, |ctx, _| {
+    canvas.render_region([0, 0, 20, 20], |ctx, _| {
         ctx.set_blend_mode(BLEND_COPY);
         set_color(ctx, opaque(1.0, 0.0, 0.0));
         ctx.fill_rect(&Rect::new(5.0, 5.0, 6.0, 6.0));

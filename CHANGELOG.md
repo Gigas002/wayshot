@@ -205,6 +205,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Removed
 
+- waysip-gui-ui: `Frame`, `Label` and `Canvas::draw_frame`, the CPU-drawn frame of the
+  selection, with `tokens::border_margin` and drawing over a canvas's earlier pixels.
 - waycapture-wayland's screencast and EGL: the `screencast` and `egl` features
   (`WayshotScreenCast`, `create_screencast_with_*`, `capture_target_frame_eglimage*`,
   `bind_target_frame_to_gl_texture`, `EGLImageGuard`, the EGL errors) and its `gl` and

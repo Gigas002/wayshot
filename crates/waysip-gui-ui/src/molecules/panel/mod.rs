@@ -46,7 +46,7 @@ impl Canvas {
         let (w1, h1) = (line1.width().ceil() as i32, line1.height().ceil() as i32);
         let (w2, h2) = (line2.width().ceil() as i32, line2.height().ceil() as i32);
 
-        self.render_region([0, 0, self.width, self.height], false, |ctx, resources| {
+        self.render_region([0, 0, self.width, self.height], |ctx, resources| {
             atoms::backdrop(ctx, style.foreground_color, panel.size);
             ctx.set_blend_mode(BLEND_OVER);
             atoms::set_color(ctx, style.border_text_color);

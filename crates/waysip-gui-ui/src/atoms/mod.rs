@@ -3,7 +3,7 @@
 //! blend mode as the overlay's drawing expects it (see [`crate::molecules`]).
 
 use parley::{Layout, PositionedLayoutItem};
-use vello_cpu::kurbo::{Affine, BezPath, Circle, PathEl, Rect, Shape, Stroke, flatten};
+use vello_cpu::kurbo::{Affine, BezPath, Circle, PathEl, Rect, Shape, flatten};
 use vello_cpu::peniko::{BlendMode, Compose, Mix};
 use vello_cpu::{Glyph, RenderContext, Resources};
 use waysip_core::Color;
@@ -50,35 +50,6 @@ pub fn backdrop(ctx: &mut RenderContext, color: Color, (width, height): (i32, i3
     ctx.set_blend_mode(BLEND_COPY);
     set_color(ctx, color);
     ctx.fill_rect(&Rect::new(0.0, 0.0, f64::from(width), f64::from(height)));
-}
-
-/// A box `[x, y, width, height]`, filled and outlined in `color`.
-pub fn filled_box(ctx: &mut RenderContext, [x, y, w, h]: [f64; 4], color: Color) {
-    let r = Rect::new(x, y, x + w, y + h).abs();
-    set_color(ctx, color);
-    ctx.fill_rect(&r);
-    ctx.set_stroke(Stroke::new(crate::tokens::BOX_STROKE_WIDTH));
-    ctx.stroke_rect(&r);
-}
-
-/// The selection's rectangle `[x, y, width, height]` (the size may be negative): `fill`
-/// inside, a `border`-coloured line `weight` wide around it.
-pub fn rect(
-    ctx: &mut RenderContext,
-    [x, y, w, h]: [f64; 4],
-    fill: Color,
-    border: Color,
-    weight: f64,
-) {
-    let r = Rect::new(x, y, x + w, y + h).abs();
-    if r.width() == 0.0 && r.height() == 0.0 {
-        return;
-    }
-    set_color(ctx, fill);
-    ctx.fill_rect(&r);
-    set_color(ctx, border);
-    ctx.set_stroke(Stroke::new(weight));
-    ctx.stroke_rect(&r);
 }
 
 /// A corner handle: a disc of `radius` at `(x, y)` in `fill`, outlined in `outline`

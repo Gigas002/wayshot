@@ -3,7 +3,7 @@
 
 use std::borrow::Cow;
 use std::cell::RefCell;
-use std::sync::{Arc, Mutex, OnceLock};
+use std::sync::{Mutex, OnceLock};
 
 use parley::{
     FontContext, FontFamily, FontWeight, GenericFamily, Layout, LayoutContext, StyleProperty,
@@ -11,10 +11,8 @@ use parley::{
 use thiserror::Error;
 use vello_cpu::color::{AlphaColor, PremulRgba8, Srgb};
 use vello_cpu::kurbo::Affine;
-use vello_cpu::peniko::ImageAlphaType;
 use vello_cpu::{
-    PixelMetadata, Pixmap, PixmapMut, RasterizerSettings, RenderContext, ResetOptions, Resources,
-    TargetInit,
+    PixmapMut, RasterizerSettings, RenderContext, ResetOptions, Resources, TargetInit,
 };
 use waysip_core::{Color, Style};
 
@@ -117,18 +115,6 @@ pub(crate) fn color_to_vello(color: Color) -> AlphaColor<Srgb> {
 #[inline]
 fn rgba_to_argb_bytes(r: u8, g: u8, b: u8, a: u8) -> [u8; 4] {
     ((u32::from(a) << 24) | (u32::from(r) << 16) | (u32::from(g) << 8) | u32::from(b)).to_ne_bytes()
-}
-
-/// Unpacks native-endian Wayland `Argb8888` (`0xAARRGGBB`) bytes into premultiplied RGBA8.
-#[inline]
-fn argb_bytes_to_rgba(bytes: [u8; 4]) -> [u8; 4] {
-    let px = u32::from_ne_bytes(bytes);
-    [
-        ((px >> 16) & 0xff) as u8,
-        ((px >> 8) & 0xff) as u8,
-        (px & 0xff) as u8,
-        ((px >> 24) & 0xff) as u8,
-    ]
 }
 
 impl Canvas {
@@ -266,13 +252,11 @@ impl Canvas {
     /// Rasterizes `draw` over the physical pixel region `[rx0, ry0, rx1, ry1)` and writes the
     /// result into the output buffer.
     ///
-    /// When `seed` is `true`, existing buffer pixels inside the region are loaded first so
-    /// incremental draws compose over them; when `false`, the region starts cleared and the
-    /// caller is expected to cover every pixel (for instance with [`crate::atoms::backdrop`]).
+    /// The region starts cleared; the caller is expected to cover every pixel it wants
+    /// (for instance with [`crate::atoms::backdrop`]).
     pub(crate) fn render_region(
         &self,
         [rx0, ry0, rx1, ry1]: [u16; 4],
-        seed: bool,
         draw: impl FnOnce(&mut RenderContext, &mut Resources),
     ) {
         if rx0 >= rx1 || ry0 >= ry1 {
@@ -286,27 +270,6 @@ impl Canvas {
             state.scratch.resize(needed, 0);
         }
 
-        let seed_pixmap = if seed {
-            let buf = (*state.buffer).as_mut();
-            let rw_usize = usize::from(rw);
-            let mut data = Vec::with_capacity(needed);
-            for row in 0..usize::from(rh) {
-                let src_start = (usize::from(ry0) + row) * self.stride + usize::from(rx0) * 4;
-                let src_row = &buf[src_start..src_start + rw_usize * 4];
-                for &src_px in src_row.as_chunks::<4>().0 {
-                    data.extend_from_slice(&argb_bytes_to_rgba(src_px));
-                }
-            }
-            Some(Arc::new(Pixmap::from_parts(
-                data,
-                rw,
-                rh,
-                PixelMetadata::new(ImageAlphaType::AlphaPremultiplied, true),
-            )))
-        } else {
-            None
-        };
-
         let CanvasState {
             buffer,
             ctx,
@@ -319,26 +282,6 @@ impl Canvas {
             size: Some((rw, rh)),
             shrink: false,
         });
-        if let Some(pixmap) = seed_pixmap {
-            let image = vello_cpu::Image {
-                image: vello_cpu::ImageSource::Pixmap(pixmap),
-                sampler: vello_cpu::peniko::ImageSampler {
-                    x_extend: vello_cpu::peniko::Extend::Pad,
-                    y_extend: vello_cpu::peniko::Extend::Pad,
-                    quality: vello_cpu::peniko::ImageQuality::Low,
-                    alpha: 1.0,
-                },
-            };
-            ctx.set_blend_mode(crate::atoms::BLEND_COPY);
-            ctx.set_paint(image);
-            ctx.fill_rect(&vello_cpu::kurbo::Rect::new(
-                0.0,
-                0.0,
-                f64::from(rw),
-                f64::from(rh),
-            ));
-            ctx.set_blend_mode(crate::atoms::BLEND_OVER);
-        }
         let base = Affine::translate((-f64::from(rx0), -f64::from(ry0)))
             * Affine::scale(f64::from(self.scale));
         ctx.set_transform(base);

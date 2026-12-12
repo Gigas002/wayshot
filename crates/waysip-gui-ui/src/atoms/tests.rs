@@ -9,7 +9,8 @@ fn the_backdrop_replaces_what_is_there() {
         a: 0.0,
         ..Color::default()
     };
-    canvas.render_region([0, 0, 4, 4], true, |ctx, _| {
+    canvas.render_region([0, 0, 4, 4], |ctx, _| {
+        backdrop(ctx, opaque(1.0, 0.0, 0.0), (4, 4));
         backdrop(ctx, clear, (4, 4));
     });
     assert_eq!(canvas.pixel(2, 2), 0, "not blended over");
@@ -23,16 +24,12 @@ fn a_handle_is_a_disc_with_an_opaque_outline() {
         a: 0.5,
         ..Color::default()
     };
-    canvas.render_region([0, 0, 40, 40], true, |ctx, _| {
+    canvas.render_region([0, 0, 40, 40], |ctx, _| {
         handle(ctx, (20.0, 20.0), 8.0, opaque(1.0, 0.0, 0.0), half_blue);
     });
     assert_eq!(canvas.pixel(20, 20) & 0x00ffffff, 0xff0000, "red inside");
     // The 1.5 px outline straddles pixel rows: mostly blue, nearly opaque.
     let [a, r, _, b] = canvas.pixel(20, 12).to_be_bytes();
     assert!(a > 0xf0 && b > 0xc0 && r < 0x40, "the outline, opaque blue");
-    assert_eq!(
-        canvas.pixel(2, 2),
-        0x80333333,
-        "the backdrop outside (premultiplied)"
-    );
+    assert_eq!(canvas.pixel(2, 2), 0, "clear outside");
 }
