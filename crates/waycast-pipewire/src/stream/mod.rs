@@ -54,6 +54,9 @@ pub(crate) enum Event {
     NodeId(u32),
     /// Buffer `index` is free to capture into.
     Free(usize),
+    /// The stream started (`true`) or stopped streaming: consumers take frames only while
+    /// it streams.
+    Streaming(bool),
     /// The stream failed.
     Failed(String),
 }
@@ -69,6 +72,9 @@ struct Shared {
     sent_node_id: bool,
     /// The buffer to send when the graph runs next.
     pending: Option<usize>,
+    /// Whether the stream streams: a frame queued into a paused graph is lost, so it
+    /// waits in `pending` until then.
+    streaming: bool,
 }
 
 /// Runs the stream until [`Command::Stop`]; failures go to `events`.
@@ -126,6 +132,7 @@ fn stream(
         held: HashMap::new(),
         sent_node_id: false,
         pending: None,
+        streaming: false,
     }));
 
     let _listener = stream
@@ -134,8 +141,9 @@ fn stream(
             let shared = Rc::clone(&shared);
             move |stream, _, _, new| {
                 let streaming = matches!(new, StreamState::Streaming);
-                {
+                let resend = {
                     let mut shared = shared.borrow_mut();
+                    shared.streaming = streaming;
                     match new {
                         StreamState::Error(e) => {
                             let _ = shared.events.send(Event::Failed(e));
@@ -146,9 +154,14 @@ fn stream(
                         }
                         _ => {}
                     }
-                }
+                    let _ = shared.events.send(Event::Streaming(streaming));
+                    streaming && shared.pending.is_some()
+                };
                 if streaming {
                     refill(stream, &shared);
+                }
+                if resend {
+                    let _ = stream.trigger_process();
                 }
             }
         })
@@ -180,7 +193,14 @@ fn stream(
             let shared = Rc::clone(&shared);
             move |stream, _| {
                 // A driver sends buffers from its process callback, which the trigger runs.
-                let pending = shared.borrow_mut().pending.take();
+                let pending = {
+                    let mut shared = shared.borrow_mut();
+                    if shared.streaming {
+                        shared.pending.take()
+                    } else {
+                        None
+                    }
+                };
                 if let Some(index) = pending {
                     queue(stream, &shared, index);
                 }
@@ -213,7 +233,9 @@ fn stream(
                         let _ = shared.events.send(Event::Free(older));
                     }
                 }
-                let _ = stream.trigger_process();
+                if shared.borrow().streaming {
+                    let _ = stream.trigger_process();
+                }
             }
             Command::Refill => refill(&stream, &shared),
             Command::Stop => mainloop.quit(),

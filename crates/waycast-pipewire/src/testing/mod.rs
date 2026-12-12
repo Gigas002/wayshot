@@ -133,7 +133,7 @@ pub struct Received {
 /// A stream linked to a producer's node, recording each buffer it gets.
 pub struct Consumer {
     frames: mpsc::Receiver<Received>,
-    stop: pw::channel::Sender<()>,
+    control: pw::channel::Sender<Control>,
     thread: Option<JoinHandle<()>>,
 }
 
@@ -156,15 +156,21 @@ impl Consumer {
         let pod = params::format(layout, format, fps);
         let socket = pipewire.socket();
         let (frames_tx, frames) = mpsc::channel();
-        let (stop, stop_rx) = pw::channel::channel::<()>();
+        let (control, control_rx) = pw::channel::channel::<Control>();
         let thread = std::thread::spawn(move || {
-            consume(&socket, producer, &pod, &frames_tx, stop_rx).expect("the consumer");
+            consume(&socket, producer, &pod, &frames_tx, control_rx).expect("the consumer");
         });
         Self {
             frames,
-            stop,
+            control,
             thread: Some(thread),
         }
+    }
+
+    /// Pauses (`false`) or resumes the consumer's stream: a paused consumer takes no
+    /// buffers, and the producer pauses with it.
+    pub fn set_active(&self, active: bool) {
+        let _ = self.control.send(Control::Active(active));
     }
 
     /// The next buffer received, within 10 seconds.
@@ -175,11 +181,17 @@ impl Consumer {
 
 impl Drop for Consumer {
     fn drop(&mut self) {
-        let _ = self.stop.send(());
+        let _ = self.control.send(Control::Stop);
         if let Some(thread) = self.thread.take() {
             let _ = thread.join();
         }
     }
+}
+
+/// What the test tells the consumer's thread.
+enum Control {
+    Active(bool),
+    Stop,
 }
 
 fn consume(
@@ -187,7 +199,7 @@ fn consume(
     producer: u32,
     pod: &[u8],
     frames: &mpsc::Sender<Received>,
-    stop: pw::channel::Receiver<()>,
+    control: pw::channel::Receiver<Control>,
 ) -> Result<(), pw::Error> {
     pw::init();
     let mainloop = pw::main_loop::MainLoopRc::new(None)?;
@@ -293,9 +305,15 @@ fn consume(
         return Err(pw::Error::CreationFailed);
     };
     stream.connect(Direction::Input, None, StreamFlags::empty(), &mut [format])?;
-    let _stop = stop.attach(mainloop.loop_(), {
+    let _control = control.attach(mainloop.loop_(), {
         let mainloop = mainloop.clone();
-        move |()| mainloop.quit()
+        let stream = stream.clone();
+        move |control| match control {
+            Control::Active(active) => {
+                let _ = stream.set_active(active);
+            }
+            Control::Stop => mainloop.quit(),
+        }
     });
     mainloop.run();
     let _ = stream.disconnect();

@@ -95,3 +95,36 @@ fn a_missing_daemon_is_an_error() {
         Err(Error::PipeWire(_))
     ));
 }
+
+/// Regression test: a frame sent while the stream was paused (a consumer pausing, or
+/// settling its format after linking) went into the paused graph and was lost; on a still
+/// screen, the only frame. It must reach the consumer once the stream streams again.
+#[test]
+fn a_frame_sent_while_paused_arrives_when_the_stream_resumes() {
+    let pipewire = pipewire_or_skip!();
+    let layout = layout();
+    let contents = [[0x11u8; 32], [0x22u8; 32]];
+    let fds: Vec<OwnedFd> = contents.iter().map(|c| memfd(c)).collect();
+    let buffers: Vec<SinkBuffer<'_>> = fds
+        .iter()
+        .map(|fd| SinkBuffer {
+            layout: &layout,
+            fds: vec![fd.as_fd()],
+        })
+        .collect();
+    let mut sink = PipeWireSink::new().with_remote(pipewire.socket());
+    sink.start(fps(), None, &buffers).expect("start");
+    let node = sink.node_id().expect("a node id");
+    let consumer = Consumer::connect(&pipewire, node, &layout, PixelFormat::Xrgb8888, fps());
+    let first = wait_for(|| sink.next_buffer().expect("the stream"));
+    sink.frame(first, &[]).expect("send");
+    consumer.next().expect("the first frame");
+
+    consumer.set_active(false);
+    wait_for(|| (!sink.streaming().expect("the stream")).then_some(()));
+    let paused = wait_for(|| sink.next_buffer().expect("the stream"));
+    sink.frame(paused, &[]).expect("send");
+    consumer.set_active(true);
+    let got = consumer.next().expect("the frame sent while paused");
+    assert_eq!(got.bytes.as_deref(), Some(&contents[paused][..]));
+}

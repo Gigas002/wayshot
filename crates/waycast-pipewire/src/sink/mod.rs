@@ -35,6 +35,8 @@ struct Running {
     node_id: u32,
     free: Vec<usize>,
     asked: bool,
+    /// Whether the stream streams, as its last event said.
+    streaming: bool,
 }
 
 impl Default for PipeWireSink {
@@ -73,6 +75,14 @@ impl PipeWireSink {
         self.running.as_ref().map(|running| running.node_id)
     }
 
+    /// Whether the stream streams (a consumer takes frames), for tests to wait on.
+    #[cfg(test)]
+    pub(crate) fn streaming(&mut self) -> Result<bool, Error> {
+        let running = self.running()?;
+        running.drain()?;
+        Ok(running.streaming)
+    }
+
     fn running(&mut self) -> Result<&mut Running, Error> {
         self.running.as_mut().ok_or(Error::NotRunning)
     }
@@ -97,6 +107,7 @@ impl Running {
                     self.asked = false;
                 }
                 Ok(Event::NodeId(_)) => {}
+                Ok(Event::Streaming(streaming)) => self.streaming = streaming,
                 Ok(Event::Failed(e)) => return Err(Error::PipeWire(e)),
                 Err(mpsc::TryRecvError::Empty) => return Ok(()),
                 Err(mpsc::TryRecvError::Disconnected) => return Err(Error::NotRunning),
@@ -151,11 +162,17 @@ impl FrameSink for PipeWireSink {
             .name("waycast-pipewire".into())
             .spawn(move || run(setup, commands_rx, events_tx))
             .map_err(|e| Error::PipeWire(e.to_string()))?;
-        let node_id = match events.recv_timeout(START_TIMEOUT) {
-            Ok(Event::NodeId(id)) => id,
-            Ok(Event::Failed(e)) => return Err(Error::PipeWire(e)),
-            Ok(Event::Free(_)) | Err(_) => {
-                return Err(Error::PipeWire("the stream got no node id".into()));
+        let deadline = std::time::Instant::now() + START_TIMEOUT;
+        let mut streaming = false;
+        let node_id = loop {
+            let left = deadline.saturating_duration_since(std::time::Instant::now());
+            match events.recv_timeout(left) {
+                Ok(Event::NodeId(id)) => break id,
+                Ok(Event::Streaming(now)) => streaming = now,
+                Ok(Event::Failed(e)) => return Err(Error::PipeWire(e)),
+                Ok(Event::Free(_)) | Err(_) => {
+                    return Err(Error::PipeWire("the stream got no node id".into()));
+                }
             }
         };
         self.running = Some(Running {
@@ -165,6 +182,7 @@ impl FrameSink for PipeWireSink {
             node_id,
             free: Vec::new(),
             asked: false,
+            streaming,
         });
         Ok(())
     }
