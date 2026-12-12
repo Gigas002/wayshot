@@ -13,6 +13,7 @@ members = [
 	"crates/waycast-wayland",
 	"crates/waycast-pipewire",
 	"crates/waycast-egl",
+	"crates/waycast-vulkan",
 	"crates/waycast-app",
 	"crates/waycast",
 	"crates/wayfreeze-wayland",
@@ -45,6 +46,7 @@ waycast-core = { version = "0.1.0", path = "./crates/waycast-core" }
 waycast-wayland = { version = "0.1.0", path = "./crates/waycast-wayland" }
 waycast-pipewire = { version = "0.1.0", path = "./crates/waycast-pipewire" }
 waycast-egl = { version = "0.1.0", path = "./crates/waycast-egl" }
+waycast-vulkan = { version = "0.1.0", path = "./crates/waycast-vulkan" }
 waycast-app = { version = "0.1.0", path = "./crates/waycast-app", default-features = false }
 wayshot-app = { version = "0.1.0", path = "./crates/wayshot-app", default-features = false }
 wayshot-core = { version = "0.1.0", path = "./crates/wayshot-core", default-features = false }
@@ -70,6 +72,8 @@ notify-rust = "4.19"
 parley = "0.14"
 pipewire = "0.10"
 r-egl = "0.7"
+# From git until a release with Vulkan 1.4 (DECISIONS.md, 2026-12-13).
+ash = { version = "0.38.0", git = "https://github.com/ash-rs/ash", branch = "master", default-features = false, features = ["loaded", "std", "debug"] }
 rustix = "1.1"
 smithay-client-toolkit = { version = "0.21", default-features = false }
 serde = { version = "1.0", features = ["derive"] }

@@ -25,8 +25,8 @@ rows; PipeWire frames are whole, with a crop. Frames are never turned: on a rota
 they come as the output's buffer lies. A change of the output's size ends the stream with
 an error. The compositor must support `ext-image-copy-capture-v1`.
 
-Features: `pipewire` (default); `egl` reads back frames the compositor offers only as GPU
-buffers.
+Features: `pipewire` (default); `egl` or `vulkan` reads back frames the compositor offers
+only as GPU buffers (EGL when both are on).
 
 Exit codes: 0 when the reader closed stdout or `--print-format` printed; 1 when the stream
 failed; 2 bad usage.

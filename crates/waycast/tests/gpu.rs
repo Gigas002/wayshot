@@ -1,6 +1,6 @@
-//! The EGL read-back on a private headless sway rendering on the GPU: a dmabuf the
-//! compositor fills comes back as the screen's pixels (`egl` feature, a GPU).
-#![cfg(feature = "egl")]
+//! The GPU read-backs on a private headless sway rendering on the GPU: a dmabuf the
+//! compositor fills comes back as the screen's pixels (`egl` and `vulkan` features, a GPU).
+#![cfg(any(feature = "egl", feature = "vulkan"))]
 
 use std::cell::RefCell;
 use std::io::Write;
@@ -11,7 +11,7 @@ use std::rc::Rc;
 use waycapture_wayland::sway_gpu_or_skip;
 use waycapture_wayland::testing::ONE;
 use waycast_app::{
-    EglBackend, FrameSink, GpuBackend, Pacing, RawSink, Region, Request, SinkBuffer, StreamParams,
+    FrameSink, GpuBackend, Pacing, RawSink, Region, Request, SinkBuffer, StreamParams,
     WayshotConnection, stream,
 };
 
@@ -30,11 +30,11 @@ impl Write for Written {
     }
 }
 
-/// The EGL backend, counting its read-backs.
-struct Counted(EglBackend, Rc<RefCell<usize>>);
+/// A GPU backend, counting its read-backs.
+struct Counted<G>(G, Rc<RefCell<usize>>);
 
-impl GpuBackend for Counted {
-    type Error = <EglBackend as GpuBackend>::Error;
+impl<G: GpuBackend> GpuBackend for Counted<G> {
+    type Error = G::Error;
 
     fn read_back(
         &mut self,
@@ -49,9 +49,12 @@ impl GpuBackend for Counted {
 }
 
 /// A raw sink asking for frames as a stream does (GPU buffers first), stopping after one.
-struct OneFrame(RawSink<Written, Counted>);
+struct OneFrame<G>(RawSink<Written, Counted<G>>);
 
-impl FrameSink for OneFrame {
+impl<G: GpuBackend> FrameSink for OneFrame<G>
+where
+    G::Error: std::fmt::Display,
+{
     type Error = std::io::Error;
 
     fn pacing(&self) -> Pacing {
@@ -77,15 +80,12 @@ impl FrameSink for OneFrame {
     }
 }
 
-#[test]
-fn a_dmabuf_is_read_back_as_the_screen_s_pixels() {
-    let sway = sway_gpu_or_skip!(ONE);
-    // The harness window is 0x808080 gray, tiled over the output.
-    let _window = sway.window("waycast.egl", "gray");
-    let Ok(gpu) = EglBackend::new() else {
-        eprintln!("skipped: no EGL display on a GPU");
-        return;
-    };
+/// Captures one frame into GPU buffers on `sway` and reads it back through `gpu`: the
+/// screen's gray, read back once.
+fn read_back<G: GpuBackend>(sway: &waycapture_wayland::testing::Sway, gpu: G)
+where
+    G::Error: std::fmt::Display,
+{
     let mut capture = WayshotConnection::from_connection(sway.connect()).unwrap();
     let request = Request {
         output: None,
@@ -111,5 +111,34 @@ fn a_dmabuf_is_read_back_as_the_screen_s_pixels() {
     let frame = written.0.borrow().clone();
     assert_eq!(frame.len(), 1280 * 720 * 4);
     let middle = (360 * 1280 + 640) * 4;
-    assert_eq!(&frame[middle..middle + 3], [0x80, 0x80, 0x80]);
+    assert_eq!(&frame[middle..middle + 4], [0x80, 0x80, 0x80, 0xff]);
+}
+
+#[cfg(feature = "egl")]
+#[test]
+fn a_dmabuf_is_read_back_through_egl() {
+    let sway = sway_gpu_or_skip!(ONE);
+    // The harness window is 0x808080 gray, tiled over the output.
+    let _window = sway.window("waycast.gpu", "gray");
+    let Ok(gpu) = waycast_app::EglBackend::new() else {
+        eprintln!("skipped: no EGL display on a GPU");
+        return;
+    };
+    read_back(&sway, gpu);
+}
+
+#[cfg(feature = "vulkan")]
+#[test]
+fn a_dmabuf_is_read_back_through_vulkan() {
+    let sway = sway_gpu_or_skip!(ONE);
+    let _window = sway.window("waycast.gpu", "gray");
+    let node = waycapture_wayland::testing::render_node().expect("the sway's GPU");
+    let gpu = match waycast_app::VulkanBackend::for_render_node(&node) {
+        Ok(gpu) => gpu,
+        Err(e) => {
+            eprintln!("skipped: {e}");
+            return;
+        }
+    };
+    read_back(&sway, gpu);
 }

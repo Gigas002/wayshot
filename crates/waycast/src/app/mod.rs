@@ -80,7 +80,13 @@ fn gpu() -> Option<waycast_app::EglBackend> {
     waycast_app::EglBackend::new().ok()
 }
 
-#[cfg(not(feature = "egl"))]
+/// A GPU to read back dmabufs with, when built with `vulkan` (and not `egl`) and one opens.
+#[cfg(all(feature = "vulkan", not(feature = "egl")))]
+fn gpu() -> Option<waycast_app::VulkanBackend> {
+    waycast_app::VulkanBackend::new().ok()
+}
+
+#[cfg(not(any(feature = "egl", feature = "vulkan")))]
 fn gpu() -> Option<waycast_app::NoGpu> {
     None
 }

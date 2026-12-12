@@ -508,3 +508,24 @@ framebuffers, `glReadPixels`), all as small to declare as the one. A live test o
 sway now reads a dmabuf back through EGL (there was none). **Alternatives**: keep `gl`
 (a generated binding of all of GL for twelve calls). **Cost**: the signatures are ours
 to keep right (checked by that test).
+
+## 2026-12-13 waycast-vulkan: on ash master, imports dmabufs, copies to host memory
+
+**Decision** (the user's to build it on `ash` from git; the rest mine, Next 4):
+`waycast-vulkan` depends on `ash = { version = "0.38.0", git = ash-rs/ash, branch =
+"master" }` (features `loaded`, `std`, `debug`; the version is the one master declares, so
+cargo-deny doesn't take the git dependency for a wildcard; `deny.toml` allows the source).
+`VulkanBackend` asks for Vulkan 1.2 and a device with `VK_KHR_external_memory_fd`,
+`VK_EXT_external_memory_dma_buf`, `VK_EXT_image_drm_format_modifier` and
+`VK_EXT_queue_family_foreign`; it imports a one-plane 8-bit RGB dmabuf as an image with its
+explicit modifier, takes it from the foreign queue, copies the crop into host-visible
+memory and swaps BGRA to RGBA on the CPU. `new()` takes the first such GPU;
+`for_render_node(path)` the one behind a render node (`VK_EXT_physical_device_drm`), as
+the buffers must be read on the GPU that made them (this machine has two). With both
+`egl` and `vulkan` on, waycast uses EGL. A live test reads a GPU sway's dmabuf back through
+each. **Why**: ash's last release (0.38, 2024) predates Vulkan 1.4 headers; the plan
+builds Vulkan anyway, although EGL already reads back. **Alternatives**: a GPU blit to
+RGBA (a second image and a render or blit pass, for a swap the CPU does in one loop);
+multi-plane formats (none of waycast's capture formats has two planes). **Cost**: a git
+dependency: neither `waycast-vulkan` nor anything depending on it publishes to crates.io
+until an `ash` release.

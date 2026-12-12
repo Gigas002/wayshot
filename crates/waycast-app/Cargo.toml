@@ -18,12 +18,15 @@ dmabuf = ["waycast-wayland/dmabuf"]
 pipewire = ["dep:waycast-pipewire"]
 # Read back GPU buffers with EGL when the compositor offers no shared memory.
 egl = ["dep:waycast-egl", "dmabuf"]
+# Read back GPU buffers with Vulkan when the compositor offers no shared memory.
+vulkan = ["dep:waycast-vulkan", "dmabuf"]
 
 [dependencies]
 waycast-core.workspace = true
 waycast-wayland = { workspace = true, default-features = false }
 waycast-pipewire = { workspace = true, optional = true }
 waycast-egl = { workspace = true, optional = true }
+waycast-vulkan = { workspace = true, optional = true }
 # Reads the capture session's memfds.
 rustix = { workspace = true, features = ["fs"] }
 thiserror.workspace = true

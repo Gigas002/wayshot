@@ -16,4 +16,6 @@ pub use waycast_core::{
 pub use waycast_egl::EglBackend;
 #[cfg(feature = "pipewire")]
 pub use waycast_pipewire::{Error as PipeWireError, PipeWireSink};
+#[cfg(feature = "vulkan")]
+pub use waycast_vulkan::VulkanBackend;
 pub use waycast_wayland::{ConnectError, WayshotConnection};

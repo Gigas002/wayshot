@@ -4,6 +4,4 @@
 missing = [
     # Next 6 (KDE): capture over KWin's ScreenShot2.
     "waycapture-kwin",
-    # Next 4 (GPU dependencies): Vulkan read-back on `ash` from git.
-    "waycast-vulkan",
 ]

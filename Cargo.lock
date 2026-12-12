@@ -156,6 +156,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "ash"
+version = "0.38.0+1.4.352"
+source = "git+https://github.com/ash-rs/ash?branch=master#69caaf042f4a570e0a353ad6d5b72878fb0c77fa"
+dependencies = [
+ "libloading",
+]
+
+[[package]]
 name = "async-trait"
 version = "0.1.92"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2935,6 +2943,7 @@ dependencies = [
  "waycast-core",
  "waycast-egl",
  "waycast-pipewire",
+ "waycast-vulkan",
  "waycast-wayland",
 ]
 
@@ -2962,6 +2971,15 @@ dependencies = [
  "pipewire",
  "rustix 1.1.6",
  "tempfile",
+ "thiserror",
+ "waycast-core",
+]
+
+[[package]]
+name = "waycast-vulkan"
+version = "0.1.0"
+dependencies = [
+ "ash",
  "thiserror",
  "waycast-core",
 ]

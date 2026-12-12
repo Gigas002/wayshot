@@ -16,6 +16,8 @@ default = ["pipewire"]
 pipewire = ["waycast-app/pipewire"]
 # Read back frames the compositor offers only as dmabufs, on the GPU.
 egl = ["waycast-app/egl"]
+# Read back GPU buffers with Vulkan (EGL first when both are on).
+vulkan = ["waycast-app/vulkan"]
 
 [dependencies]
 waycast-app = { workspace = true, default-features = false, features = ["dmabuf"] }

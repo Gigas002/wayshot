@@ -3,11 +3,11 @@
 waycast's use case: `stream` runs a capture session on an output into a sink
 (`waycast_core::FrameSink`), paced as the sink wants. `RawSink` writes raw frames (rows
 packed, the region's only) to any `Write` at a constant rate, the last frame repeated while
-the screen doesn't change; with `egl`, a GPU reads back frames the compositor only offers
-as dmabufs. With `pipewire` (default), `PipeWireSink` publishes each change as a PipeWire
+the screen doesn't change; with `egl` (`EglBackend`) or `vulkan` (`VulkanBackend`), a GPU
+reads back frames the compositor only offers as dmabufs. With `pipewire` (default), `PipeWireSink` publishes each change as a PipeWire
 stream, dmabufs passed through untouched. `raw_stream_format` is what raw frames look like
 (`waycast --print-format`).
 
-Features: `dmabuf` and `pipewire` on by default, `egl` off.
+Features: `dmabuf` and `pipewire` on by default, `egl` and `vulkan` off.
 
 License: BSD-2-Clause ([LICENSE](LICENSE)).

@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- waycast-vulkan: `VulkanBackend`, a GPU backend on Vulkan (`ash` from git) that imports a
+  dmabuf with its DRM format modifier and copies it into host memory; on the first GPU
+  that can, or the one behind a render node. waycast-app and waycast have a `vulkan`
+  feature (EGL first when both are on).
 - waycast-app re-exports `DmabufLayout`, which `GpuBackend::read_back` takes.
 - README: JPEG XL encoders compared (`jxl` against `jxl-libjxl`): time, memory and size at
   efforts 1, 3, 7 and 9, lossy and lossless.
