@@ -382,3 +382,12 @@ threads); copying frames into PipeWire's own buffers (a copy per frame); keeping
 of a 1920x1080 output at 60 a second are about 500 MB/s through a pipe; 30 is the common
 screen-recording rate. **Alternatives**: 60 (smoother, twice the bandwidth). **Cost**: a
 user who wants 60 says so.
+
+## 2026-12-13 At most two GPU-rendered sways run at once in live tests
+
+**Decision** (the user's, QA selector): the test harness serializes GPU sways through
+machine-wide lock files (`GPU_SLOTS` = 2), on top of the one-sway-per-two-CPUs slots.
+**Why**: a stress run starting about 100 GPU sways at once crashed the NVIDIA GPU
+(`NV_ERR_RESET_REQUIRED`, a reboot to recover). **Alternatives**: stress without GPU tests
+(no flakiness check for them); no change (the crash can recur). **Cost**: GPU tests queue,
+so stress runs take a few minutes longer.

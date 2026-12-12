@@ -54,6 +54,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- waycapture-wayland's test harness runs at most `GPU_SLOTS` (2) GPU-rendered sways at
+  once across test processes.
 
 - New crate `waypicker-core` (BSD-2-Clause): the color module leaves waycapture-core as
   `Color` (`hsl`, `format`) and `ColorOutput` (named `plain`, `hex`, `hexalpha`, `rgb`,

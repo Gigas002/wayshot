@@ -3,7 +3,8 @@
 //! Each test starts its own `sway` in a private temporary runtime directory, so tests run
 //! in parallel and never touch the desktop session (`WAYLAND_DISPLAY` is ignored). At most
 //! one sway per two CPUs runs at once across test processes via lock files in a shared
-//! slots directory (`CARGO_TARGET_TMPDIR`). Without `sway`, tests skip unless a family's
+//! slots directory (`CARGO_TARGET_TMPDIR`), and at most [`GPU_SLOTS`] GPU-rendered ones
+//! (many at once have crashed an NVIDIA GPU, needing a reset). Without `sway`, tests skip unless a family's
 //! live-test variable is `1` (`WAYSHOT_LIVE_TESTS` or `WAYSIP_LIVE_TESTS`, as in CI), where
 //! missing `sway` fails the test.
 
@@ -126,35 +127,44 @@ pub fn check_tool(tool: &str) -> std::io::Result<()> {
         .map(|_| ())
 }
 
+/// GPU-rendered sways running at once, across test processes.
+pub const GPU_SLOTS: usize = 2;
+
 #[derive(Debug)]
 struct Slot {
     _lock: std::fs::File,
 }
 
 impl Slot {
-    fn take(dir: &Path) -> Self {
+    /// Takes one of `count` slots named `name-N` in `dir`, waiting when all are taken.
+    fn take(dir: &Path, name: &str, count: usize) -> Self {
         use std::sync::atomic::{AtomicUsize, Ordering};
         static NEXT: AtomicUsize = AtomicUsize::new(0);
 
-        let slots = std::thread::available_parallelism().map_or(2, |n| (n.get() / 2).max(2));
         let open = |i: usize| {
             std::fs::OpenOptions::new()
                 .create(true)
                 .truncate(false)
                 .write(true)
-                .open(dir.join(format!("live-slot-{i}")))
+                .open(dir.join(format!("{name}-{i}")))
                 .expect("open live test slot file")
         };
-        for i in 0..slots {
+        for i in 0..count {
             let file = open(i);
             if file.try_lock().is_ok() {
                 return Self { _lock: file };
             }
         }
-        let i = (std::process::id() as usize + NEXT.fetch_add(1, Ordering::Relaxed)) % slots;
+        let i = (std::process::id() as usize + NEXT.fetch_add(1, Ordering::Relaxed)) % count;
         let file = open(i);
         file.lock().expect("lock live test slot file");
         Self { _lock: file }
+    }
+
+    /// A slot for any sway: one per two CPUs.
+    fn sway(dir: &Path) -> Self {
+        let count = std::thread::available_parallelism().map_or(2, |n| (n.get() / 2).max(2));
+        Self::take(dir, "live-slot", count)
     }
 }
 
@@ -166,6 +176,8 @@ pub struct Sway {
     /// Socket name inside `runtime` (e.g. `wayland-1`).
     pub display: String,
     _slot: Slot,
+    /// Held by a GPU-rendered sway; taken before `_slot`, so waiting never deadlocks.
+    _gpu_slot: Option<Slot>,
 }
 
 impl Sway {
@@ -205,7 +217,8 @@ impl Sway {
             eprintln!("skipped: sway is needed for live tests ({err})");
             return None;
         }
-        let slot = Slot::take(slots);
+        let gpu_slot = gpu.map(|_| Slot::take(slots, "gpu-slot", GPU_SLOTS));
+        let slot = Slot::sway(slots);
         let runtime = tempfile::Builder::new()
             .prefix("wayshot-live")
             .tempdir()
@@ -243,6 +256,7 @@ impl Sway {
             runtime,
             display: String::new(),
             _slot: slot,
+            _gpu_slot: gpu_slot,
         };
         let dir = sway.runtime.path().to_owned();
         sway.display = wait_for("sway's socket", || {
