@@ -66,7 +66,7 @@ wayshot --choose-toplevel
 Pick a hex color code, using ImageMagick:
 
 ```bash
-wayshot -g - | convert - -format '%[pixel:p{0,0}]' txt:-|grep -E "#([A-Fa-f0-9]{6}|[A-Fa-f0-9]{3})" -o
+wayshot -G "$(waysip -p)" - | convert - -format '%[pixel:p{0,0}]' txt:-|grep -E "#([A-Fa-f0-9]{6}|[A-Fa-f0-9]{3})" -o
 ```
 
 Shell completions:
