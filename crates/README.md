@@ -319,18 +319,19 @@ and what comes next. Each step is one commit with its tests, docs (README, `docs
    - JPEG XL: `jxl-encoder` and `jpegxl-rs` measured; numbers in wayshot's README, the
      default stays.
 
+14. **GPU dependencies** (was Next 4): `waycast-egl` uses `r-egl` only: its twelve GL
+   calls are loaded through EGL (no `gl`). `waycast-vulkan` (`ash` from git master until a
+   release; `deny.toml` allows the source) imports a dmabuf with its modifier and copies it
+   to host memory, on the first GPU that can or the one behind a render node; `vulkan`
+   features in waycast-app and waycast. A live test reads a GPU sway's dmabuf back through
+   each backend.
+15. **gbm fork** (was Next 5): `gbm` from https://github.com/alterization/g (`master`,
+   gbm 0.18 on `drm` 0.15): one `drm` is built. Back to crates.io `gbm` once it updates.
+   Crates with git dependencies can't publish to crates.io: `waycast-vulkan` (ash) and
+   `waycapture-wayland` (gbm) wait for releases.
+
 ### Next
 
-4. **GPU dependencies**: `waycast-egl` uses `r-egl` only: no `gl` (the one GL call,
-   `glEGLImageTargetTexture2DOES`, is loaded through EGL; `GL_TEXTURE_2D` is a constant)
-   and no `r-egl-wayland` (dmabuf import needs no Wayland EGL display). `waycast-vulkan`
-   uses `ash` from git master (https://github.com/ash-rs/ash) until a release;
-   `deny.toml` allows that source. A crate with git dependencies can't be published to
-   crates.io, so `waycast-vulkan` (ash) and `waycapture-wayland` (the `gbm` fork) wait for
-   releases before theirs.
-5. **Dependencies**: switch `gbm` to the fork https://github.com/alterization/g (branch
-   `master`) for its newer `drm`, so only one `drm` version is built; back to crates.io
-   `gbm` once it updates. `deny.toml` must allow that git source.
 6. **KDE** (`kwin` features): `waycapture-kwin` implements the capture port over
    ScreenShot2, and the `-app` crates that capture use it when built with `kwin`;
    `waycast-wayland` passes on `zkde_screencast`'s PipeWire stream; binaries built with
