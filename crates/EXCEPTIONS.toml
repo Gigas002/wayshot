@@ -6,7 +6,7 @@ missing = ["waycapture-kwin", "wayshot-core", "wayshot-app", "waypicker-core", "
     "waycast-app", "waycast", "wayfreeze-wayland", "wayfreeze-app", "wayfreeze"]
 
 [waycapture-wayland]
-restricted = ["gl", "image", "r-egl-wayland", "wayland-protocols-wlr"]
+restricted = ["gl", "r-egl-wayland", "wayland-protocols-wlr"]
 
 [wayshot]
 deps = ["waycapture-core", "waycapture-wayland"]
