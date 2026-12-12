@@ -265,3 +265,50 @@ fn protocol_balance_child() {
     // Flush the outgoing destroy requests before exiting.
     let _ = conn.conn.flush();
 }
+
+#[test]
+fn an_output_plugged_in_shows_up_on_refresh_and_captures() {
+    let sway = sway_or_skip!(ONE);
+    let mut conn = sway.wayshot();
+    assert_eq!(conn.get_all_outputs().len(), 1);
+
+    sway.swaymsg(&["create_output"]);
+    sway.swaymsg(&["output HEADLESS-2 resolution 640x480 position 1280 0 scale 1"]);
+    conn.refresh_outputs().expect("refresh outputs");
+
+    let outputs = conn.get_all_outputs();
+    assert_eq!(outputs.len(), 2, "{outputs:?}");
+    let plugged = outputs
+        .iter()
+        .find(|o| o.name == "HEADLESS-2")
+        .expect("the new output")
+        .clone();
+    assert_eq!(
+        plugged.physical_size,
+        Size {
+            width: 640,
+            height: 480
+        }
+    );
+    assert_eq!(plugged.logical_position(), Position { x: 1280, y: 0 });
+    let image = conn
+        .screenshot_single_output(&plugged, false)
+        .expect("capture the new output");
+    assert_eq!((image.width(), image.height()), (640, 480));
+}
+
+#[test]
+fn an_output_unplugged_is_gone_on_refresh() {
+    let sway = sway_or_skip!(TWO);
+    let mut conn = sway.wayshot();
+    assert_eq!(conn.get_all_outputs().len(), 2);
+
+    sway.swaymsg(&["output HEADLESS-2 unplug"]);
+    conn.refresh_outputs().expect("refresh outputs");
+
+    let outputs = conn.get_all_outputs();
+    assert_eq!(outputs.len(), 1, "{outputs:?}");
+    assert_eq!(outputs[0].name, "HEADLESS-1");
+    let all = conn.screenshot_all(false).expect("screenshot_all");
+    assert_eq!((all.width(), all.height()), (1280, 720));
+}
