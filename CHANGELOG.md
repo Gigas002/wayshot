@@ -40,7 +40,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   wayshot-core's `file_name`, which takes the time as an argument.
 - New crate `wayshot-app`: the screenshot use case (a `Request` of a `Target`, the cursor
   and the encoding → frames → image → encoded bytes, `screenshot` / `write_screenshot`)
-  behind a `Backend` port, with its `WaylandBackend`. The wayshot binary keeps the
+  behind wayshot-core's `Backend` port, with its `WaylandBackend`. The wayshot binary keeps the
   command line, the interactive choosers, files, stdout and notifications.
 - The wayshot binary depends on wayshot-app only, which re-exports what it needs
   (`parse_slurp_geometry`, `LogicalRegion`, `CaptureError`, wayshot-core's encoding and

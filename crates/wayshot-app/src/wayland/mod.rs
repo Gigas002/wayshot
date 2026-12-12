@@ -4,7 +4,9 @@ use image::DynamicImage;
 use waycapture_core::{Frame, OutputInfo, compose::compose};
 use waycapture_wayland::{FrameMemory, Shot, WayshotConnection};
 
-use crate::{Backend, Error, Target, Toplevel};
+use wayshot_core::{Backend, Target, Toplevel};
+
+use crate::Error;
 
 /// Captures from the compositor of `WAYLAND_DISPLAY` over `ext-image-copy-capture`.
 #[derive(Debug)]
@@ -40,6 +42,8 @@ fn frame_image(frame: Frame<FrameMemory>) -> Result<DynamicImage, Error> {
 }
 
 impl Backend for WaylandBackend {
+    type Error = Error;
+
     fn outputs(&self) -> Vec<OutputInfo> {
         self.conn
             .get_all_outputs()

@@ -5,6 +5,9 @@ QOI, WebP, AVIF and JPEG XL behind features), the format from a file extension, 
 encoder settings, and the screenshot file names (`strftime` formats, the time passed in).
 No IO: it turns an image into bytes and a time into a name.
 
+It holds the family's port, `Backend` (the outputs, the open windows, a `Target` captured
+as one image), which `wayshot-app`'s `WaylandBackend` implements.
+
 JPEG XL comes from `jxl-encoder` (`jxl`) or the system libjxl (`jxl-libjxl`); with both on,
 `jxl-encoder` is used.
 

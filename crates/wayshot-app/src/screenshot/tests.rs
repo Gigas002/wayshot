@@ -4,8 +4,9 @@ use image::{DynamicImage, Rgba, RgbaImage};
 use waycapture_core::{LogicalRegion, OutputInfo, Position, Region, Size};
 use wayshot_core::EncodingFormat;
 
-use super::{Backend, Request, Target, Toplevel, screenshot, write_screenshot};
+use super::{Request, screenshot, write_screenshot};
 use crate::Error;
+use wayshot_core::{Backend, Target, Toplevel};
 
 /// Captures a 2x2 opaque image, remembering what it was asked for.
 #[derive(Default)]
@@ -15,6 +16,8 @@ struct FakeBackend {
 }
 
 impl Backend for FakeBackend {
+    type Error = Error;
+
     fn outputs(&self) -> Vec<OutputInfo> {
         Vec::new()
     }
