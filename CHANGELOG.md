@@ -9,6 +9,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- New crate `wayfreeze-wayland` (BSD-2-Clause AND MIT): `freeze` shows each output's
+  `CapturedBuffer` (dmabuf or shm) as it is on a layer-shell overlay, sized by
+  `wp_viewporter`; dropping the `Freeze` or `unfreeze` takes them away.
+  waycapture-wayland's `output::core_transform_to_wl` is public for it.
+
 - waycapture-wayland: `capture_output_buffer_shm` / `capture_output_buffer_dmabuf` capture an
   output into an unread `CapturedBuffer` (`wl_buffer`, transform), and
   `use_compositor_dmabuf` takes the GPU the compositor names for dmabuf captures.

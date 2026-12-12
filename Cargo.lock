@@ -2728,6 +2728,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "wayfreeze-wayland"
+version = "1.9.0"
+dependencies = [
+ "smithay-client-toolkit",
+ "thiserror",
+ "waycapture-wayland",
+ "wayland-client",
+ "wayland-protocols",
+ "wayland-protocols-wlr",
+]
+
+[[package]]
 name = "wayland-backend"
 version = "0.3.17"
 source = "registry+https://github.com/rust-lang/crates.io-index"

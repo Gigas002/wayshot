@@ -1,0 +1,15 @@
+//! What can go wrong while freezing.
+
+/// Freezing failed.
+#[derive(Debug, thiserror::Error)]
+pub enum Error {
+    /// The compositor lacks a protocol freezing needs (`wl_compositor`, `zwlr_layer_shell_v1`).
+    #[error("the compositor lacks {0}")]
+    MissingProtocol(String),
+    /// The connection broke while freezing.
+    #[error("Wayland dispatch failed: {0}")]
+    Dispatch(#[from] wayland_client::DispatchError),
+    /// An output was removed before its surface was configured.
+    #[error("the layer surface of output {0} was closed before it was shown")]
+    Closed(String),
+}

@@ -9,6 +9,7 @@ members = [
 	"crates/waypicker-core",
 	"crates/waypicker-app",
 	"crates/waypicker",
+	"crates/wayfreeze-wayland",
 	"crates/waysip",
 	"crates/waysip-app",
 	"crates/waysip-core",
@@ -28,6 +29,7 @@ edition = "2024"
 [workspace.dependencies]
 waycapture-core = { version = "1.9.0", path = "./crates/waycapture-core" }
 waycapture-wayland = { version = "1.9.0", path = "./crates/waycapture-wayland", default-features = false }
+wayfreeze-wayland = { version = "1.9.0", path = "./crates/wayfreeze-wayland" }
 waypicker-app = { version = "1.9.0", path = "./crates/waypicker-app" }
 waypicker-core = { version = "1.9.0", path = "./crates/waypicker-core" }
 wayshot-app = { version = "1.9.0", path = "./crates/wayshot-app", default-features = false }

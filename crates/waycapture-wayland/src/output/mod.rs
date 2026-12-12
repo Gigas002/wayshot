@@ -26,7 +26,7 @@ pub(crate) fn wl_transform_to_core(transform: wl_output::Transform) -> Transform
 
 /// Converts a [`waycapture_core::Transform`] back to a Wayland `wl_output::Transform`.
 #[cfg(any(test, feature = "capture"))]
-pub(crate) fn core_transform_to_wl(transform: Transform) -> wl_output::Transform {
+pub fn core_transform_to_wl(transform: Transform) -> wl_output::Transform {
     match transform {
         Transform::Normal => wl_output::Transform::Normal,
         Transform::Rotate90 => wl_output::Transform::_90,
