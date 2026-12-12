@@ -286,3 +286,240 @@ impl Drop for Sway {
         let _ = self.child.wait();
     }
 }
+
+/// A mapped xdg-shell window in a private sway, shown until dropped: a toplevel for the
+/// foreign-toplevel and toplevel-capture live tests.
+pub struct Window {
+    conn: Connection,
+    queue: wayland_client::EventQueue<WindowState>,
+    state: WindowState,
+}
+
+struct WindowState {
+    registry: smithay_client_toolkit::registry::RegistryState,
+    shm: smithay_client_toolkit::shm::Shm,
+    outputs: smithay_client_toolkit::output::OutputState,
+    window: Option<smithay_client_toolkit::shell::xdg::window::Window>,
+    pool: Option<smithay_client_toolkit::shm::slot::SlotPool>,
+    buffer: Option<smithay_client_toolkit::shm::slot::Buffer>,
+    size: (u32, u32),
+    configures: u32,
+}
+
+impl Sway {
+    /// Opens a window with `app_id` and `title`, and waits until sway has mapped it.
+    ///
+    /// # Panics
+    ///
+    /// If binding the globals or drawing the window fails.
+    pub fn window(&self, app_id: &str, title: &str) -> Window {
+        use smithay_client_toolkit::{
+            compositor::CompositorState,
+            registry::RegistryState,
+            shell::{
+                WaylandSurface,
+                xdg::{XdgShell, window::WindowDecorations},
+            },
+            shm::Shm,
+        };
+
+        let conn = self.connect();
+        let (globals, mut queue) =
+            wayland_client::globals::registry_queue_init::<WindowState>(&conn).expect("registry");
+        let qh = queue.handle();
+        let compositor = CompositorState::bind(&globals, &qh).expect("wl_compositor");
+        let xdg_shell = XdgShell::bind(&globals, &qh).expect("xdg_wm_base");
+        let mut state = WindowState {
+            registry: RegistryState::new(&globals),
+            shm: Shm::bind(&globals, &qh).expect("wl_shm"),
+            outputs: smithay_client_toolkit::output::OutputState::new(&globals, &qh),
+            window: None,
+            pool: None,
+            buffer: None,
+            size: (0, 0),
+            configures: 0,
+        };
+        let window =
+            xdg_shell.create_window(compositor.create_surface(&qh), WindowDecorations::None, &qh);
+        window.set_app_id(app_id);
+        window.set_title(title);
+        window.commit();
+        state.window = Some(window);
+        while state.configures == 0 {
+            queue
+                .blocking_dispatch(&mut state)
+                .expect("dispatch window events");
+        }
+        // The first buffer maps the window, and sway answers with the tiled size: redraw
+        // until a roundtrip brings no new configure, so sway shows the last buffer.
+        loop {
+            let configures = state.configures;
+            queue
+                .roundtrip(&mut state)
+                .expect("roundtrip after mapping");
+            if state.configures == configures {
+                break;
+            }
+        }
+        Window { conn, queue, state }
+    }
+}
+
+impl Window {
+    /// The size sway gave the window, in pixels.
+    pub fn size(&self) -> (u32, u32) {
+        self.state.size
+    }
+}
+
+impl Drop for Window {
+    fn drop(&mut self) {
+        // Destroys the toplevel; the roundtrip makes sure sway has closed it before returning.
+        self.state.window = None;
+        self.state.buffer = None;
+        self.state.pool = None;
+        let _ = self.queue.roundtrip(&mut self.state);
+        let _ = self.conn.flush();
+    }
+}
+
+impl smithay_client_toolkit::shell::xdg::window::WindowHandler for WindowState {
+    fn request_close(
+        &mut self,
+        _: &Connection,
+        _: &wayland_client::QueueHandle<Self>,
+        _: &smithay_client_toolkit::shell::xdg::window::Window,
+    ) {
+    }
+
+    fn configure(
+        &mut self,
+        _: &Connection,
+        _: &wayland_client::QueueHandle<Self>,
+        window: &smithay_client_toolkit::shell::xdg::window::Window,
+        configure: smithay_client_toolkit::shell::xdg::window::WindowConfigure,
+        _: u32,
+    ) {
+        use smithay_client_toolkit::shell::WaylandSurface;
+        use wayland_client::protocol::wl_shm;
+
+        let width = configure.new_size.0.map_or(320, |w| w.get());
+        let height = configure.new_size.1.map_or(240, |h| h.get());
+        let stride = width * 4;
+        let len = (stride * height) as usize;
+        let mut pool = smithay_client_toolkit::shm::slot::SlotPool::new(len, &self.shm)
+            .expect("window shm pool");
+        let (buffer, canvas) = pool
+            .create_buffer(
+                width as i32,
+                height as i32,
+                stride as i32,
+                wl_shm::Format::Xrgb8888,
+            )
+            .expect("window buffer");
+        // Opaque mid-grey: any capture of it is easy to tell from the black background.
+        canvas.fill(0x80);
+        let surface = window.wl_surface();
+        buffer.attach_to(surface).expect("attach the window buffer");
+        surface.damage_buffer(0, 0, width as i32, height as i32);
+        window.commit();
+        self.buffer = Some(buffer);
+        self.pool = Some(pool);
+        self.size = (width, height);
+        self.configures += 1;
+    }
+}
+
+impl smithay_client_toolkit::compositor::CompositorHandler for WindowState {
+    fn scale_factor_changed(
+        &mut self,
+        _: &Connection,
+        _: &wayland_client::QueueHandle<Self>,
+        _: &wayland_client::protocol::wl_surface::WlSurface,
+        _: i32,
+    ) {
+    }
+
+    fn transform_changed(
+        &mut self,
+        _: &Connection,
+        _: &wayland_client::QueueHandle<Self>,
+        _: &wayland_client::protocol::wl_surface::WlSurface,
+        _: wayland_client::protocol::wl_output::Transform,
+    ) {
+    }
+
+    fn frame(
+        &mut self,
+        _: &Connection,
+        _: &wayland_client::QueueHandle<Self>,
+        _: &wayland_client::protocol::wl_surface::WlSurface,
+        _: u32,
+    ) {
+    }
+
+    fn surface_enter(
+        &mut self,
+        _: &Connection,
+        _: &wayland_client::QueueHandle<Self>,
+        _: &wayland_client::protocol::wl_surface::WlSurface,
+        _: &wayland_client::protocol::wl_output::WlOutput,
+    ) {
+    }
+
+    fn surface_leave(
+        &mut self,
+        _: &Connection,
+        _: &wayland_client::QueueHandle<Self>,
+        _: &wayland_client::protocol::wl_surface::WlSurface,
+        _: &wayland_client::protocol::wl_output::WlOutput,
+    ) {
+    }
+}
+
+impl smithay_client_toolkit::output::OutputHandler for WindowState {
+    fn output_state(&mut self) -> &mut smithay_client_toolkit::output::OutputState {
+        &mut self.outputs
+    }
+
+    fn new_output(
+        &mut self,
+        _: &Connection,
+        _: &wayland_client::QueueHandle<Self>,
+        _: wayland_client::protocol::wl_output::WlOutput,
+    ) {
+    }
+
+    fn update_output(
+        &mut self,
+        _: &Connection,
+        _: &wayland_client::QueueHandle<Self>,
+        _: wayland_client::protocol::wl_output::WlOutput,
+    ) {
+    }
+
+    fn output_destroyed(
+        &mut self,
+        _: &Connection,
+        _: &wayland_client::QueueHandle<Self>,
+        _: wayland_client::protocol::wl_output::WlOutput,
+    ) {
+    }
+}
+
+impl smithay_client_toolkit::shm::ShmHandler for WindowState {
+    fn shm_state(&mut self) -> &mut smithay_client_toolkit::shm::Shm {
+        &mut self.shm
+    }
+}
+
+impl smithay_client_toolkit::registry::ProvidesRegistryState for WindowState {
+    fn registry(&mut self) -> &mut smithay_client_toolkit::registry::RegistryState {
+        &mut self.registry
+    }
+
+    smithay_client_toolkit::registry_handlers!(smithay_client_toolkit::output::OutputState);
+}
+
+smithay_client_toolkit::delegate_registry!(WindowState);
+smithay_client_toolkit::delegate_dispatch2!(WindowState);

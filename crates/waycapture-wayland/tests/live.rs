@@ -371,3 +371,54 @@ fn shm_screencast_child() {
     }
     let _ = conn.conn.flush();
 }
+
+#[test]
+fn windows_opened_or_closed_later_are_seen_on_refresh() {
+    let sway = sway_or_skip!(ONE);
+    let mut conn = sway.wayshot();
+    let window = sway.window("waycapture.later", "Later");
+    conn.refresh_toplevels().expect("refresh toplevels");
+    assert!(
+        conn.get_all_toplevels()
+            .iter()
+            .any(|t| t.app_id == "waycapture.later"),
+        "opened: {:?}",
+        conn.get_all_toplevels()
+    );
+
+    drop(window);
+    conn.refresh_toplevels().expect("refresh toplevels");
+    assert!(
+        !conn
+            .get_all_toplevels()
+            .iter()
+            .any(|t| t.app_id == "waycapture.later"),
+        "closed: {:?}",
+        conn.get_all_toplevels()
+    );
+}
+
+#[test]
+fn a_window_captures_at_its_size() {
+    let sway = sway_or_skip!(ONE);
+    let window = sway.window("waycapture.test", "Captured");
+    let conn = sway.wayshot();
+    if !conn.toplevel_capture_support() {
+        panic!("sway offers no toplevel capture; log:\n{}", sway.log());
+    }
+    let toplevel = conn
+        .get_all_toplevels()
+        .iter()
+        .find(|t| t.app_id == "waycapture.test")
+        .expect("the window")
+        .clone();
+    let image = conn
+        .screenshot_toplevel(&toplevel, false)
+        .expect("capture the window");
+    assert_eq!((image.width(), image.height()), window.size());
+    let pixel = image
+        .to_rgb8()
+        .get_pixel(image.width() / 2, image.height() / 2)
+        .0;
+    assert_eq!(pixel, [0x80, 0x80, 0x80]);
+}

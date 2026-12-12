@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- waycapture-wayland `testing`: `Sway::window` opens a mapped xdg-shell window in the private
+  sway, for live tests of the toplevel list and toplevel capture.
 - Imported waysip (`waysip`, `libwaysip`, `waysip-core`, `waysip-gui-ui`, `waysip-wayland`)
   with its history into the workspace; its crates keep their own version, license and authors.
 - wayshot: `jxl-libjxl`, a second JPEG XL backend over the system libjxl (jpegxl-rs), with the
