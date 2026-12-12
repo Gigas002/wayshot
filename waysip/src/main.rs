@@ -4,8 +4,6 @@
 //! Exit codes: 0 selected, 1 canceled or failed, 2 bad usage.
 
 mod app;
-#[cfg(feature = "benchmark")]
-mod bench;
 mod boxes;
 mod cli;
 #[cfg(feature = "completions")]
@@ -45,7 +43,6 @@ fn main() -> ExitCode {
         stdin,
         &mut app::Wayland,
         &mut std::io::stdout().lock(),
-        &mut std::io::stderr().lock(),
     );
     match ran {
         Ok(()) => ExitCode::SUCCESS,

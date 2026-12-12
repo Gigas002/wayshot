@@ -54,8 +54,6 @@ fn area(effective: Option<SelectionType>) -> AreaInfo {
             description: "A monitor".to_string(),
         },
         effective_selection_type: effective,
-        #[cfg(feature = "benchmark")]
-        timestamps_total: Vec::new(),
     }
 }
 
@@ -72,13 +70,7 @@ fn run_with(
     compositor: &mut FakeCompositor,
 ) -> (Result<(), AppError>, String) {
     let mut out = Vec::new();
-    let result = run(
-        &settings(args),
-        stdin,
-        compositor,
-        &mut out,
-        &mut Vec::new(),
-    );
+    let result = run(&settings(args), stdin, compositor, &mut out);
     (result, String::from_utf8(out).unwrap())
 }
 
@@ -227,13 +219,7 @@ fn a_closed_stdout_is_not_an_error() {
         }
     }
     let mut fake = FakeCompositor::selecting(Some(area(None)));
-    let result = run(
-        &settings(&[]),
-        no_stdin(),
-        &mut fake,
-        &mut Closed,
-        &mut Vec::new(),
-    );
+    let result = run(&settings(&[]), no_stdin(), &mut fake, &mut Closed);
     assert!(result.is_ok());
 }
 
@@ -253,25 +239,4 @@ fn freeze_is_passed_on() {
     let mut fake = FakeCompositor::selecting(Some(area(None)));
     let _ = run_with(&["--freeze"], no_stdin(), &mut fake);
     assert!(fake.asked[0].1);
-}
-
-#[cfg(feature = "benchmark")]
-#[test]
-fn bench_reports_to_the_diagnostics() {
-    let mut info = area(None);
-    info.timestamps_total = vec![0, 16, 32];
-    let mut fake = FakeCompositor::selecting(Some(info));
-    let mut out = Vec::new();
-    let mut diag = Vec::new();
-    run(
-        &settings(&["-p", "--bench"]),
-        no_stdin(),
-        &mut fake,
-        &mut out,
-        &mut diag,
-    )
-    .unwrap();
-    let diag = String::from_utf8(diag).unwrap();
-    assert!(diag.contains("latencies     : [16, 16]"), "{diag}");
-    assert_eq!(String::from_utf8(out).unwrap(), "10,20 100x150\n");
 }

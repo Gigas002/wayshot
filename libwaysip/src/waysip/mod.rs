@@ -25,8 +25,6 @@ pub struct WaySip {
     style: Style,
     predefined_boxes: Option<Vec<BoxInfo>>,
     aspect_ratio: Option<(f64, f64)>,
-    #[cfg(feature = "benchmark")]
-    bench: bool,
     background_provider: Option<BackgroundProvider>,
     edit_selection: bool,
     confirm_key: Option<u32>,
@@ -34,16 +32,12 @@ pub struct WaySip {
 
 impl fmt::Debug for WaySip {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        let mut debug = f.debug_struct("WaySip");
-        debug
+        f.debug_struct("WaySip")
             .field("conn", &self.conn)
             .field("selection_type", &self.selection_type)
             .field("style", &self.style)
             .field("predefined_boxes", &self.predefined_boxes)
-            .field("aspect_ratio", &self.aspect_ratio);
-        #[cfg(feature = "benchmark")]
-        debug.field("bench", &self.bench);
-        debug
+            .field("aspect_ratio", &self.aspect_ratio)
             .field("background_provider", &self.background_provider.is_some())
             .field("edit_selection", &self.edit_selection)
             .field("confirm_key", &self.confirm_key)
@@ -139,13 +133,6 @@ impl WaySip {
         self
     }
 
-    /// Records the compositor's frame times in `AreaInfo::timestamps_total`.
-    #[cfg(feature = "benchmark")]
-    pub fn with_bench(mut self) -> Self {
-        self.bench = true;
-        self
-    }
-
     /// Shows each output's frozen backdrop from `provider`, called once per output with
     /// its name.
     pub fn with_background_provider<F>(mut self, provider: F) -> Self
@@ -185,10 +172,6 @@ impl WaySip {
             .with_editing(self.edit_selection, self.confirm_key);
         if let Some(boxes) = self.predefined_boxes {
             selection = selection.with_boxes(boxes);
-        }
-        #[cfg(feature = "benchmark")]
-        {
-            selection = selection.with_bench(self.bench);
         }
         let mut selector = Selector::new(selection, outputs, self.style);
         let ran = crate::ui::run(&mut overlay, &mut selector);

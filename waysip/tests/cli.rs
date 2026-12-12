@@ -125,9 +125,6 @@ fn without_a_compositor_it_exits_1_saying_so() {
 fn every_mode_fails_cleanly_without_a_compositor() {
     let mut cases: Vec<&[&str]> =
         vec![&["-p"], &["-o"], &["-d", "-e", "--edit-selection-key", "5"]];
-    if cfg!(feature = "benchmark") {
-        cases.push(&["-p", "--bench"]);
-    }
     if cfg!(feature = "freeze") {
         cases.push(&["-p", "--freeze"]);
     }

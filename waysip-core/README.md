@@ -16,4 +16,3 @@ May depend on: no workspace crate, no restricted library ([docs/CRATES.md](../do
 | `selection` | `Selection`, `SelectionType`, `AreaInfo`: what each mode does with input |
 | `error` | `ColorError`, `BoxInfoError` |
 
-Features: `benchmark` records the compositor's frame times in `AreaInfo`.

@@ -81,9 +81,6 @@ pub struct AreaInfo {
     pub screen_info: ScreenInfo,
     /// For `DimensionsOrOutput`: `Screen` after a click, `Area` after a drag.
     pub effective_selection_type: Option<SelectionType>,
-    /// The compositor's frame times while selecting (the `benchmark` feature).
-    #[cfg(feature = "benchmark")]
-    pub timestamps_total: Vec<u32>,
 }
 
 impl AreaInfo {
@@ -160,10 +157,6 @@ pub struct Selection {
     active: Option<DragTarget>,
     anchor: Option<MoveAnchor>,
     running: bool,
-    #[cfg(feature = "benchmark")]
-    bench: bool,
-    #[cfg(feature = "benchmark")]
-    timestamps: Vec<u32>,
 }
 
 impl Selection {
@@ -186,10 +179,6 @@ impl Selection {
             active: None,
             anchor: None,
             running: true,
-            #[cfg(feature = "benchmark")]
-            bench: false,
-            #[cfg(feature = "benchmark")]
-            timestamps: Vec::new(),
         }
     }
 
@@ -212,13 +201,6 @@ impl Selection {
         if let Some(key) = confirm_key {
             self.confirm_key = key;
         }
-        self
-    }
-
-    /// Records frame times, restarting at each press of a drag (the `benchmark` feature).
-    #[cfg(feature = "benchmark")]
-    pub fn with_bench(mut self, bench: bool) -> Self {
-        self.bench = bench;
         self
     }
 
@@ -346,12 +328,6 @@ impl Selection {
         if self.is(SelectionType::DimensionsOrOutput) {
             self.press_time = Some(time);
         }
-        #[cfg(feature = "benchmark")]
-        if self.bench
-            && (self.is(SelectionType::Area) || self.is(SelectionType::DimensionsOrOutput))
-        {
-            self.timestamps.clear();
-        }
         if !self.is(SelectionType::PredefinedBoxes) {
             self.start = Some(self.current);
         }
@@ -429,14 +405,6 @@ impl Selection {
         }
     }
 
-    /// The compositor showed a frame at `time` (the `benchmark` feature records it).
-    #[cfg(feature = "benchmark")]
-    pub fn frame_shown(&mut self, time: u32) {
-        if self.bench && self.timestamps.last() != Some(&time) {
-            self.timestamps.push(time);
-        }
-    }
-
     /// What was selected, once both corners are set.
     pub fn area_info(&self) -> Option<AreaInfo> {
         let (start, end) = (self.start?, self.end?);
@@ -449,8 +417,6 @@ impl Selection {
             },
             screen_info: self.outputs.get(self.output)?.clone(),
             effective_selection_type: self.effective,
-            #[cfg(feature = "benchmark")]
-            timestamps_total: self.timestamps.clone(),
         })
     }
 

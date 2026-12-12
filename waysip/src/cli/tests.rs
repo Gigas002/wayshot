@@ -96,3 +96,8 @@ fn completions_flag_parses_shell() {
 fn completions_is_exclusive() {
     assert!(parse(&["--completions", "bash", "-p"]).is_err());
 }
+
+#[test]
+fn bench_flag_is_unknown() {
+    assert!(parse(&["--bench"]).is_err());
+}

@@ -11,11 +11,6 @@ license = "MIT"
 repository = "https://github.com/waycrate/waysip"
 keywords = ["wayland", "wlroots", "slurp"]
 
-[features]
-default = []
-# Records the compositor's frame times during a selection (`AreaInfo::timestamps_total`).
-benchmark = ["waysip-core/benchmark"]
-
 [dependencies]
 waysip-core.workspace = true
 waysip-gui-ui.workspace = true

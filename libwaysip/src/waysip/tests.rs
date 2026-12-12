@@ -60,9 +60,3 @@ fn debug_shows_the_settings() {
     assert!(debug.contains("edit_selection: true"));
     assert!(debug.contains("background_provider: false"));
 }
-
-#[cfg(feature = "benchmark")]
-#[test]
-fn the_builder_sets_bench() {
-    assert!(WaySip::new().with_bench().bench);
-}

@@ -12,11 +12,6 @@ repository = "https://github.com/waycrate/waysip"
 keywords = ["wayland", "wlroots", "slurp"]
 readme = "README.md"
 
-[features]
-default = []
-# Records the compositor's frame times during a selection (`AreaInfo::timestamps_total`).
-benchmark = []
-
 [dependencies]
 thiserror.workspace = true
 

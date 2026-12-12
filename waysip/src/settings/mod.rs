@@ -62,8 +62,6 @@ pub(crate) struct Selection {
     pub format: String,
     /// `--freeze`.
     pub freeze: bool,
-    /// `--bench`.
-    pub bench: bool,
 }
 
 /// Everything waysip needs from its flags.
@@ -202,10 +200,6 @@ pub(crate) fn resolve(cli: &Cli) -> Result<Settings, UsageError> {
             freeze: cli.freeze,
             #[cfg(not(feature = "freeze"))]
             freeze: false,
-            #[cfg(feature = "benchmark")]
-            bench: cli.bench,
-            #[cfg(not(feature = "benchmark"))]
-            bench: false,
         })),
         #[cfg(feature = "logger")]
         log_level,

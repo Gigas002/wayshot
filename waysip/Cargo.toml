@@ -20,7 +20,6 @@ default = ["logger"]
 logger = ["dep:tracing", "dep:tracing-subscriber"]
 # Adds `--completions <SHELL>` for generating shell completion scripts.
 completions = ["dep:clap_complete", "dep:clap_complete_nushell"]
-benchmark = ["libwaysip/benchmark"]
 # Captures a screenshot of each output (via `libwayshot`) and uses it as a
 # static backdrop while selecting, giving the effect of a frozen screen.
 freeze = ["dep:libwayshot", "dep:image"]

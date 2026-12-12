@@ -117,11 +117,6 @@ pub struct Cli {
     #[arg(long)]
     pub log_level: Option<Level>,
 
-    /// Count frames for regular render.
-    #[cfg(feature = "benchmark")]
-    #[arg(long)]
-    pub bench: bool,
-
     /// Freeze the screen (via a screenshot) while selecting.
     #[cfg(feature = "freeze")]
     #[arg(long)]

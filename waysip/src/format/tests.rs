@@ -29,8 +29,6 @@ fn area_info(
             description: description.to_string(),
         },
         effective_selection_type: None,
-        #[cfg(feature = "benchmark")]
-        timestamps_total: Vec::new(),
     }
 }
 

@@ -106,10 +106,7 @@ fn handle(port: &mut impl Port, selector: &mut Selector, event: Event) -> Result
             port.request_frame();
         }
         Event::Key { code, pressed } => selector.selection.key(code, pressed),
-        Event::Frame { time } => {
-            #[cfg(feature = "benchmark")]
-            selector.selection.frame_shown(time);
-            let _ = time;
+        Event::Frame { .. } => {
             let views = selector.frame(
                 |output| port.is_inited(output),
                 |output, text| port.measure_label(output, text),

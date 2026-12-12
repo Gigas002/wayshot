@@ -91,14 +91,10 @@ pub(crate) fn request(selection: &Selection, boxes: Option<Vec<libwaysip::BoxInf
             sip = sip.with_confirm_key(key);
         }
     }
-    #[cfg(feature = "benchmark")]
-    if selection.bench {
-        sip = sip.with_bench();
-    }
     sip
 }
 
-/// Runs `settings`: output to `out`, diagnostics (`--bench`) to `diag`. A closed `out`
+/// Runs `settings`, writing the output to `out`. A closed `out`
 /// (`waysip | head -c0`) is not an error.
 ///
 /// # Errors
@@ -109,7 +105,6 @@ pub(crate) fn run<R: Read>(
     stdin: Stdin<R>,
     compositor: &mut impl Compositor,
     out: &mut impl Write,
-    diag: &mut impl Write,
 ) -> Result<(), AppError> {
     #[cfg_attr(
         not(feature = "completions"),
@@ -130,16 +125,6 @@ pub(crate) fn run<R: Read>(
     let info = compositor
         .select(request(selection, boxes), selection.freeze)?
         .ok_or(AppError::Canceled)?;
-
-    #[cfg(feature = "benchmark")]
-    if selection.bench {
-        let _ = crate::bench::report(
-            selection.mode.selection_type(),
-            &info.timestamps_total,
-            diag,
-        );
-    }
-    let _ = &diag;
 
     let screen = match selection.mode {
         Mode::DimensionsOrOutput => info.effective_selection_type == Some(SelectionType::Screen),

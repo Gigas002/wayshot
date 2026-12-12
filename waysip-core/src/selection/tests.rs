@@ -420,17 +420,3 @@ fn entering_an_output_moves_the_selection_there() {
     assert_eq!(info.screen_info.name, "B");
     assert_eq!(geometry(&info), (1000, 100, 500, 200));
 }
-
-#[cfg(feature = "benchmark")]
-#[test]
-fn bench_records_frames_from_the_last_press_once_each() {
-    let mut s = selection(SelectionType::Area).with_bench(true);
-    s.frame_shown(1);
-    s.button_pressed(0);
-    s.frame_shown(10);
-    s.frame_shown(10);
-    s.frame_shown(26);
-    s.pointer_moved(at(5.0, 5.0));
-    s.button_released(30);
-    assert_eq!(s.area_info().unwrap().timestamps_total, [10, 26]);
-}

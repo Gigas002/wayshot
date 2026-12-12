@@ -166,3 +166,13 @@ a default build needs; AVIF (rav1e), notifications (D-Bus) and completions add b
 and dependencies most users don't need. **Alternatives**: everything on by default (the
 old behaviour: slow builds, large binary). **Cost**: packagers who want the rest enable it.
 
+## 2026-12-12 waysip without `frame-limit` and `benchmark`
+
+**Decision** (the user): remove waysip's `frame-limit` feature (it did nothing: redraws
+follow the compositor's frame callbacks) and the `benchmark` feature with `--bench`,
+`src/bench`, `WaySip::with_bench`, `Selection::with_bench` / `frame_shown`,
+`AreaInfo::timestamps_total` and `app::run`'s diagnostics writer. **Why**: dead or
+developer-only code in the public API; startup and frame times are measured with
+`scripts/measure.py` instead. **Alternatives**: keeping `benchmark` off by default (still
+API surface behind a feature). **Cost**: none for users; `AreaInfo` loses a field.
+
