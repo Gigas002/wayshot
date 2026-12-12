@@ -226,3 +226,14 @@ implementation. **Alternatives**: libjxl only (a system dependency for every bui
 jxl-encoder only (no choice). **Cost**: a GPL dependency and libjxl at build and run time
 when enabled.
 
+## 2026-12-12 A license per crate
+
+**Decision** (the user): each crate sets its license in its own `Cargo.toml`, never
+inherited, and ships it as `LICENSE` in its folder: BSD text from `LICENSE-BSD`, GPL from
+`LICENSE-GPL`, MIT from waysip's `LICENSE`. The rules are in crates/README.md's Licenses
+section. `waycapture-core` and `waycapture-wayland` hold only libwayshot's and wayshot-core's
+code today, so they stay `BSD-2-Clause`; they become `BSD-2-Clause AND MIT`, shipping both
+texts, in the commit that moves waysip's shared code into them. **Why**: each family moves
+to its own repository later and must carry its license. **Alternatives**: one license at
+the root (wrong once crates are published or split). **Cost**: a license file per crate.
+

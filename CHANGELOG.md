@@ -13,6 +13,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   with its history into the workspace; its crates keep their own version, license and authors.
 - wayshot: `jxl-libjxl`, a second JPEG XL backend over the system libjxl (jpegxl-rs), with the
   same `[encoding.jxl]` settings; `jxl` (jxl-encoder) is used when both are on.
+- Every crate ships its own `LICENSE` (BSD-2-Clause for `waycapture-*`, GPL-3.0-or-later for
+  `wayshot`, MIT for `waysip-*`) and sets its license in its own `Cargo.toml`.
 
 ### Changed
 
