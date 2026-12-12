@@ -38,7 +38,8 @@ pub(crate) struct Cli {
 
     /// Print what raw frames are, `WIDTHxHEIGHT PIX_FMT FPS` (ffmpeg's pixel format name),
     /// and exit.
-    #[arg(long, conflicts_with = "pipewire")]
+    #[arg(long)]
+    #[cfg_attr(feature = "pipewire", arg(conflicts_with = "pipewire"))]
     pub(crate) print_format: bool,
 
     /// Publish a PipeWire stream instead: print its node id, then stream until stopped.
