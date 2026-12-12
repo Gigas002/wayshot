@@ -33,7 +33,7 @@ captures come back as `waycapture_core::Frame`s. Screencasts are
 [waycast-wayland](../waycast-wayland)'s.
 
 ```toml
-waycapture-wayland = { version = "1.8", default-features = false, features = ["capture"] }
+waycapture-wayland = { version = "0.1", default-features = false, features = ["capture"] }
 ```
 
 | Feature      | Default | What it enables                                                            | Extra dependencies      |

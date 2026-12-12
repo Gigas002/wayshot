@@ -31,27 +31,27 @@ homepage = "https://waycrate.github.io"
 description = "Screenshot crate for Wayland compositors implementing the ext-image-copy-capture-v1 protocol."
 keywords = ["screenshot", "wayland", "wlroots", "wayshot"]
 repository = "https://github.com/waycrate/wayshot"
-version = "1.9.0"
+version = "0.1.0"
 edition = "2024"
 
 [workspace.dependencies]
-waycapture-core = { version = "1.9.0", path = "./crates/waycapture-core" }
-waycapture-wayland = { version = "1.9.0", path = "./crates/waycapture-wayland", default-features = false }
-wayfreeze-app = { version = "1.9.0", path = "./crates/wayfreeze-app", default-features = false }
-wayfreeze-wayland = { version = "1.9.0", path = "./crates/wayfreeze-wayland" }
-waypicker-app = { version = "1.9.0", path = "./crates/waypicker-app" }
-waypicker-core = { version = "1.9.0", path = "./crates/waypicker-core" }
-waycast-core = { version = "1.9.0", path = "./crates/waycast-core" }
-waycast-wayland = { version = "1.9.0", path = "./crates/waycast-wayland" }
-waycast-pipewire = { version = "1.9.0", path = "./crates/waycast-pipewire" }
-waycast-egl = { version = "1.9.0", path = "./crates/waycast-egl" }
-waycast-app = { version = "1.9.0", path = "./crates/waycast-app", default-features = false }
-wayshot-app = { version = "1.9.0", path = "./crates/wayshot-app", default-features = false }
-wayshot-core = { version = "1.9.0", path = "./crates/wayshot-core", default-features = false }
-waysip-app = { version = "0.9.0", path = "./crates/waysip-app", default-features = false }
-waysip-core = { version = "0.9.0", path = "./crates/waysip-core" }
-waysip-gui-ui = { version = "0.9.0", path = "./crates/waysip-gui-ui" }
-waysip-wayland = { version = "0.9.0", path = "./crates/waysip-wayland" }
+waycapture-core = { version = "0.1.0", path = "./crates/waycapture-core" }
+waycapture-wayland = { version = "0.1.0", path = "./crates/waycapture-wayland", default-features = false }
+wayfreeze-app = { version = "0.1.0", path = "./crates/wayfreeze-app", default-features = false }
+wayfreeze-wayland = { version = "0.1.0", path = "./crates/wayfreeze-wayland" }
+waypicker-app = { version = "0.1.0", path = "./crates/waypicker-app" }
+waypicker-core = { version = "0.1.0", path = "./crates/waypicker-core" }
+waycast-core = { version = "0.1.0", path = "./crates/waycast-core" }
+waycast-wayland = { version = "0.1.0", path = "./crates/waycast-wayland" }
+waycast-pipewire = { version = "0.1.0", path = "./crates/waycast-pipewire" }
+waycast-egl = { version = "0.1.0", path = "./crates/waycast-egl" }
+waycast-app = { version = "0.1.0", path = "./crates/waycast-app", default-features = false }
+wayshot-app = { version = "0.1.0", path = "./crates/wayshot-app", default-features = false }
+wayshot-core = { version = "0.1.0", path = "./crates/wayshot-core", default-features = false }
+waysip-app = { version = "0.1.0", path = "./crates/waysip-app", default-features = false }
+waysip-core = { version = "0.1.0", path = "./crates/waysip-core" }
+waysip-gui-ui = { version = "0.1.0", path = "./crates/waysip-gui-ui" }
+waysip-wayland = { version = "0.1.0", path = "./crates/waysip-wayland" }
 clap = { version = "4.6", features = ["derive"] }
 clap_complete = "4.6"
 clap_complete_nushell = "4.6"

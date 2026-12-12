@@ -1,7 +1,7 @@
 [package]
 name = "waysip-wayland"
 description = "waysip's platform: the Wayland connection, outputs, overlay surfaces, shared-memory buffers, the cursor and input as plain events"
-version = "0.9.0"
+version.workspace = true
 authors = [
 	"Decodertalkers <aakari@tutanota.com>",
 	"Aakash Sen Sharma <aakashsensharma@gmail.com>",

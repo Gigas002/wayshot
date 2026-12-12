@@ -2917,7 +2917,7 @@ dependencies = [
 
 [[package]]
 name = "waycapture-core"
-version = "1.9.0"
+version = "0.1.0"
 dependencies = [
  "image",
  "thiserror",
@@ -2925,7 +2925,7 @@ dependencies = [
 
 [[package]]
 name = "waycapture-wayland"
-version = "1.9.0"
+version = "0.1.0"
 dependencies = [
  "drm 0.15.0",
  "gbm",
@@ -2944,7 +2944,7 @@ dependencies = [
 
 [[package]]
 name = "waycast"
-version = "1.9.0"
+version = "0.1.0"
 dependencies = [
  "clap",
  "thiserror",
@@ -2954,7 +2954,7 @@ dependencies = [
 
 [[package]]
 name = "waycast-app"
-version = "1.9.0"
+version = "0.1.0"
 dependencies = [
  "rustix 1.1.6",
  "thiserror",
@@ -2966,7 +2966,7 @@ dependencies = [
 
 [[package]]
 name = "waycast-core"
-version = "1.9.0"
+version = "0.1.0"
 dependencies = [
  "thiserror",
  "waycapture-core",
@@ -2974,7 +2974,7 @@ dependencies = [
 
 [[package]]
 name = "waycast-egl"
-version = "1.9.0"
+version = "0.1.0"
 dependencies = [
  "gl",
  "r-egl",
@@ -2984,7 +2984,7 @@ dependencies = [
 
 [[package]]
 name = "waycast-pipewire"
-version = "1.9.0"
+version = "0.1.0"
 dependencies = [
  "pipewire",
  "rustix 1.1.6",
@@ -2995,7 +2995,7 @@ dependencies = [
 
 [[package]]
 name = "waycast-wayland"
-version = "1.9.0"
+version = "0.1.0"
 dependencies = [
  "rustix 1.1.6",
  "thiserror",
@@ -3007,7 +3007,7 @@ dependencies = [
 
 [[package]]
 name = "wayfreeze"
-version = "1.9.0"
+version = "0.1.0"
 dependencies = [
  "clap",
  "waycapture-wayland",
@@ -3016,7 +3016,7 @@ dependencies = [
 
 [[package]]
 name = "wayfreeze-app"
-version = "1.9.0"
+version = "0.1.0"
 dependencies = [
  "thiserror",
  "waycapture-wayland",
@@ -3025,7 +3025,7 @@ dependencies = [
 
 [[package]]
 name = "wayfreeze-wayland"
-version = "1.9.0"
+version = "0.1.0"
 dependencies = [
  "smithay-client-toolkit",
  "thiserror",
@@ -3173,7 +3173,7 @@ dependencies = [
 
 [[package]]
 name = "waypicker"
-version = "1.9.0"
+version = "0.1.0"
 dependencies = [
  "clap",
  "thiserror",
@@ -3183,7 +3183,7 @@ dependencies = [
 
 [[package]]
 name = "waypicker-app"
-version = "1.9.0"
+version = "0.1.0"
 dependencies = [
  "thiserror",
  "waycapture-core",
@@ -3193,7 +3193,7 @@ dependencies = [
 
 [[package]]
 name = "waypicker-core"
-version = "1.9.0"
+version = "0.1.0"
 dependencies = [
  "thiserror",
  "waycapture-core",
@@ -3201,7 +3201,7 @@ dependencies = [
 
 [[package]]
 name = "wayshot"
-version = "1.9.0"
+version = "0.1.0"
 dependencies = [
  "clap",
  "clap_complete",
@@ -3226,7 +3226,7 @@ dependencies = [
 
 [[package]]
 name = "wayshot-app"
-version = "1.9.0"
+version = "0.1.0"
 dependencies = [
  "image",
  "thiserror",
@@ -3237,7 +3237,7 @@ dependencies = [
 
 [[package]]
 name = "wayshot-core"
-version = "1.9.0"
+version = "0.1.0"
 dependencies = [
  "image",
  "jiff",
@@ -3250,7 +3250,7 @@ dependencies = [
 
 [[package]]
 name = "waysip"
-version = "0.9.0"
+version = "0.1.0"
 dependencies = [
  "clap",
  "clap_complete",
@@ -3264,7 +3264,7 @@ dependencies = [
 
 [[package]]
 name = "waysip-app"
-version = "0.9.0"
+version = "0.1.0"
 dependencies = [
  "thiserror",
  "waysip-core",
@@ -3274,7 +3274,7 @@ dependencies = [
 
 [[package]]
 name = "waysip-core"
-version = "0.9.0"
+version = "0.1.0"
 dependencies = [
  "thiserror",
  "waycapture-core",
@@ -3282,7 +3282,7 @@ dependencies = [
 
 [[package]]
 name = "waysip-gui-ui"
-version = "0.9.0"
+version = "0.1.0"
 dependencies = [
  "parley",
  "thiserror",
@@ -3292,7 +3292,7 @@ dependencies = [
 
 [[package]]
 name = "waysip-wayland"
-version = "0.9.0"
+version = "0.1.0"
 dependencies = [
  "rustix 1.1.6",
  "smithay-client-toolkit",

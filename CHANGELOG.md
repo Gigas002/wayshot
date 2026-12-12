@@ -54,6 +54,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Every crate is version 0.1.0, wayshot and the waysip crates included (they share the
+  workspace's version).
 - waycapture-wayland's test harness runs at most `GPU_SLOTS` (2) GPU-rendered sways at
   once across test processes.
 
