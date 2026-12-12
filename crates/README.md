@@ -305,8 +305,12 @@ and what comes next. Each step is one commit with its tests, docs (README, `docs
      subsurfaces; vello_cpu draws only the label;
    - waysip: draw at the fractional scale (`wp_fractional_scale_v1`) instead of the next
      integer scale;
-   - waysip: measure startup, then load fonts lazily or only the one used, and cut
-     roundtrips.
+   - waysip: measure startup, cut roundtrips, and load one font: a `font` config key
+     (a family name or a file path) loads only that font; without it the default font is
+     found lazily, when the first label is drawn;
+   - JPEG XL: benchmark `jxl-encoder` against `jpegxl-rs` (time, peak memory, file size,
+     at several efforts, on real screenshots); the numbers go in DECISIONS.md and wayshot's
+     README, and the default encoder stays.
 4. **GPU dependencies**: `waycast-egl` uses `r-egl` only: no `gl` (the one GL call,
    `glEGLImageTargetTexture2DOES`, is loaded through EGL; `GL_TEXTURE_2D` is a constant)
    and no `r-egl-wayland` (dmabuf import needs no Wayland EGL display). `waycast-vulkan`
@@ -314,15 +318,17 @@ and what comes next. Each step is one commit with its tests, docs (README, `docs
    `deny.toml` allows that source. A crate with git dependencies can't be published to
    crates.io, so `waycast-vulkan` (ash) and `waycapture-wayland` (the `gbm` fork) wait for
    releases before theirs.
-5. **KDE** (`kwin` features): `waycapture-kwin` implements the capture port over
+5. **Dependencies**: switch `gbm` to the fork https://github.com/alterization/g (branch
+   `master`) for its newer `drm`, so only one `drm` version is built; back to crates.io
+   `gbm` once it updates. `deny.toml` must allow that git source.
+6. **KDE** (`kwin` features): `waycapture-kwin` implements the capture port over
    ScreenShot2, and the `-app` crates that capture use it when built with `kwin`;
    `waycast-wayland` passes on `zkde_screencast`'s PipeWire stream; binaries built with
    `kwin` install a `.desktop` file granting ScreenShot2. On KDE, wayfreeze uploads the
    image data into shm buffers (ScreenShot2 returns images, not buffers), and
    `--choose-toplevel` can't list windows (no ext-foreign-toplevel-list).
-6. **Dependencies**: switch `gbm` to the fork https://github.com/alterization/g (branch
-   `master`) for its newer `drm`, so only one `drm` version is built; back to crates.io
-   `gbm` once it updates. `deny.toml` must allow that git source.
-7. **Split the repository**: one repository per family (`waycapture`, `wayshot`,
+7. **Audit**: a full audit of the workspace ([AUDIT.md](../docs/agents/AUDIT.md)), its
+   findings fixed one commit each, with the results in `docs/AUDIT.md`.
+8. **Split the repository**: one repository per family (`waycapture`, `wayshot`,
    `waypicker`, `waycast`, `wayfreeze`, `waysip`); the others use `waycapture-*` from
    crates.io.

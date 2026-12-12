@@ -391,3 +391,15 @@ machine-wide lock files (`GPU_SLOTS` = 2), on top of the one-sway-per-two-CPUs s
 (`NV_ERR_RESET_REQUIRED`, a reboot to recover). **Alternatives**: stress without GPU tests
 (no flakiness check for them); no change (the crash can recur). **Cost**: GPU tests queue,
 so stress runs take a few minutes longer.
+
+## 2026-12-13 The rest of the plan: order, fonts, Vulkan, a JPEG XL benchmark, an audit
+
+**Decision** (the user's, QA selector and their message): the `gbm` fork (now Next 5)
+comes before KDE (now Next 6); a full audit (Next 7) ends the work before the split.
+waysip gets a `font` config key (a family name or a path) that loads only that font;
+without it the default font is found lazily. `waycast-vulkan` is built on `ash` from git
+(Next 4), although EGL already reads back GPU frames. `jxl-encoder` and `jpegxl-rs` are
+benchmarked; the numbers are recorded and the default encoder stays. **Why**: the user's
+priorities. **Alternatives** asked: font config only / lazy loading only; leaving
+`waycast-vulkan` missing; switching the JPEG XL default on the numbers. **Cost**: a git
+dependency (`waycast-vulkan` can't be published until an `ash` release).
