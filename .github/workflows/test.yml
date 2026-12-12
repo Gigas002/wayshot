@@ -26,6 +26,8 @@ jobs:
             cargo_args: --workspace --all-features --verbose
           - name: no-default-features
             cargo_args: --workspace --no-default-features --verbose
+          - name: libjxl
+            cargo_args: --workspace --no-default-features --features wayshot/jxl-libjxl --verbose
 
     name: test (${{ matrix.name }})
     runs-on: ubuntu-latest
@@ -44,7 +46,7 @@ jobs:
 
       - name: Install build and test dependencies
         run: |
-          pacman -Syu --noconfirm base-devel egl-wayland egl-gbm mesa wayland cairo pango fontconfig ttf-dejavu sway grim
+          pacman -Syu --noconfirm base-devel egl-wayland egl-gbm mesa wayland cairo pango fontconfig libjxl ttf-dejavu sway grim
           # Arch sets cap_sys_nice=ep on /usr/bin/sway, which fails execve with EPERM
           # inside unprivileged Docker containers whose bounding set lacks CAP_SYS_NICE.
           cp /usr/bin/sway /usr/bin/sway.nocap && mv /usr/bin/sway.nocap /usr/bin/sway
@@ -77,7 +79,7 @@ jobs:
   #
   #     - name: Install build and test dependencies
   #       run: |
-  #         pacman -Syu --noconfirm base-devel egl-wayland egl-gbm mesa wayland cairo pango fontconfig ttf-dejavu sway grim
+  #         pacman -Syu --noconfirm base-devel egl-wayland egl-gbm mesa wayland cairo pango fontconfig libjxl ttf-dejavu sway grim
   #         # Arch sets cap_sys_nice=ep on /usr/bin/sway, which fails execve with EPERM
   #         # inside unprivileged Docker containers whose bounding set lacks CAP_SYS_NICE.
   #         cp /usr/bin/sway /usr/bin/sway.nocap && mv /usr/bin/sway.nocap /usr/bin/sway

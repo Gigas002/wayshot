@@ -21,8 +21,8 @@ the links it gives for the task at hand.
 ## Commands
 
 ```sh
-scripts/gates.sh                 # all quality gates (fmt, typos, crates, deny, clippy x3, test x3, doc)
-scripts/gates.sh test full       # one gate at one level: minimal | default | full
+scripts/gates.sh                 # all quality gates (fmt, typos, crates, deny, clippy x4, test x4, doc)
+scripts/gates.sh test full       # one gate at one level: minimal | default | full | libjxl
 scripts/stress.sh 20             # every test binary 20x in parallel: catches flaky tests
 scripts/coverage.sh              # coverage summary (cargo-llvm-cov)
 scripts/measure.py -n 30 'a=CMD' 'b=CMD'   # time and peak memory, before vs after

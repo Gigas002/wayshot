@@ -22,6 +22,8 @@ jobs:
             cargo_args: --workspace --release
           - name: minimal
             cargo_args: --workspace --release --no-default-features
+          - name: libjxl
+            cargo_args: --workspace --release --no-default-features --features wayshot/jxl-libjxl
 
     name: ${{ matrix.name }}
     runs-on: ubuntu-latest
@@ -35,7 +37,7 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
 
       - name: Install build dependencies
-        run: pacman -Syu --noconfirm base-devel egl-wayland egl-gbm mesa wayland cairo pango fontconfig
+        run: pacman -Syu --noconfirm base-devel egl-wayland egl-gbm mesa wayland cairo pango fontconfig libjxl
 
       - name: Build cache
         uses: Swatinem/rust-cache@v2
