@@ -335,3 +335,19 @@ with a command, its start is the signal. Non-error output never goes to stderr.
 **Alternatives**: `ready` on stderr (non-error output on stderr); never print it (nothing
 for a script that isn't wayfreeze's child); always on stdout (corrupts the child's
 output). **Cost**: one more mode to build and test.
+
+## 2026-12-13 waycast's command line
+
+**Decision** (the user, QA selector, step E of Next 2): `waycast [-o OUTPUT] [--fps N] [-c]
+[-G REGION] [--print-format] [--pipewire]`. Streaming writes only bare frames on stdout and
+nothing else; `--print-format` prints `WIDTHxHEIGHT PIX_FMT FPS` on stdout (ffmpeg's pixel
+format names, such as `1280x720 bgr0 60`) and exits. Frames come at a constant `--fps`,
+the last one repeated while the screen doesn't change. A frame size change mid-stream is
+an error. With `-G`, stdout gets the region's rows cropped on the CPU and PipeWire gets a
+crop meta over the untouched buffer. **Why**: non-error output never goes to stderr; raw
+frames carry no timestamps, so `ffmpeg -f rawvideo -framerate N` needs a constant rate;
+ffmpeg is the main consumer of raw frames; `-G` is the spec's region parameter.
+**Alternatives**: the format line once on stderr (non-error output on stderr); frames only
+on damage (wrong playback speed); DRM fourcc names (mapped by hand); no region.
+**Cost**: scripts run `waycast --print-format` before streaming; an idle screen still
+costs a frame copy per tick.
