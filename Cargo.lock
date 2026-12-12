@@ -2943,6 +2943,7 @@ dependencies = [
  "smithay-client-toolkit",
  "tempfile",
  "thiserror",
+ "waycapture-wayland",
  "wayland-client",
  "wayland-protocols",
  "wayland-protocols-misc",

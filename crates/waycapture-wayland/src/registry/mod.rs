@@ -52,7 +52,7 @@ impl RegistryLists {
                     tracing::debug!("skipping an output the compositor has not described yet");
                     return None;
                 };
-                let built = output::info(&info).map(|info| Output { wl_output, info });
+                let built = named(output::info(&info)).map(|info| Output { wl_output, info });
                 if built.is_none() {
                     tracing::error!("Ignoring a wl_output with version < 4.");
                 }
@@ -187,3 +187,8 @@ impl ProvidesRegistryState for RegistryLists {
 
 delegate_registry!(RegistryLists);
 delegate_dispatch2!(RegistryLists);
+
+/// `info`, if it has a name: an output below `wl_output` v4 has none to pick it by.
+pub(crate) fn named(info: waycapture_core::OutputInfo) -> Option<waycapture_core::OutputInfo> {
+    (!info.name.is_empty()).then_some(info)
+}

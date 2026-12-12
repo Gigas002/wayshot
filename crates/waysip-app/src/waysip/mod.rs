@@ -154,10 +154,7 @@ impl WaySip {
         let mut overlay = Overlay::<Canvas>::connect(self.conn)?;
         let outputs = overlay.outputs();
         let backdrops: Vec<Option<Image>> = match &self.background_provider {
-            Some(provider) => outputs
-                .iter()
-                .map(|o| provider(o.screen.get_name()))
-                .collect(),
+            Some(provider) => outputs.iter().map(|o| provider(&o.name)).collect(),
             None => Vec::new(),
         };
         let style = self.style.clone();
@@ -166,8 +163,7 @@ impl WaySip {
             Canvas::new(buffer, size, scale, style.clone(), backdrop).map_err(|e| e.to_string())
         })?;
 
-        let screens = outputs.iter().map(|o| o.screen.clone()).collect();
-        let mut selection = Selection::new(self.selection_type, screens)
+        let mut selection = Selection::new(self.selection_type, outputs.clone())
             .with_aspect_ratio(self.aspect_ratio)
             .with_editing(self.edit_selection, self.confirm_key);
         if let Some(boxes) = self.predefined_boxes {

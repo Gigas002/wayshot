@@ -20,6 +20,7 @@ testing = ["dep:tempfile", "dep:wayland-protocols-misc", "dep:rustix"]
 
 [dependencies]
 waysip-core.workspace = true
+waycapture-wayland.workspace = true
 rustix = { workspace = true, features = ["fs"], optional = true }
 thiserror.workspace = true
 smithay-client-toolkit.workspace = true

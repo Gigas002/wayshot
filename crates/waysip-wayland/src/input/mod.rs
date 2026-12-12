@@ -14,7 +14,7 @@ use wayland_client::protocol::{
 use wayland_client::{Connection, Dispatch, Proxy, QueueHandle, WEnum};
 
 use crate::connection::{Raw, State};
-use crate::outputs::OutputInfo;
+use waysip_core::OutputInfo;
 
 /// What happened, in the order it happened. Positions are surface-local logical pixels.
 #[derive(Debug, Clone, PartialEq)]

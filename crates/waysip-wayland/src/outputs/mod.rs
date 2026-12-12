@@ -4,22 +4,12 @@
 use smithay_client_toolkit::output::{OutputHandler, OutputState};
 use wayland_client::protocol::wl_output;
 use wayland_client::{Connection, QueueHandle};
-use waysip_core::{Position, ScreenInfo, Size};
+use waysip_core::OutputInfo;
 
 use crate::connection::{Raw, State};
 
 #[cfg(test)]
 mod tests;
-
-/// An output as the overlay sees it.
-#[derive(Debug, Clone, PartialEq)]
-pub struct OutputInfo {
-    /// Its name and description (`wl_output`), place and logical size (xdg-output) and its
-    /// mode's size.
-    pub screen: ScreenInfo,
-    /// Its integer scale: buffers have `scale` pixels per logical pixel.
-    pub scale: i32,
-}
 
 /// An output the overlay announced, in announcement order: its index is its surface's.
 #[derive(Debug)]
@@ -30,47 +20,18 @@ pub(crate) struct Output {
     pub has_surface: bool,
 }
 
-/// What the overlay needs of an output, once xdg-output has given it a usable logical
-/// size: `None` before.
-pub(crate) fn from_parts(
-    name: Option<String>,
-    description: Option<String>,
-    mode: Option<(i32, i32)>,
-    scale: i32,
-    logical_position: Option<(i32, i32)>,
-    logical_size: Option<(i32, i32)>,
-) -> Option<OutputInfo> {
-    let (width, height) = logical_size.filter(|&(w, h)| w > 0 && h > 0)?;
-    let (x, y) = logical_position.unwrap_or_default();
-    let (mode_width, mode_height) = mode.unwrap_or_default();
-    Some(OutputInfo {
-        screen: ScreenInfo {
-            position: Position { x, y },
-            screen_size: Size { width, height },
-            output_size: Size {
-                width: mode_width,
-                height: mode_height,
-            },
-            name: name.unwrap_or_default(),
-            description: description.unwrap_or_default(),
-        },
-        scale: scale.max(1),
-    })
+/// `info`, once xdg-output has given it a usable logical size: `None` before.
+pub(crate) fn complete(info: OutputInfo) -> Option<OutputInfo> {
+    let size = info.logical_size();
+    (size.width > 0 && size.height > 0).then_some(info)
 }
 
 impl State {
     /// `wl`'s description, once it is complete.
     fn describe(&self, wl: &wl_output::WlOutput) -> Option<OutputInfo> {
-        let info = self.output_state.info(wl)?;
-        let mode = info.modes.iter().find(|mode| mode.current);
-        from_parts(
-            info.name,
-            info.description,
-            mode.map(|mode| mode.dimensions),
-            info.scale_factor,
-            info.logical_position,
-            info.logical_size,
-        )
+        complete(waycapture_wayland::output::info(
+            &self.output_state.info(wl)?,
+        ))
     }
 
     /// Records `wl`'s description; a complete one announces a new output.

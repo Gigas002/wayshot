@@ -34,3 +34,14 @@ fn toplevel_without_a_title_keeps_it_empty() {
     assert!(toplevel.app_id.is_empty());
     assert!(toplevel.active);
 }
+
+#[test]
+fn an_output_without_a_name_is_skipped() {
+    let unnamed = waycapture_core::OutputInfo::default();
+    assert_eq!(super::named(unnamed), None);
+    let named = waycapture_core::OutputInfo {
+        name: "DP-1".into(),
+        ..Default::default()
+    };
+    assert_eq!(super::named(named.clone()), Some(named));
+}

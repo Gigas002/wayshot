@@ -39,7 +39,7 @@ impl Selector {
 
     /// Adds a hot-plugged output at the end of the overlay's order.
     pub fn add_output(&mut self, output: OutputInfo) {
-        self.selection.add_output(output.screen.clone());
+        self.selection.add_output(output.clone());
         self.outputs.push(output);
         self.regions.push(None);
     }
@@ -49,7 +49,7 @@ impl Selector {
         let origin = self
             .outputs
             .get(output)
-            .map_or(Position { x: 0, y: 0 }, |o| o.screen.position);
+            .map_or(Position { x: 0, y: 0 }, OutputInfo::logical_position);
         Position {
             x: x + f64::from(origin.x),
             y: y + f64::from(origin.y),

@@ -39,9 +39,9 @@ pub(crate) fn core_transform_to_wl(transform: Transform) -> wl_output::Transform
     }
 }
 
-/// An output's description from what the compositor sent: `None` without a name (an
-/// output below `wl_output` v4). What wasn't sent defaults to zero sizes, the layout's
-/// origin, an empty description and scale 1.
+/// An output's description from what the compositor sent. What wasn't sent defaults to
+/// zero sizes, the layout's origin, an empty name and description (an output below
+/// `wl_output` v4 has neither) and scale 1.
 pub fn info_from_parts(
     name: Option<String>,
     description: Option<String>,
@@ -50,14 +50,14 @@ pub fn info_from_parts(
     mode: Option<(i32, i32)>,
     logical_position: Option<(i32, i32)>,
     logical_size: Option<(i32, i32)>,
-) -> Option<OutputInfo> {
+) -> OutputInfo {
     let size = |(width, height): (i32, i32)| Size {
         width: width.max(0) as u32,
         height: height.max(0) as u32,
     };
     let (x, y) = logical_position.unwrap_or_default();
-    Some(OutputInfo {
-        name: name?,
+    OutputInfo {
+        name: name.unwrap_or_default(),
         description: description.unwrap_or_default(),
         transform: wl_transform_to_core(transform),
         scale: scale.max(1),
@@ -68,11 +68,11 @@ pub fn info_from_parts(
                 size: logical_size.map(size).unwrap_or_default(),
             },
         },
-    })
+    }
 }
 
 /// An output's description from smithay-client-toolkit's: see [`info_from_parts`].
-pub fn info(info: &smithay_client_toolkit::output::OutputInfo) -> Option<OutputInfo> {
+pub fn info(info: &smithay_client_toolkit::output::OutputInfo) -> OutputInfo {
     let mode = info.modes.iter().find(|mode| mode.current);
     info_from_parts(
         info.name.clone(),

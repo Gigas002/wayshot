@@ -22,6 +22,6 @@ mod cursor;
 pub use buffer::Buffer;
 pub use error::WaylandError;
 pub use input::Event;
-pub use outputs::OutputInfo;
 pub use overlay::Overlay;
 pub use wayland_client::Connection;
+pub use waysip_core::OutputInfo;

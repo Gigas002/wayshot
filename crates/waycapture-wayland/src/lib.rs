@@ -25,14 +25,14 @@ mod screencopy;
 #[cfg(feature = "testing")]
 pub mod testing;
 
-pub use crate::{
-    error::{Error, Result},
-    output::Output,
-};
 #[cfg(feature = "capture")]
 pub use crate::{
     connection::{WayshotConnection, WayshotFrame, WayshotTarget},
     region::{EmbeddedRegion, LogicalRegion, RegionCapturer, Size, TopLevel},
+};
+pub use crate::{
+    error::{Error, Result},
+    output::Output,
 };
 
 #[cfg(feature = "egl")]

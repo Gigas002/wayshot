@@ -48,15 +48,24 @@ impl OutputView {
     }
 }
 
+/// `output`'s logical size as the canvas counts it (`i32`; a size beyond it saturates).
+fn logical_size(output: &OutputInfo) -> (i32, i32) {
+    let size = output.logical_size();
+    (
+        i32::try_from(size.width).unwrap_or(i32::MAX),
+        i32::try_from(size.height).unwrap_or(i32::MAX),
+    )
+}
+
 /// `output`'s panel, selected or not.
 pub(crate) fn panel(output: &OutputInfo, selected: bool) -> OutputView {
-    let size = output.screen.screen_size;
-    let position = output.screen.position;
+    let size = logical_size(output);
+    let position = output.logical_position();
     OutputView::Panel {
-        size: (size.width, size.height),
+        size,
         selected,
-        name: output.screen.name.clone(),
-        description: output.screen.description.clone(),
+        name: output.name.clone(),
+        description: output.description.clone(),
         position: (position.x, position.y),
     }
 }
@@ -105,10 +114,9 @@ pub(crate) fn frame(
     previous: Option<[f64; 4]>,
     measure: impl FnOnce(&str) -> (i32, i32),
 ) -> (OutputView, [f64; 4]) {
-    let origin = output.screen.position;
+    let origin = output.logical_position();
     let (ox, oy) = (f64::from(origin.x), f64::from(origin.y));
-    let size = output.screen.screen_size;
-    let (width, height) = (size.width, size.height);
+    let (width, height) = logical_size(output);
     let (sx, sy) = (area.start.x - ox, area.start.y - oy);
     let (ex, ey) = (area.end.x - ox, area.end.y - oy);
     let sel = [sx.min(ex), sy.min(ey), sx.max(ex), sy.max(ey)];

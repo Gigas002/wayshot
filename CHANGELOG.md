@@ -37,6 +37,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   the codec features and `dmabuf`); without features the crate only describes outputs, for
   crates that capture nothing. The `testing` harness reads outputs through
   smithay-client-toolkit (`testing::outputs`); `Sway::wayshot` needs `capture`.
+- waysip: outputs are `waycapture-core`'s `OutputInfo` (described by `waycapture-wayland`'s
+  `output::info`): `ScreenInfo` and waysip-wayland's `OutputInfo { screen, scale }` are
+  gone; logical and mode sizes are `u32`.
 - waycapture-wayland: outputs come from smithay-client-toolkit's `OutputState` on one
   long-lived registry queue, so `refresh_outputs` sees outputs plugged in or unplugged since
   the connection opened. Without `zxdg_output_manager_v1` v3 the connection now fails with

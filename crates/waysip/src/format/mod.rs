@@ -17,15 +17,17 @@ pub(crate) const SCREEN_INFO: &str =
 /// name, `%d` its description, `%L %T` its mode's size; `%%`, `\\n` and `\\\\` escape.
 pub(crate) fn apply(info: &AreaInfo, fmt: &str, screen: bool) -> String {
     let screen_info = info.selected_screen_info();
-    let Position { x: sx, y: sy } = screen_info.get_position();
-    let Size {
-        width: sw,
-        height: sh,
-    } = screen_info.get_size();
+    let Position { x: sx, y: sy } = screen_info.logical_position();
+    // Sizes in i32, like the selection's: one beyond it saturates.
+    let int = |n: u32| i32::try_from(n).unwrap_or(i32::MAX);
+    let (sw, sh) = (
+        int(screen_info.logical_size().width),
+        int(screen_info.logical_size().height),
+    );
     let Size {
         width: wl_w,
         height: wl_h,
-    } = screen_info.get_wloutput_size();
+    } = screen_info.physical_size();
 
     let (x, y, width, height) = if screen {
         (sx, sy, sw.max(1), sh.max(1))
@@ -39,8 +41,8 @@ pub(crate) fn apply(info: &AreaInfo, fmt: &str, screen: bool) -> String {
     let rel_width = width.min(sw.saturating_sub(rel_x));
     let rel_height = height.min(sh.saturating_sub(rel_y));
 
-    let out_name = screen_info.get_name();
-    let out_description = screen_info.get_description();
+    let out_name = &screen_info.name;
+    let out_description = &screen_info.description;
 
     let mut out = String::with_capacity(fmt.len() * 2);
     let mut chars = fmt.chars();

@@ -377,7 +377,7 @@ pub fn outputs(conn: &Connection) -> Option<Vec<waycapture_core::OutputInfo>> {
         .outputs
         .outputs()
         .filter_map(|wl| state.outputs.info(&wl))
-        .filter_map(|info| crate::output::info(&info))
+        .map(|info| crate::output::info(&info))
         .collect();
     Some(outputs)
 }

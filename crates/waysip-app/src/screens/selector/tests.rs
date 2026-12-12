@@ -4,7 +4,7 @@ use waysip_core::Selection;
 
 fn selector(kind: SelectionType) -> Selector {
     let outputs = two_outputs();
-    let screens = outputs.iter().map(|o| o.screen.clone()).collect();
+    let screens = outputs.to_vec();
     Selector::new(Selection::new(kind, screens), outputs, Style::default())
 }
 

@@ -16,8 +16,8 @@ use wayland_protocols_wlr::layer_shell::v1::client::zwlr_layer_shell_v1::ZwlrLay
 use crate::buffer::Buffer;
 use crate::connection::{Raw, State};
 use crate::cursor::Cursor;
-use crate::outputs::OutputInfo;
 use crate::{Event, WaylandError};
+use waysip_core::OutputInfo;
 
 /// The `zwlr_layer_shell_v1` smithay-client-toolkit bound (at version 4 at most).
 fn layer_shell_proxy(layer_shell: &LayerShell) -> Option<ZwlrLayerShellV1> {
@@ -196,7 +196,7 @@ impl<C> Overlay<C> {
         let index = self.surfaces.len();
         let qh = self.queue.handle();
         let surface = self.compositor.create_surface(&qh);
-        let size = info.screen.screen_size;
+        let size = info.logical_size();
         let layer = self.layer_shell.create_layer_surface(
             &qh,
             surface,
@@ -207,15 +207,19 @@ impl<C> Overlay<C> {
         layer.set_anchor(Anchor::all());
         layer.set_exclusive_zone(-1);
         layer.set_keyboard_interactivity(KeyboardInteractivity::Exclusive);
-        layer.set_size(size.width as u32, size.height as u32);
+        layer.set_size(size.width, size.height);
         // Draw at the output's resolution (HiDPI) instead of being scaled up.
         if self.compositor.wl_compositor().version() >= 3 {
             layer.wl_surface().set_buffer_scale(info.scale);
         }
         // The first configure comes after a commit without a buffer.
         layer.commit();
-        let (buffer, canvas) =
-            self.new_buffer(make, index, (size.width, size.height), info.scale)?;
+        // Too big for i32 saturates, and the buffer refuses it, naming the size.
+        let logical = (
+            i32::try_from(size.width).unwrap_or(i32::MAX),
+            i32::try_from(size.height).unwrap_or(i32::MAX),
+        );
+        let (buffer, canvas) = self.new_buffer(make, index, logical, info.scale)?;
         self.surfaces.push(Surface {
             layer,
             buffer,

@@ -4,7 +4,7 @@ use waysip_core::{Position, Selection, SelectionType, Style};
 
 fn selector(kind: SelectionType) -> Selector {
     let outputs = two_outputs();
-    let screens = outputs.iter().map(|o| o.screen.clone()).collect();
+    let screens = outputs.to_vec();
     Selector::new(Selection::new(kind, screens), outputs, Style::default())
 }
 
@@ -148,7 +148,7 @@ fn editing_shows_the_crosshair_over_the_rectangle_only() {
         },
     ]);
     let outputs = two_outputs();
-    let screens = outputs.iter().map(|o| o.screen.clone()).collect();
+    let screens = outputs.to_vec();
     let selection = Selection::new(SelectionType::Area, screens).with_editing(true, None);
     let mut s = Selector::new(selection, outputs, Style::default());
     run(&mut port, &mut s).unwrap();

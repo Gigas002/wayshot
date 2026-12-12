@@ -4,18 +4,20 @@ fn at(x: f64, y: f64) -> Position<f64> {
     Position { x, y }
 }
 
-fn screen(name: &str, x: i32, y: i32, width: i32, height: i32) -> ScreenInfo {
-    ScreenInfo {
-        position: Position { x, y },
-        screen_size: Size { width, height },
-        output_size: Size { width, height },
+fn screen(name: &str, x: i32, y: i32, width: u32, height: u32) -> OutputInfo {
+    let mut info = OutputInfo {
         name: name.to_string(),
-        description: String::new(),
-    }
+        scale: 1,
+        physical_size: (width, height).into(),
+        ..OutputInfo::default()
+    };
+    info.logical_region.inner.position = Position { x, y };
+    info.logical_region.inner.size = (width, height).into();
+    info
 }
 
 /// Two outputs: 1280 x 720 at the origin, 640 x 360 to its right.
-fn outputs() -> Vec<ScreenInfo> {
+fn outputs() -> Vec<OutputInfo> {
     vec![screen("A", 0, 0, 1280, 720), screen("B", 1280, 0, 640, 360)]
 }
 
@@ -50,7 +52,7 @@ fn a_drag_selects_an_area_on_the_output_it_ends_on() {
     assert!(!s.running());
     let info = s.area_info().unwrap();
     assert_eq!(geometry(&info), (100, 100, 300, 200));
-    assert_eq!(info.selected_screen_info().get_name(), "A");
+    assert_eq!(info.selected_screen_info().name, "A");
     assert_eq!(info.effective_selection_type, None);
 }
 

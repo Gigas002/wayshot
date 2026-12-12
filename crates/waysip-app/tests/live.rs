@@ -45,9 +45,9 @@ fn a_drag_selects_its_area_on_its_output() {
     .expect("an area");
     assert_eq!(geometry(&info), (100, 100, 300, 200));
     let screen = info.selected_screen_info();
-    assert_eq!(screen.get_name(), "HEADLESS-1");
+    assert_eq!(screen.name, "HEADLESS-1");
     assert_eq!(
-        (screen.get_size().width, screen.get_size().height),
+        (screen.logical_size().width, screen.logical_size().height),
         (1280, 720)
     );
 }
@@ -74,13 +74,13 @@ fn output_mode_selects_the_output_clicked_in_logical_pixels() {
     })
     .expect("an output");
     let screen = info.selected_screen_info();
-    assert_eq!(screen.get_name(), "HEADLESS-2");
+    assert_eq!(screen.name, "HEADLESS-2");
     assert_eq!(
-        (screen.get_position().x, screen.get_position().y),
+        (screen.logical_position().x, screen.logical_position().y),
         (1280, 0)
     );
     assert_eq!(
-        (screen.get_size().width, screen.get_size().height),
+        (screen.logical_size().width, screen.logical_size().height),
         (640, 360)
     );
 }
@@ -138,5 +138,5 @@ fn a_drag_across_outputs_ends_on_the_output_it_ends_on() {
     })
     .expect("an area");
     assert_eq!(geometry(&info), (1000, 100, 500, 200));
-    assert_eq!(info.selected_screen_info().get_name(), "HEADLESS-2");
+    assert_eq!(info.selected_screen_info().name, "HEADLESS-2");
 }

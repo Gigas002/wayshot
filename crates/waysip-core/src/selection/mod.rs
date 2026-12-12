@@ -3,7 +3,7 @@
 //! compositor's event times in milliseconds.
 
 use crate::geometry::{BoxInfo, Position, Size};
-use crate::output::ScreenInfo;
+use waycapture_core::OutputInfo;
 
 #[cfg(test)]
 mod tests;
@@ -78,7 +78,7 @@ pub struct AreaInfo {
     /// The selection's corners, in the order they were set.
     pub box_info: BoxInfo,
     /// The output the pointer was on at the end.
-    pub screen_info: ScreenInfo,
+    pub screen_info: OutputInfo,
     /// For `DimensionsOrOutput`: `Screen` after a click, `Area` after a drag.
     pub effective_selection_type: Option<SelectionType>,
 }
@@ -129,7 +129,7 @@ impl AreaInfo {
     }
 
     /// The output it ended on.
-    pub fn selected_screen_info(&self) -> &ScreenInfo {
+    pub fn selected_screen_info(&self) -> &OutputInfo {
         &self.screen_info
     }
 }
@@ -143,7 +143,7 @@ impl AreaInfo {
 pub struct Selection {
     kind: SelectionType,
     effective: Option<SelectionType>,
-    outputs: Vec<ScreenInfo>,
+    outputs: Vec<OutputInfo>,
     output: usize,
     current: Position<f64>,
     start: Option<Position<f64>>,
@@ -161,7 +161,7 @@ pub struct Selection {
 
 impl Selection {
     /// A selection of `kind` over `outputs` (in the order the overlay's surfaces are).
-    pub fn new(kind: SelectionType, outputs: Vec<ScreenInfo>) -> Self {
+    pub fn new(kind: SelectionType, outputs: Vec<OutputInfo>) -> Self {
         Self {
             kind,
             effective: None,
@@ -215,12 +215,12 @@ impl Selection {
     }
 
     /// The outputs, in the overlay's order.
-    pub fn outputs(&self) -> &[ScreenInfo] {
+    pub fn outputs(&self) -> &[OutputInfo] {
         &self.outputs
     }
 
     /// Adds a newly plugged-in output at the end of the overlay's order.
-    pub fn add_output(&mut self, output: ScreenInfo) {
+    pub fn add_output(&mut self, output: OutputInfo) {
         self.outputs.push(output);
     }
 
@@ -360,14 +360,14 @@ impl Selection {
                     // A click: the output under the pointer.
                     self.effective = Some(SelectionType::Screen);
                     if let Some(screen) = self.outputs.get(self.output) {
-                        let (pos, size) = (screen.position, screen.screen_size);
+                        let (pos, size) = (screen.logical_position(), screen.logical_size());
                         self.start = Some(Position {
                             x: f64::from(pos.x),
                             y: f64::from(pos.y),
                         });
                         self.end = Some(Position {
-                            x: f64::from(pos.x + size.width),
-                            y: f64::from(pos.y + size.height),
+                            x: f64::from(pos.x) + f64::from(size.width),
+                            y: f64::from(pos.y) + f64::from(size.height),
                         });
                     }
                 } else {

@@ -1,32 +1,31 @@
 use super::*;
-use waysip_app::{BoxInfo, ScreenInfo};
+use waysip_app::{BoxInfo, OutputInfo};
 
 #[allow(clippy::too_many_arguments)]
 fn area_info(
     box_info: BoxInfo,
     screen_pos: (i32, i32),
-    screen_size: (i32, i32),
-    output_size: (i32, i32),
+    screen_size: (u32, u32),
+    output_size: (u32, u32),
     name: &str,
     description: &str,
 ) -> AreaInfo {
     AreaInfo {
         box_info,
-        screen_info: ScreenInfo {
-            position: Position {
+        screen_info: {
+            let mut info = OutputInfo {
+                name: name.to_string(),
+                description: description.to_string(),
+                scale: 1,
+                physical_size: output_size.into(),
+                ..OutputInfo::default()
+            };
+            info.logical_region.inner.position = Position {
                 x: screen_pos.0,
                 y: screen_pos.1,
-            },
-            screen_size: Size {
-                width: screen_size.0,
-                height: screen_size.1,
-            },
-            output_size: Size {
-                width: output_size.0,
-                height: output_size.1,
-            },
-            name: name.to_string(),
-            description: description.to_string(),
+            };
+            info.logical_region.inner.size = screen_size.into();
+            info
         },
         effective_selection_type: None,
     }

@@ -53,30 +53,24 @@ fn the_outputs_are_read_with_their_place_and_scale() {
     let sway = sway_or_skip!(TWO);
     let overlay = Overlay::<Fill>::connect(Some(sway.connect())).unwrap();
     let outputs = overlay.outputs();
-    let mut names: Vec<_> = outputs.iter().map(|o| o.screen.get_name()).collect();
+    let mut names: Vec<_> = outputs.iter().map(|o| o.name.as_str()).collect();
     names.sort_unstable();
     assert_eq!(
         names,
         ["HEADLESS-1", "HEADLESS-2"],
         "in the registry's order"
     );
-    let second = outputs
-        .iter()
-        .find(|o| o.screen.get_name() == "HEADLESS-2")
-        .unwrap();
+    let second = outputs.iter().find(|o| o.name == "HEADLESS-2").unwrap();
     assert_eq!(second.scale, 2);
     assert_eq!(
-        (
-            second.screen.get_position().x,
-            second.screen.get_position().y
-        ),
+        (second.logical_position().x, second.logical_position().y),
         (1280, 0)
     );
-    let size = second.screen.get_size();
+    let size = second.logical_size();
     assert_eq!((size.width, size.height), (640, 360));
-    let mode = second.screen.get_wloutput_size();
+    let mode = second.physical_size();
     assert_eq!((mode.width, mode.height), (1280, 720));
-    assert_eq!(second.screen.get_name(), "HEADLESS-2");
+    assert_eq!(second.name, "HEADLESS-2");
     overlay.close();
 }
 
@@ -215,7 +209,7 @@ fn hot_plugged_output_gets_an_overlay_surface() {
             }
         }
     });
-    assert_eq!(added.screen.get_name(), "HEADLESS-2");
+    assert_eq!(added.name, "HEADLESS-2");
     assert_eq!(overlay.surfaces(), 2);
     // Pump until the new surface's configure attaches its buffer and paints green.
     let mut input = sway.input((2560, 720));
@@ -245,11 +239,7 @@ fn an_output_unplugged_mid_selection_keeps_the_indices() {
     let mut overlay = Overlay::connect(Some(sway.connect())).unwrap();
     overlay.show(fill(0x3366cc)).unwrap();
     assert_eq!(overlay.surfaces(), 2);
-    let names: Vec<String> = overlay
-        .outputs()
-        .iter()
-        .map(|o| o.screen.get_name().to_string())
-        .collect();
+    let names: Vec<String> = overlay.outputs().iter().map(|o| o.name.clone()).collect();
     let first = names.iter().position(|n| n == "HEADLESS-1").unwrap();
 
     let mut input = sway.input((1280, 720));

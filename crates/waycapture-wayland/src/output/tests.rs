@@ -115,8 +115,7 @@ fn info_from_parts_maps_every_field() {
         Some((2560, 1440)),
         Some((-1440, 200)),
         Some((720, 1280)),
-    )
-    .expect("a named output");
+    );
     assert_eq!(info.name, "DP-1");
     assert_eq!(info.description, "Monitor");
     assert_eq!(info.transform, Transform::Rotate90);
@@ -127,32 +126,18 @@ fn info_from_parts_maps_every_field() {
 }
 
 #[test]
-fn info_from_parts_without_a_name_is_none() {
-    // A wl_output below version 4 has no name: it is skipped, as before.
-    let info = info_from_parts(
-        None,
-        Some("Monitor".to_string()),
-        wl_output::Transform::Normal,
-        1,
-        Some((1920, 1080)),
-        Some((0, 0)),
-        Some((1920, 1080)),
-    );
-    assert!(info.is_none());
-}
-
-#[test]
 fn info_from_parts_defaults_what_was_not_sent() {
     let info = info_from_parts(
-        Some("HDMI-A-1".to_string()),
+        None,
         None,
         wl_output::Transform::Normal,
         0,
         None,
         None,
         Some((-5, 10)),
-    )
-    .expect("a named output");
+    );
+    // A wl_output below version 4 has no name or description.
+    assert_eq!(info.name, "");
     assert_eq!(info.description, "");
     assert_eq!(info.scale, 1, "a scale below 1 is 1");
     assert_eq!(info.physical_size, Size::default());

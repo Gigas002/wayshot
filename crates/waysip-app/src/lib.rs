@@ -17,6 +17,6 @@ mod waysip;
 pub use error::WaySipError;
 pub use waysip::{BackgroundProvider, WaySip};
 pub use waysip_core::{
-    AreaInfo, BoxInfo, Color, Image, Position, ScreenInfo, SelectionType, Size, Style,
+    AreaInfo, BoxInfo, Color, Image, OutputInfo, Position, SelectionType, Size, Style,
 };
 pub use waysip_wayland::Connection;

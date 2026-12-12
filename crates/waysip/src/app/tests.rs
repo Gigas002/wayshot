@@ -1,6 +1,6 @@
 use super::*;
 use clap::Parser;
-use waysip_app::{BoxInfo, Position, ScreenInfo, Size};
+use waysip_app::{BoxInfo, OutputInfo, Position};
 
 use crate::cli::Cli;
 
@@ -40,18 +40,20 @@ fn area(effective: Option<SelectionType>) -> AreaInfo {
             end_x: 110.0,
             end_y: 170.0,
         },
-        screen_info: ScreenInfo {
-            position: Position { x: 1920, y: 0 },
-            screen_size: Size {
-                width: 1280,
-                height: 720,
-            },
-            output_size: Size {
-                width: 2560,
-                height: 1440,
-            },
-            name: "DP-2".to_string(),
-            description: "A monitor".to_string(),
+        screen_info: {
+            let mut info = OutputInfo {
+                name: "DP-2".to_string(),
+                description: "A monitor".to_string(),
+                scale: 1,
+                physical_size: (2560u32, 1440u32).into(),
+                ..OutputInfo::default()
+            };
+            info.logical_region.inner.position = Position {
+                x: (1920, 0).0,
+                y: (1920, 0).1,
+            };
+            info.logical_region.inner.size = (1280u32, 720u32).into();
+            info
         },
         effective_selection_type: effective,
     }

@@ -15,7 +15,7 @@ What it may depend on: [crates/README.md](../README.md).
 | Module | What |
 | ------ | ---- |
 | `overlay` | `Overlay`: connect, outputs, show, events, present, frames, the cursor, close |
-| `outputs` | `OutputInfo`; the `wl_output` and xdg-output events |
+| `outputs` | The `wl_output` and xdg-output events, described by `waycapture-wayland`'s `output::info` |
 | `input` | `Event`; the seat, pointer, keyboard, frame-callback and configure events |
 | `buffer` | `Buffer`: a surface's pixels in an anonymous file shared with the compositor (the crate's one `unsafe`, the map) |
 | `cursor` | The crosshair or the default cursor |

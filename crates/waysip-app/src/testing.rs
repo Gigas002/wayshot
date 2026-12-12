@@ -3,7 +3,7 @@
 
 use std::collections::VecDeque;
 
-use waysip_core::{Position, ScreenInfo, Size};
+use waysip_core::Position;
 use waysip_wayland::{Event, OutputInfo};
 
 use crate::WaySipError;
@@ -94,22 +94,19 @@ impl Port for FakePort {
 pub(crate) fn output(
     name: &str,
     (x, y): (i32, i32),
-    (width, height): (i32, i32),
+    (width, height): (u32, u32),
     scale: i32,
 ) -> OutputInfo {
-    OutputInfo {
-        screen: ScreenInfo {
-            position: Position { x, y },
-            screen_size: Size { width, height },
-            output_size: Size {
-                width: width * scale,
-                height: height * scale,
-            },
-            name: name.to_string(),
-            description: format!("{name} monitor"),
-        },
+    let mut info = OutputInfo {
+        name: name.to_string(),
+        description: format!("{name} monitor"),
         scale,
-    }
+        physical_size: (width * scale as u32, height * scale as u32).into(),
+        ..OutputInfo::default()
+    };
+    info.logical_region.inner.position = Position { x, y };
+    info.logical_region.inner.size = (width, height).into();
+    info
 }
 
 /// Two outputs: A, 1280 x 720 at the origin; B, 640 x 360 at scale 2 to its right.
