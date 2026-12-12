@@ -2895,6 +2895,7 @@ name = "wayshot-core"
 version = "1.9.0"
 dependencies = [
  "image",
+ "jiff",
  "jpegxl-rs",
  "jxl-encoder",
  "serde",

@@ -1,6 +1,6 @@
 [package]
 name = "wayshot-core"
-description = "wayshot's encoding: image formats and their codecs, without IO"
+description = "wayshot's domain: image formats and their codecs, and file name formats, without IO"
 version.workspace = true
 authors.workspace = true
 edition.workspace = true
@@ -29,6 +29,7 @@ waycapture-core.workspace = true
 image = { workspace = true, features = ["png"] }
 jxl-encoder = { workspace = true, optional = true }
 jpegxl-rs = { workspace = true, optional = true }
+jiff.workspace = true
 serde.workspace = true
 thiserror.workspace = true
 

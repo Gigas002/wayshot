@@ -2,7 +2,8 @@
 
 The domain layer of wayshot: the encoding formats and their codecs (PNG always; JPEG, PPM,
 QOI, WebP, AVIF and JPEG XL behind features), the format from a file extension, and the
-encoder settings. No IO: it turns an image into bytes.
+encoder settings, and the screenshot file names (`strftime` formats, the time passed in).
+No IO: it turns an image into bytes and a time into a name.
 
 JPEG XL comes from `jxl-encoder` (`jxl`) or the system libjxl (`jxl-libjxl`); with both on,
 `jxl-encoder` is used.

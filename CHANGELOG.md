@@ -36,6 +36,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `jxl-libjxl` features turn on wayshot-core's). `--help` and completions are unchanged.
 - wayshot-core's `PngSettings` take its own `PngCompressionType` and `PngFilterType`
   (with `from_name`), so its callers need no `image` codec types.
+- Screenshot file names (`strftime` formats, `DEFAULT_FILE_NAME_FORMAT`) move to
+  wayshot-core's `file_name`, which takes the time as an argument.
 
 - waycapture-wayland makes no images: `screenshot`, `screenshot_all`, `screenshot_outputs`
   and `screenshot_freeze` return a `Shot` (frames, region, scale) and

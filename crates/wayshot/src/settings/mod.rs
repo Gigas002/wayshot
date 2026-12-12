@@ -21,8 +21,7 @@ use wayshot_core::encoding::{
 #[cfg(test)]
 mod tests;
 
-/// Built-in `strftime` pattern for auto-named screenshots.
-pub(crate) const DEFAULT_FILE_NAME_FORMAT: &str = "wayshot-%Y_%m_%d-%H_%M_%S";
+pub(crate) use wayshot_core::DEFAULT_FILE_NAME_FORMAT;
 /// The top-level operation to perform, fully resolved from CLI + config.
 #[derive(Debug, PartialEq, Eq)]
 pub(crate) enum Command {
@@ -321,14 +320,12 @@ pub(crate) fn get_default_file_name(
     filename_format: &str,
     encoding: EncodingFormat,
 ) -> Result<PathBuf, UsageError> {
-    let now = jiff::ZonedDateTime::now();
-    let name = jiff::fmt::strtime::format(filename_format, &now).map_err(|e| {
-        UsageError::InvalidFileNameFormat {
-            format: filename_format.to_string(),
-            reason: e.to_string(),
-        }
-    })?;
-    Ok(PathBuf::from(format!("{name}.{encoding}")))
+    let name = wayshot_core::file_name(filename_format, encoding, &jiff::ZonedDateTime::now())
+        .map_err(|e| UsageError::InvalidFileNameFormat {
+            format: e.format,
+            reason: e.reason,
+        })?;
+    Ok(PathBuf::from(name))
 }
 
 /// Resolves a directory or file path into the full output filename with the chosen extension.
