@@ -14,7 +14,7 @@ keywords = ["wayland", "wlroots", "slurp"]
 # See more keys and their definitions at https://doc.rust-lang.org/cargo/reference/manifest.html
 
 [features]
-default = ["logger", "completions", "frame-limit"]
+default = ["logger", "frame-limit"]
 # Initialises the tracing subscriber and exposes the `--log-level` CLI flag.
 # Disable to suppress all stderr log output entirely.
 logger = ["dep:tracing", "dep:tracing-subscriber"]

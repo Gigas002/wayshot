@@ -157,3 +157,12 @@ clipboard meant forking a child that outlives wayshot. **Alternatives**: keeping
 feature off by default (still code and a dependency to maintain). **Cost**: users pipe to
 `wl-copy`.
 
+## 2026-12-12 Smaller default features
+
+**Decision** (the user): wayshot builds `jpeg`, `webp`, `jxl` and `logger` by default;
+`pnm`, `qoi`, `avif`, `completions` and `notifications` are opt-in. waysip builds `logger`
+by default; `completions` is opt-in. **Why**: the formats people use and logging are what
+a default build needs; AVIF (rav1e), notifications (D-Bus) and completions add build time
+and dependencies most users don't need. **Alternatives**: everything on by default (the
+old behaviour: slow builds, large binary). **Cost**: packagers who want the rest enable it.
+
