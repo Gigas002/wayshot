@@ -11,6 +11,7 @@ mod connection;
 mod dispatch;
 mod error;
 pub mod globals;
+mod listing;
 pub mod output;
 #[cfg(feature = "capture")]
 pub mod region;
@@ -32,6 +33,7 @@ pub use crate::{
 pub use crate::{
     error::{Error, Result},
     globals::connect,
+    listing::list_outputs,
     output::Output,
 };
 

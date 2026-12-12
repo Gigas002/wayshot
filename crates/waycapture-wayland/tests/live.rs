@@ -507,3 +507,42 @@ fn allocating_a_dmabuf_without_a_device_is_an_error() {
         Err(Error::NoDMAStateError)
     ));
 }
+
+#[test]
+fn outputs_are_listed_in_place_without_capture_protocols() {
+    let sway = sway_or_skip!(TWO);
+    let outputs = waycapture_wayland::list_outputs(&sway.connect()).unwrap();
+    // In the compositor's order, which a headless sway doesn't fix: compared by name.
+    let mut placed: Vec<_> = outputs
+        .iter()
+        .map(|o| {
+            (
+                o.name.as_str(),
+                o.logical_region.inner.position,
+                o.logical_region.inner.size,
+            )
+        })
+        .collect();
+    placed.sort_by_key(|(name, ..)| *name);
+    assert_eq!(
+        placed,
+        [
+            (
+                "HEADLESS-1",
+                waycapture_core::Position { x: 0, y: 0 },
+                Size {
+                    width: 1280,
+                    height: 720
+                }
+            ),
+            (
+                "HEADLESS-2",
+                waycapture_core::Position { x: 1280, y: 0 },
+                Size {
+                    width: 640,
+                    height: 360
+                }
+            ),
+        ]
+    );
+}

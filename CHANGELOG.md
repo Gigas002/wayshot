@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- waycapture-wayland: `list_outputs` lists the outputs and their place in the layout
+  without the capture protocols, for KDE, where capture goes through ScreenShot2.
 - waycapture-kwin: screenshots on KDE through KWin's ScreenShot2 over D-Bus (screens, areas,
   windows, the workspace), read raw from a pipe; with `testing`, a private headless KWin.
 - waycast-vulkan: `VulkanBackend`, a GPU backend on Vulkan (`ash` from git) that imports a

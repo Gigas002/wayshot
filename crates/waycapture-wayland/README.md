@@ -38,7 +38,7 @@ waycapture-wayland = { version = "0.1", default-features = false, features = ["c
 
 | Feature      | Default | What it enables                                                            | Extra dependencies      |
 |--------------|---------|----------------------------------------------------------------------------|-------------------------|
-| `capture`    | yes     | Screenshots over ext-image-copy-capture (`WayshotConnection`, `Shot`, `FrameMemory`); without it, only outputs (`output::info`), shm pools (`shm`) and `connect` | `memmap2`, `tracing`, `wayland-protocols-wlr` |
+| `capture`    | yes     | Screenshots over ext-image-copy-capture (`WayshotConnection`, `Shot`, `FrameMemory`); without it, only outputs (`output::info`, `list_outputs`), shm pools (`shm`) and `connect` | `memmap2`, `tracing`, `wayland-protocols-wlr` |
 | `dmabuf`     | no      | GPU DMA-BUF capture via GBM/DRM                                            | `capture`, `gbm`, `drm` |
 | `testing`    | no      | Private headless `sway` harness (`waycapture_wayland::testing`) for live tests     | `tempfile`              |
 
