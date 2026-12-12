@@ -610,3 +610,11 @@ interfaces. **Verified**: on a headless KWin 6.8.4 with a private PipeWire daemo
 node waycast prints for an output and for a region is one of the daemon's nodes. Not
 verified: frames from it (the waycast-pipewire consumer test needs a format GStreamer
 negotiates; see the GStreamer finding of Next 2).
+
+## 2026-12-13 Correction: KWin's screencast frames weren't consumed
+
+The entry above ("waycast on KDE") ends with "see the GStreamer finding of Next 2", which
+this log doesn't hold. What is true: no frame was taken from KWin's node. A manual
+`gst-launch-1.0 pipewiresrc path=NODE` got none within 10 seconds, as `pipewiresrc` isn't
+linked without a session manager (waycast's own PipeWire test links ports with `pw-link`);
+that test wasn't extended to KWin.
