@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- waycast-app re-exports `DmabufLayout`, which `GpuBackend::read_back` takes.
 - README: JPEG XL encoders compared (`jxl` against `jxl-libjxl`): time, memory and size at
   efforts 1, 3, 7 and 9, lossy and lossless.
 - waysip `-F` takes a font file's path (a name with a `/`) as well as a family: that file is

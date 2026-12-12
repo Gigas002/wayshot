@@ -1,0 +1,115 @@
+//! The EGL read-back on a private headless sway rendering on the GPU: a dmabuf the
+//! compositor fills comes back as the screen's pixels (`egl` feature, a GPU).
+#![cfg(feature = "egl")]
+
+use std::cell::RefCell;
+use std::io::Write;
+use std::num::NonZeroU32;
+use std::os::fd::BorrowedFd;
+use std::rc::Rc;
+
+use waycapture_wayland::sway_gpu_or_skip;
+use waycapture_wayland::testing::ONE;
+use waycast_app::{
+    EglBackend, FrameSink, GpuBackend, Pacing, RawSink, Region, Request, SinkBuffer, StreamParams,
+    WayshotConnection, stream,
+};
+
+/// What the sink wrote, kept by the test.
+#[derive(Clone, Default)]
+struct Written(Rc<RefCell<Vec<u8>>>);
+
+impl Write for Written {
+    fn write(&mut self, bytes: &[u8]) -> std::io::Result<usize> {
+        self.0.borrow_mut().extend_from_slice(bytes);
+        Ok(bytes.len())
+    }
+
+    fn flush(&mut self) -> std::io::Result<()> {
+        Ok(())
+    }
+}
+
+/// The EGL backend, counting its read-backs.
+struct Counted(EglBackend, Rc<RefCell<usize>>);
+
+impl GpuBackend for Counted {
+    type Error = <EglBackend as GpuBackend>::Error;
+
+    fn read_back(
+        &mut self,
+        layout: &waycast_app::DmabufLayout,
+        fds: &[BorrowedFd<'_>],
+        crop: Option<Region>,
+        out: &mut Vec<u8>,
+    ) -> Result<(), Self::Error> {
+        *self.1.borrow_mut() += 1;
+        self.0.read_back(layout, fds, crop, out)
+    }
+}
+
+/// A raw sink asking for frames as a stream does (GPU buffers first), stopping after one.
+struct OneFrame(RawSink<Written, Counted>);
+
+impl FrameSink for OneFrame {
+    type Error = std::io::Error;
+
+    fn pacing(&self) -> Pacing {
+        Pacing::Capped
+    }
+
+    fn start(
+        &mut self,
+        fps: NonZeroU32,
+        crop: Option<Region>,
+        buffers: &[SinkBuffer<'_>],
+    ) -> std::io::Result<()> {
+        self.0.start(fps, crop, buffers)
+    }
+
+    fn next_buffer(&mut self) -> std::io::Result<Option<usize>> {
+        self.0.next_buffer()
+    }
+
+    fn frame(&mut self, index: usize, damage: &[Region]) -> std::io::Result<()> {
+        self.0.frame(index, damage)?;
+        Err(std::io::Error::other("one frame"))
+    }
+}
+
+#[test]
+fn a_dmabuf_is_read_back_as_the_screen_s_pixels() {
+    let sway = sway_gpu_or_skip!(ONE);
+    // The harness window is 0x808080 gray, tiled over the output.
+    let _window = sway.window("waycast.egl", "gray");
+    let Ok(gpu) = EglBackend::new() else {
+        eprintln!("skipped: no EGL display on a GPU");
+        return;
+    };
+    let mut capture = WayshotConnection::from_connection(sway.connect()).unwrap();
+    let request = Request {
+        output: None,
+        params: StreamParams {
+            fps: NonZeroU32::new(60).unwrap(),
+            cursor: false,
+            region: None,
+        },
+    };
+    let written = Written::default();
+    let reads = Rc::new(RefCell::new(0));
+    let mut sink = OneFrame(RawSink::with_gpu(
+        written.clone(),
+        Counted(gpu, Rc::clone(&reads)),
+    ));
+    let ended = stream(&mut capture, &request, &mut sink);
+    assert!(
+        matches!(&ended, Err(waycast_app::Error::Sink(e)) if e.to_string() == "one frame"),
+        "{ended:?}"
+    );
+    drop(sink);
+    assert_eq!(*reads.borrow(), 1, "read back on the GPU");
+    let frame = written.0.borrow().clone();
+    assert_eq!(frame.len(), 1280 * 720 * 4);
+    let middle = (360 * 1280 + 640) * 4;
+    assert_eq!(&frame[middle..middle + 3], [0x80, 0x80, 0x80]);
+}

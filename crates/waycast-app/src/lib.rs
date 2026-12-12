@@ -9,8 +9,8 @@ pub use error::Error;
 pub use raw::{NoGpu, RawSink};
 pub use stream::{Request, connect, raw_stream_format, stream};
 pub use waycast_core::{
-    CoreError, FrameSink, GpuBackend, LogicalRegion, Pacing, Region, SinkBuffer, StreamFormat,
-    StreamParams, parse_slurp_geometry,
+    CoreError, DmabufLayout, FrameSink, GpuBackend, LogicalRegion, Pacing, Region, SinkBuffer,
+    StreamFormat, StreamParams, parse_slurp_geometry,
 };
 #[cfg(feature = "egl")]
 pub use waycast_egl::EglBackend;
