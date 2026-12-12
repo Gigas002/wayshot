@@ -121,7 +121,7 @@ fn encoding_format_avif_variant() {
     );
 }
 
-#[cfg(feature = "jxl")]
+#[cfg(any(feature = "jxl", feature = "jxl-libjxl"))]
 #[test]
 fn encoding_format_jxl_variant() {
     assert_eq!(
@@ -166,7 +166,7 @@ fn encode_image_jpeg_produces_bytes() {
     assert!(!bytes.is_empty());
 }
 
-#[cfg(feature = "jxl")]
+#[cfg(any(feature = "jxl", feature = "jxl-libjxl"))]
 #[test]
 fn encode_image_jxl_lossless_and_lossy_produce_bytes() {
     let image = sample_image();
@@ -181,7 +181,7 @@ fn encode_image_jxl_lossless_and_lossy_produce_bytes() {
         &PngSettings::default(),
     )
     .expect("lossless jxl encoding should succeed");
-    assert!(!lossless.is_empty());
+    assert_jxl(&lossless);
 
     let lossy_jxl = JxlSettings {
         lossless: false,
@@ -194,7 +194,30 @@ fn encode_image_jxl_lossless_and_lossy_produce_bytes() {
         &PngSettings::default(),
     )
     .expect("lossy jxl encoding should succeed");
-    assert!(!lossy.is_empty());
+    assert_jxl(&lossy);
+}
+
+/// A JPEG XL codestream (`FF 0A`) or container (a `JXL ` signature box).
+#[cfg(any(feature = "jxl", feature = "jxl-libjxl"))]
+fn assert_jxl(bytes: &[u8]) {
+    let codestream = bytes.starts_with(&[0xFF, 0x0A]);
+    let container = bytes.get(4..8) == Some(b"JXL ");
+    assert!(
+        codestream || container,
+        "not JPEG XL: {:02x?}",
+        &bytes[..bytes.len().min(12)]
+    );
+}
+
+#[cfg(all(feature = "jxl-libjxl", not(feature = "jxl")))]
+#[test]
+fn libjxl_speed_follows_effort() {
+    use jpegxl_rs::encode::EncoderSpeed;
+    for (effort, speed) in [(1, 1), (5, 5), (7, 7), (10, 10)] {
+        assert_eq!(super::libjxl_speed(effort) as i32, speed);
+    }
+    assert!(matches!(super::libjxl_speed(1), EncoderSpeed::Lightning));
+    assert!(matches!(super::libjxl_speed(10), EncoderSpeed::Glacier));
 }
 
 #[test]

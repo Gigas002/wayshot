@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Imported waysip (`waysip`, `libwaysip`, `waysip-core`, `waysip-gui-ui`, `waysip-wayland`)
+  with its history into the workspace; its crates keep their own version, license and authors.
+- wayshot: `jxl-libjxl`, a second JPEG XL backend over the system libjxl (jpegxl-rs), with the
+  same `[encoding.jxl]` settings; `jxl` (jxl-encoder) is used when both are on.
+
 ### Changed
 
 - wayshot: stdout has its own flag, `--stdout`; FILE is a path only, and `-` exits 2 naming
@@ -40,11 +47,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - wayshot: `--clipboard`, `[base] clipboard`, the `clipboard` feature and wl-clipboard-rs
   (a config with `clipboard` exits 2 naming it); use `wayshot - | wl-copy`. Notifications say
   "saved to" or "taken".
-
-### Added
-
-- Imported waysip (`waysip`, `libwaysip`, `waysip-core`, `waysip-gui-ui`, `waysip-wayland`)
-  with its history into the workspace; its crates keep their own version, license and authors.
 
 ## [1.9.0] - 2026-12-09
 

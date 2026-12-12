@@ -167,6 +167,9 @@ This section documents the *[file]* table of the configuration file
 
 ## JXL
 
+The same settings apply to both JPEG XL backends: *jxl* (jxl-encoder) and *jxl-libjxl* (the
+system libjxl, where _effort_ picks libjxl's speed tier and _distance_ its quality).
+
 *[encoding.jxl] lossless* = _true_ | _false_
 
 	Enable lossless compression for JPEG-XL encoding.

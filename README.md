@@ -97,6 +97,7 @@ cargo build --no-default-features --features logger
 | `webp`          | WebP encoding (`--encoding` / `.webp`)                              | via `image`               |
 | `avif`          | AVIF encoding (`--encoding` / `.avif`)                              | rav1e (via `image`)       |
 | `jxl`           | JPEG-XL encoding (`--encoding` / `.jxl`)                            | `jxl-encoder`             |
+| `jxl-libjxl`    | JPEG-XL encoding through the system libjxl (`jxl` wins if both on)  | jpegxl-rs, libjxl         |
 | `logger`        | `--log-level` flag, tracing output to stderr                        | tracing-subscriber        |
 | `notifications` | Desktop notifications after each capture; configurable click action | notify-rust, libc         |
 | `completions`   | `--completions <SHELL>` flag, generate shell completion scripts     | clap_complete (+ nushell) |

@@ -13,6 +13,9 @@ use image::{
 };
 #[cfg(feature = "jxl")]
 use jxl_encoder::{LosslessConfig, LossyConfig, PixelLayout};
+// With both JPEG XL backends on, `jxl` (jxl-encoder) is used and libjxl is linked unused.
+#[cfg(all(feature = "jxl", feature = "jxl-libjxl"))]
+use jpegxl_rs as _;
 use serde::{Deserialize, Serialize};
 use waycapture_core::strip_opaque_alpha;
 
@@ -83,8 +86,8 @@ pub(crate) enum EncodingFormat {
     /// AVIF encoder. Requires the `avif` Cargo feature.
     #[cfg(feature = "avif")]
     Avif,
-    /// JPEG-XL encoder. Requires the `jxl` Cargo feature.
-    #[cfg(feature = "jxl")]
+    /// JPEG-XL encoder. Requires the `jxl` (jxl-encoder) or `jxl-libjxl` (libjxl) Cargo feature.
+    #[cfg(any(feature = "jxl", feature = "jxl-libjxl"))]
     Jxl,
 }
 
@@ -103,7 +106,7 @@ impl From<EncodingFormat> for image::ImageFormat {
             #[cfg(feature = "avif")]
             EncodingFormat::Avif => image::ImageFormat::Avif,
             // JXL is handled via encode_image; this fallback should never be reached.
-            #[cfg(feature = "jxl")]
+            #[cfg(any(feature = "jxl", feature = "jxl-libjxl"))]
             EncodingFormat::Jxl => image::ImageFormat::Png,
         }
     }
@@ -146,7 +149,7 @@ impl From<EncodingFormat> for &str {
             EncodingFormat::Webp => "webp",
             #[cfg(feature = "avif")]
             EncodingFormat::Avif => "avif",
-            #[cfg(feature = "jxl")]
+            #[cfg(any(feature = "jxl", feature = "jxl-libjxl"))]
             EncodingFormat::Jxl => "jxl",
         }
     }
@@ -168,7 +171,7 @@ impl FromStr for EncodingFormat {
             "webp" => Ok(Self::Webp),
             #[cfg(feature = "avif")]
             "avif" => Ok(Self::Avif),
-            #[cfg(feature = "jxl")]
+            #[cfg(any(feature = "jxl", feature = "jxl-libjxl"))]
             "jxl" => Ok(Self::Jxl),
             _ => Err(format!("unsupported extension '{s}'")),
         }
@@ -184,11 +187,11 @@ pub(crate) fn encode_image(
     jxl: &JxlSettings,
     png: &PngSettings,
 ) -> Result<Vec<u8>, AppError> {
-    #[cfg(not(feature = "jxl"))]
+    #[cfg(not(any(feature = "jxl", feature = "jxl-libjxl")))]
     let _ = jxl;
 
     match encoding {
-        #[cfg(feature = "jxl")]
+        #[cfg(any(feature = "jxl", feature = "jxl-libjxl"))]
         EncodingFormat::Jxl => encode_to_jxl_bytes(image, jxl.lossless, jxl.distance, jxl.effort),
         EncodingFormat::Png => encode_to_png_bytes(image, png.compression, png.filter),
         #[cfg(feature = "pnm")]
@@ -225,6 +228,49 @@ fn encode_to_jxl_bytes(
             .encode(pixels, w, h, PixelLayout::Rgb8)
     };
     encoded.map_err(|e| AppError::Encode(e.to_string()))
+}
+
+/// The libjxl speed tier for an effort of 1 (fastest) to 10 (slowest).
+#[cfg(all(feature = "jxl-libjxl", not(feature = "jxl")))]
+fn libjxl_speed(effort: u8) -> jpegxl_rs::encode::EncoderSpeed {
+    use jpegxl_rs::encode::EncoderSpeed;
+    match effort {
+        0 | 1 => EncoderSpeed::Lightning,
+        2 => EncoderSpeed::Thunder,
+        3 => EncoderSpeed::Falcon,
+        4 => EncoderSpeed::Cheetah,
+        5 => EncoderSpeed::Hare,
+        6 => EncoderSpeed::Wombat,
+        7 => EncoderSpeed::Squirrel,
+        8 => EncoderSpeed::Kitten,
+        9 => EncoderSpeed::Tortoise,
+        _ => EncoderSpeed::Glacier,
+    }
+}
+
+/// JPEG XL through the system libjxl (`jxl-libjxl`), used when `jxl` (jxl-encoder) is off.
+#[cfg(all(feature = "jxl-libjxl", not(feature = "jxl")))]
+fn encode_to_jxl_bytes(
+    image: &DynamicImage,
+    lossless: bool,
+    distance: f32,
+    effort: u8,
+) -> Result<Vec<u8>, AppError> {
+    let encode_error = |e: jpegxl_rs::EncodeError| AppError::Encode(e.to_string());
+    let runner = jpegxl_rs::ThreadsRunner::new(None, None)
+        .ok_or_else(|| AppError::Encode("libjxl could not start its threads".to_string()))?;
+    let mut encoder = jpegxl_rs::encoder_builder()
+        .lossless(lossless)
+        .uses_original_profile(lossless)
+        .speed(libjxl_speed(effort))
+        .quality(distance)
+        .parallel_runner(&runner)
+        .build()
+        .map_err(encode_error)?;
+    let pixels = image.to_rgb8();
+    encoder
+        .encode::<u8>(pixels.as_raw(), image.width(), image.height())
+        .map_err(encode_error)
 }
 
 /// A binary PPM (P6). `image` writes an RGBA image as PAM (P7), which most

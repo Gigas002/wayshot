@@ -212,3 +212,17 @@ file, `wayshot out.png --stdout` writes both. **Why**: `-` could not be a file n
 (two spellings, and a file named `-` stays impossible). **Cost**: scripts using `wayshot -`
 change to `--stdout`.
 
+## 2026-12-12 `jxl-libjxl`: a second JPEG XL backend
+
+**Decision** (the user): `jpegxl-rs = { version = "0.17", default-features = false }` over
+the system libjxl, behind wayshot's `jxl-libjxl` feature, beside `jxl` (jxl-encoder). With
+both on, `jxl` is used; the format itself is gated on either. The same `[encoding.jxl]`
+settings apply: effort 1–10 picks libjxl's speed tier (Lightning … Glacier), distance is
+its quality, lossless also keeps the original profile, and a `ThreadsRunner` uses every
+core. A gate and CI level `libjxl` builds it alone; CI installs `libjxl`; `deny.toml`
+allows GPL-3.0 for `jpegxl-rs` and `jpegxl-sys` (wayshot is GPL-3.0-or-later already).
+**Why**: packagers who ship libjxl get the reference encoder without a second JPEG XL
+implementation. **Alternatives**: libjxl only (a system dependency for every build);
+jxl-encoder only (no choice). **Cost**: a GPL dependency and libjxl at build and run time
+when enabled.
+

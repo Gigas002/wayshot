@@ -36,6 +36,11 @@ avif = ["image/avif"]
 # Pulls in: jxl-encoder
 jxl = ["dep:jxl-encoder"]
 
+# JPEG-XL encoding through the system libjxl via jpegxl-rs (GPL-3.0-or-later).
+# Same `jxl` encoding and [encoding.jxl] settings; when `jxl` is on too, `jxl` is used.
+# Pulls in: jpegxl-rs (links libjxl)
+jxl-libjxl = ["dep:jpegxl-rs"]
+
 # Initialises the tracing subscriber and exposes the --log-level CLI flag.
 # Disable to suppress all stderr log output entirely.
 # Pulls in: tracing-subscriber
@@ -66,6 +71,7 @@ clap_complete_nushell = { workspace = true, optional = true }
 
 image = { workspace = true, features = ["png"] }
 jxl-encoder = { workspace = true, optional = true }
+jpegxl-rs = { workspace = true, optional = true }
 
 dialoguer.workspace = true
 jiff.workspace = true

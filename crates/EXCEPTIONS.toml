@@ -10,7 +10,7 @@ restricted = ["gl", "image", "r-egl-wayland", "wayland-protocols-wlr"]
 
 [wayshot]
 deps = ["waycapture-core", "waycapture-wayland"]
-restricted = ["image", "jxl-encoder"]
+restricted = ["image", "jpegxl-rs", "jxl-encoder"]
 
 [waysip]
 restricted = ["image"]

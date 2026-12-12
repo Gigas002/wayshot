@@ -9,7 +9,7 @@ use super::{
 };
 use crate::app::CaptureMode;
 use crate::cli::Cli;
-#[cfg(feature = "jxl")]
+#[cfg(any(feature = "jxl", feature = "jxl-libjxl"))]
 use crate::config::FileSection;
 use crate::config::{BaseConfig, FileConfig, JxlConfig, PngCompression, PngConfig};
 use crate::encoding::EncodingFormat;
@@ -88,9 +88,9 @@ fn encoding_defaults_and_inference() {
         EncodingFormat::Png
     );
 
-    #[cfg(feature = "jxl")]
+    #[cfg(any(feature = "jxl", feature = "jxl-libjxl"))]
     let (ext, expected) = ("jxl", EncodingFormat::Jxl);
-    #[cfg(not(feature = "jxl"))]
+    #[cfg(not(any(feature = "jxl", feature = "jxl-libjxl")))]
     let (ext, expected) = ("png", EncodingFormat::Png);
 
     let settings =
@@ -98,7 +98,7 @@ fn encoding_defaults_and_inference() {
     assert_eq!(settings.encoding, expected);
 }
 
-#[cfg(feature = "jxl")]
+#[cfg(any(feature = "jxl", feature = "jxl-libjxl"))]
 #[test]
 fn encoding_flag_overrides_extension_and_config() {
     let config = FileConfig {

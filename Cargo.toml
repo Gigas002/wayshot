@@ -38,6 +38,7 @@ gbm = "0.18"
 gl = "0.14"
 image = { version = "0.25", default-features = false }
 jiff = "1"
+jpegxl-rs = { version = "0.17", default-features = false }
 jxl-encoder = "0.3"
 libc = "0.2"
 memmap2 = "0.9"

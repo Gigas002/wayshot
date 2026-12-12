@@ -91,7 +91,7 @@ Wayshot - Screenshot tool for compositors implementing zwlr_screencopy_v1 such a
 		- qoi _(requires_ *qoi* _feature)_
 		- webp _(requires_ *webp* _feature, enabled by default)_
 		- avif _(requires_ *avif* _feature)_
-		- jxl  _(requires_ *jxl* _feature, enabled by default)_
+		- jxl  _(requires_ *jxl* _feature, enabled by default, or_ *jxl-libjxl*_)_
 
 *--stdout*
 	Write the encoded image to stdout. Without _FILE_ no file is saved; with _FILE_ both are
@@ -139,12 +139,15 @@ Wayshot - Screenshot tool for compositors implementing zwlr_screencopy_v1 such a
 
 # FEATURES
 
+JPEG XL has two backends: *jxl* (jxl-encoder) and *jxl-libjxl* (the system libjxl); with both
+on, *jxl* is used.
+
 Wayshot supports optional Cargo features. On by default: *jpeg*, *webp*, *jxl* and *logger*;
 add others with *--features*, or build a reduced set with *--no-default-features*:
 
 	cargo build --no-default-features --features logger
 
-Available features: *avif*, *completions*, *jpeg*, *jxl*, *logger*, *notifications*, *pnm*, *qoi*, *webp*
+Available features: *avif*, *completions*, *jpeg*, *jxl*, *jxl-libjxl*, *logger*, *notifications*, *pnm*, *qoi*, *webp*
 
 # EXIT STATUS
 

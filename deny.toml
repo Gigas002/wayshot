@@ -26,6 +26,9 @@ exceptions = [
     { allow = ["GPL-3.0-only", "GPL-3.0-or-later"], crate = "wayshot" },
     { allow = ["AGPL-3.0-only", "AGPL-3.0-or-later"], crate = "jxl-encoder" },
     { allow = ["AGPL-3.0-only", "AGPL-3.0-or-later"], crate = "jxl-encoder-simd" },
+    # Optional jxl-libjxl backend: jpegxl-rs and jpegxl-sys are GPL-3.0-or-later.
+    { allow = ["GPL-3.0-only", "GPL-3.0-or-later"], crate = "jpegxl-rs" },
+    { allow = ["GPL-3.0-only", "GPL-3.0-or-later"], crate = "jpegxl-sys" },
 ]
 
 [licenses.private]
