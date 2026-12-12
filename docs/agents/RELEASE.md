@@ -16,8 +16,8 @@ workspace crate's entry in `[workspace.dependencies]`):
 version = "1.8.0"
 
 [workspace.dependencies]
-wayshot-core = { version = "1.8.0", path = "./wayshot-core" }
-libwayshot = { version = "1.8.0", path = "./libwayshot", default-features = false }
+waycapture-core = { version = "1.8.0", path = "./crates/waycapture-core" }
+libwayshot = { version = "1.8.0", path = "./crates/libwayshot", default-features = false }
 ```
 
 Then `cargo build` (which updates `Cargo.lock`), `scripts/gates.sh`, and commit
@@ -49,7 +49,7 @@ The dry run needs the maintainer's go-ahead like any publish step.
 ```sh
 git tag v1.8.0-libwayshot
 git push origin v1.8.0-libwayshot
-# once deploy_libwayshot.yml has published wayshot-core and libwayshot:
+# once deploy_libwayshot.yml has published waycapture-core and libwayshot:
 git tag v1.8.0-wayshot
 git push origin v1.8.0-wayshot
 ```
@@ -58,7 +58,7 @@ Each workflow builds the workspace in an Arch container, publishes to crates.io 
 token from crates.io's trusted publishing (`rust-lang/crates-io-auth-action`), and turns
 the tag into a GitHub release with that version's CHANGELOG section:
 
-- `v*-libwayshot` (`deploy_libwayshot.yml`): `wayshot-core`, then `libwayshot`
+- `v*-libwayshot` (`deploy_libwayshot.yml`): `waycapture-core`, then `libwayshot`
   (dependencies first: [`docs/CRATES.md`](../CRATES.md)'s graph from the bottom up).
 - `v*-wayshot` (`deploy_wayshot.yml`): `wayshot`, which needs that `libwayshot` on crates.io.
 
@@ -66,5 +66,5 @@ the tag into a GitHub release with that version's CHANGELOG section:
 
 | Setting | Used for | Without it |
 | ------- | -------- | ---------- |
-| crates.io trusted publishing for `wayshot-core`, `libwayshot`, `wayshot` | publishing (`deploy_*.yml`) | the publish job fails before the GitHub release |
+| crates.io trusted publishing for `waycapture-core`, `libwayshot`, `wayshot` | publishing (`deploy_*.yml`) | the publish job fails before the GitHub release |
 | `CODECOV_TOKEN` secret | uploading coverage (`test.yml`) | the upload step fails, the job doesn't |

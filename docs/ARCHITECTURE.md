@@ -10,7 +10,7 @@ onto this repository.
 
 | Crate | Layer | Owns |
 | ----- | ----- | ---- |
-| `wayshot-core` | Domain | Geometry, regions, crop/scale math, 8 transforms, SHM pixel conversion and stride row extraction, resize filter selection, slurp geometry parsing, color formatting; headless, no IO, `#![forbid(unsafe_code)]` |
+| `waycapture-core` | Domain | Geometry, regions, crop/scale math, 8 transforms, SHM pixel conversion and stride row extraction, resize filter selection, slurp geometry parsing, color formatting; headless, no IO, `#![forbid(unsafe_code)]` |
 | `libwayshot` | Platform (Wayland) | The Wayland connection, outputs, toplevels, ext-image-copy, dmabuf/GBM, EGL, screencast, layer-shell freeze; with `testing`, a private headless sway for live tests |
 | `wayshot` | Frontend (binary) | The command line: cli, TOML config, settings resolution, logging, encoding, listing, notifications, completions |
 | `waysip-core` | Domain | Geometry, colours and the style, outputs as plain values, the selection's state machine |

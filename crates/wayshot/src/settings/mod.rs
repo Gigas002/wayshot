@@ -9,7 +9,7 @@ use std::path::{Path, PathBuf};
 use image::codecs::png::{CompressionType, FilterType};
 #[cfg(feature = "logger")]
 use tracing::Level;
-use wayshot_core::parse_slurp_geometry;
+use waycapture_core::parse_slurp_geometry;
 
 use crate::app::CaptureMode;
 use crate::cli::Cli;

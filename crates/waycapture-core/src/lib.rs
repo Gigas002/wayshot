@@ -1,4 +1,4 @@
-//! `wayshot-core`: pure domain types and algorithms for wayshot, without IO or Wayland.
+//! `waycapture-core`: pure domain types and algorithms for wayshot, without IO or Wayland.
 //!
 //! Covers logical and embedded regions, slurp geometry parsing, output transforms and
 //! scale math, SHM pixel conversion and stride-aware extraction/cropping, resize filter

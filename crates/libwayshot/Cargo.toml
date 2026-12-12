@@ -22,7 +22,7 @@ screencast = ["dmabuf"]
 testing = ["dep:tempfile"]
 
 [dependencies]
-wayshot-core.workspace = true
+waycapture-core.workspace = true
 tracing.workspace = true
 image.workspace = true
 memmap2.workspace = true

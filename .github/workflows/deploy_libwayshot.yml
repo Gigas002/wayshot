@@ -87,7 +87,7 @@ jobs:
 
             - name: Publish to crates.io
               run: |
-                  cargo publish -p wayshot-core
+                  cargo publish -p waycapture-core
                   sleep 15
                   cargo publish -p libwayshot
               env:

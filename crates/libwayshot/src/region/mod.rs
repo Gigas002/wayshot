@@ -1,10 +1,10 @@
 //! Regions, toplevel handles, and capture target helpers.
 //!
 //! Geometry primitives ([`Position`], [`Size`], [`Region`], [`LogicalRegion`],
-//! [`EmbeddedRegion`]) come from [`wayshot_core`].
+//! [`EmbeddedRegion`]) come from [`waycapture_core`].
 
+pub use waycapture_core::{EmbeddedRegion, LogicalRegion, Position, Region, Size};
 use wayland_protocols::ext::foreign_toplevel_list::v1::client::ext_foreign_toplevel_handle_v1::ExtForeignToplevelHandleV1;
-pub use wayshot_core::{EmbeddedRegion, LogicalRegion, Position, Region, Size};
 
 use crate::{
     WayshotConnection,
@@ -114,7 +114,7 @@ impl From<&OutputInfo> for LogicalRegion {
 /// Computes the bounding [`LogicalRegion`] covering all `outputs`.
 pub fn outputs_bounding_box(outputs: &[OutputInfo]) -> Result<LogicalRegion> {
     let regions: Vec<LogicalRegion> = outputs.iter().map(|o| o.logical_region).collect();
-    wayshot_core::bounding_box(&regions).map_err(Error::from)
+    waycapture_core::bounding_box(&regions).map_err(Error::from)
 }
 
 /// Returns the outputs that `region` touches, paired with the intersected [`EmbeddedRegion`].
@@ -131,4 +131,4 @@ pub(crate) fn outputs_for_region(
         .collect()
 }
 
-pub(crate) use wayshot_core::physical_crop;
+pub(crate) use waycapture_core::physical_crop;

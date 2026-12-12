@@ -1290,11 +1290,11 @@ dependencies = [
  "tempfile",
  "thiserror",
  "tracing",
+ "waycapture-core",
  "wayland-backend",
  "wayland-client",
  "wayland-protocols",
  "wayland-protocols-wlr",
- "wayshot-core",
 ]
 
 [[package]]
@@ -2583,6 +2583,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "waycapture-core"
+version = "1.9.0"
+dependencies = [
+ "thiserror",
+]
+
+[[package]]
 name = "wayland-backend"
 version = "0.3.17"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2707,14 +2714,7 @@ dependencies = [
  "toml",
  "tracing",
  "tracing-subscriber",
- "wayshot-core",
-]
-
-[[package]]
-name = "wayshot-core"
-version = "1.9.0"
-dependencies = [
- "thiserror",
+ "waycapture-core",
 ]
 
 [[package]]

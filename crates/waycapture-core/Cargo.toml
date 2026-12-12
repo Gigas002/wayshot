@@ -1,5 +1,5 @@
 [package]
-name = "wayshot-core"
+name = "waycapture-core"
 description = "wayshot's domain: regions, transforms, pixel conversion, geometry parsing and color formatting, without IO"
 version.workspace = true
 authors.workspace = true

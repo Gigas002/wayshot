@@ -14,10 +14,10 @@ use rustix::{
     fs::{self, SealFlags},
     io, shm,
 };
+use waycapture_core::{ColorFormat, extract_frame_pixels};
 use wayland_client::protocol::{
     wl_buffer::WlBuffer, wl_output, wl_shm::Format, wl_shm_pool::WlShmPool,
 };
-use wayshot_core::{ColorFormat, extract_frame_pixels};
 
 use crate::{
     Error, Result,

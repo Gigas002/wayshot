@@ -57,7 +57,7 @@ flate2.workspace = true
 tracing.workspace = true
 tracing-subscriber = { workspace = true, optional = true }
 
-wayshot-core.workspace = true
+waycapture-core.workspace = true
 libwayshot.workspace = true
 
 clap.workspace = true

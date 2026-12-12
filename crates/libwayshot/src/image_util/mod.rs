@@ -1,8 +1,8 @@
 //! Resizing captured output images for mixed-DPI compositing, delegating filter and size
-//! selection to [`wayshot_core::resize_plan`].
+//! selection to [`waycapture_core::resize_plan`].
 
 use image::{DynamicImage, imageops::FilterType};
-use wayshot_core::{ResizeFilter, Size, resize_plan};
+use waycapture_core::{ResizeFilter, Size, resize_plan};
 
 #[cfg(test)]
 mod tests;

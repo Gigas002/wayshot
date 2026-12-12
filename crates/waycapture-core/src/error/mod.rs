@@ -1,11 +1,11 @@
-//! Domain errors for `wayshot-core`.
+//! Domain errors for `waycapture-core`.
 
 use thiserror::Error;
 
 #[cfg(test)]
 mod tests;
 
-/// Errors returned by pure domain operations in `wayshot-core`.
+/// Errors returned by pure domain operations in `waycapture-core`.
 #[derive(Debug, Error, Clone, PartialEq, Eq)]
 pub enum CoreError {
     /// No outputs were provided where at least one is required.

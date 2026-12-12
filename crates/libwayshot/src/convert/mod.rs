@@ -1,9 +1,9 @@
 //! In-place conversion from Wayland `wl_shm::Format` buffers to `image::ColorType`,
-//! delegating the pixel math to [`wayshot_core::pixel`].
+//! delegating the pixel math to [`waycapture_core::pixel`].
 
 use image::ColorType;
+use waycapture_core::{ColorFormat, PixelFormat, convert_inplace};
 use wayland_client::protocol::wl_shm;
-use wayshot_core::{ColorFormat, PixelFormat, convert_inplace};
 
 #[cfg(test)]
 mod tests;

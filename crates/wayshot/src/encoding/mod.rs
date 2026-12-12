@@ -14,7 +14,7 @@ use image::{
 #[cfg(feature = "jxl")]
 use jxl_encoder::{LosslessConfig, LossyConfig, PixelLayout};
 use serde::{Deserialize, Serialize};
-use wayshot_core::strip_opaque_alpha;
+use waycapture_core::strip_opaque_alpha;
 
 use crate::error::AppError;
 

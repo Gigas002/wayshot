@@ -2,13 +2,13 @@
 
 use std::fmt::Display;
 
+use waycapture_core::{LogicalRegion, Position, Size, Transform};
 use wayland_client::protocol::{wl_output, wl_output::WlOutput};
-use wayshot_core::{LogicalRegion, Position, Size, Transform};
 
 #[cfg(all(test, unix))]
 mod tests;
 
-/// Converts a Wayland `wl_output::Transform` to [`wayshot_core::Transform`].
+/// Converts a Wayland `wl_output::Transform` to [`waycapture_core::Transform`].
 pub(crate) fn wl_transform_to_core(transform: wl_output::Transform) -> Transform {
     match transform {
         wl_output::Transform::Normal => Transform::Normal,
