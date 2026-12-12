@@ -2,7 +2,7 @@ wayshot(1) "github.com/waycrate/wayshot" "General Commands Manual"
 
 # NAME
 
-Wayshot - Screenshot tool for compositors implementing zwlr_screencopy_v1 such as sway and river
+Wayshot - Screenshot tool for Wayland compositors implementing ext-image-copy-capture-v1
 
 # SYNOPSIS
 
@@ -147,7 +147,12 @@ add others with *--features*, or build a reduced set with *--no-default-features
 
 	cargo build --no-default-features --features logger
 
-Available features: *avif*, *completions*, *jpeg*, *jxl*, *jxl-libjxl*, *logger*, *notifications*, *pnm*, *qoi*, *webp*
+Available features: *avif*, *completions*, *jpeg*, *jxl*, *jxl-libjxl*, *kwin*, *logger*, *notifications*, *pnm*, *qoi*, *webp*
+
+With *kwin*, wayshot captures on KDE, which has no ext-image-copy-capture-v1, through
+KWin's ScreenShot2 D-Bus interface; KWin lists no windows there, so *--list-toplevels* is
+empty and *--choose-toplevel* fails. KWin may answer only programs whose .desktop file
+grants it: *make install FEATURES=kwin* installs one.
 
 # EXIT STATUS
 
