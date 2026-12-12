@@ -12,9 +12,9 @@ pub struct ScreenInfo {
     /// The top-left corner in the layout (logical).
     pub position: Position,
     /// The logical size.
-    pub screen_size: Size,
+    pub screen_size: Size<i32>,
     /// The current mode's size (physical pixels).
-    pub output_size: Size,
+    pub output_size: Size<i32>,
     /// The connector name (`DP-1`).
     pub name: String,
     /// The compositor's description (make, model).
@@ -23,12 +23,12 @@ pub struct ScreenInfo {
 
 impl ScreenInfo {
     /// The mode's size, in physical pixels.
-    pub fn get_wloutput_size(&self) -> Size {
+    pub fn get_wloutput_size(&self) -> Size<i32> {
         self.output_size
     }
 
     /// The logical size.
-    pub fn get_size(&self) -> Size {
+    pub fn get_size(&self) -> Size<i32> {
         self.screen_size
     }
 

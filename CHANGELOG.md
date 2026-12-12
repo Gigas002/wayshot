@@ -23,6 +23,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+
+- waycapture-core: `Position` is generic (`Position<f64>` for a pointer between pixels;
+  `i32` stays the default) and `Size` converts from a tuple. waysip-core uses both instead
+  of its own `Position` and `Size`, whose `T` defaulted to `i32` (`Size` now defaults to
+  `u32`).
 - waycapture-wayland: outputs come from smithay-client-toolkit's `OutputState` on one
   long-lived registry queue, so `refresh_outputs` sees outputs plugged in or unplugged since
   the connection opened. Without `zxdg_output_manager_v1` v3 the connection now fails with

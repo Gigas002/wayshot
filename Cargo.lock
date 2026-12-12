@@ -2922,6 +2922,7 @@ name = "waysip-core"
 version = "0.9.0"
 dependencies = [
  "thiserror",
+ "waycapture-core",
 ]
 
 [[package]]

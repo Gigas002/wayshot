@@ -118,3 +118,17 @@ fn display_formats_match_expected_text() {
         "(0, 0) (50x60) relative to (10, 20) (300x400)"
     );
 }
+
+#[test]
+fn a_size_comes_from_a_tuple_and_a_position_takes_floats() {
+    let size: Size<i32> = (10, -20).into();
+    assert_eq!(
+        size,
+        Size {
+            width: 10,
+            height: -20
+        }
+    );
+    let pointer = Position { x: 0.5, y: 1.25 };
+    assert_eq!((pointer.x, pointer.y), (0.5, 1.25));
+}

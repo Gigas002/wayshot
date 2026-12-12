@@ -1,39 +1,12 @@
-//! Points, sizes and boxes, in logical pixels of the output layout.
+//! Boxes, in logical pixels of the output layout, over `waycapture-core`'s points and
+//! sizes.
 
 use crate::error::BoxInfoError;
 
 #[cfg(test)]
 mod tests;
 
-/// A point.
-#[derive(Debug, Copy, Clone, PartialEq)]
-pub struct Position<T = i32> {
-    /// Rightwards.
-    pub x: T,
-    /// Downwards.
-    pub y: T,
-}
-
-/// A size.
-#[derive(Debug, Copy, Clone, PartialEq)]
-pub struct Size<T = i32> {
-    /// Across.
-    pub width: T,
-    /// Down.
-    pub height: T,
-}
-
-impl<T> From<(T, T)> for Size<T>
-where
-    T: Copy,
-{
-    fn from(value: (T, T)) -> Self {
-        Self {
-            width: value.0,
-            height: value.1,
-        }
-    }
-}
+pub use waycapture_core::{Position, Size};
 
 /// A rectangle by two corners: a predefined box, or what a selection spans. The corners
 /// aren't ordered: `end` may be left of or above `start`.

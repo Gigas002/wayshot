@@ -105,7 +105,7 @@ impl AreaInfo {
     }
 
     /// The size, truncated.
-    pub fn size(&self) -> Size {
+    pub fn size(&self) -> Size<i32> {
         Size {
             width: self.width(),
             height: self.height(),

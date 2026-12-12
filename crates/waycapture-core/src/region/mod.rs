@@ -9,13 +9,14 @@ use crate::error::CoreError;
 #[cfg(test)]
 mod tests;
 
-/// A 2D point in logical or pixel coordinates.
+/// A 2D point in logical or pixel coordinates: whole pixels by default, `Position<f64>`
+/// for a pointer between pixels.
 #[derive(Debug, Copy, Clone, PartialEq, Eq, Hash, Default)]
-pub struct Position {
-    /// Horizontal coordinate.
-    pub x: i32,
-    /// Vertical coordinate.
-    pub y: i32,
+pub struct Position<T = i32> {
+    /// Horizontal coordinate, rightwards.
+    pub x: T,
+    /// Vertical coordinate, downwards.
+    pub y: T,
 }
 
 /// A 2D size.
@@ -25,6 +26,12 @@ pub struct Size<T = u32> {
     pub width: T,
     /// Height.
     pub height: T,
+}
+
+impl<T> From<(T, T)> for Size<T> {
+    fn from((width, height): (T, T)) -> Self {
+        Self { width, height }
+    }
 }
 
 /// A rectangle in an unspecified coordinate system.

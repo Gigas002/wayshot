@@ -1,18 +1,6 @@
 use super::*;
 
 #[test]
-fn size_from_tuple() {
-    let size: Size = (10, 20).into();
-    assert_eq!(
-        size,
-        Size {
-            width: 10,
-            height: 20
-        }
-    );
-}
-
-#[test]
 fn a_box_is_its_corner_and_size() {
     let b = BoxInfo::get_box_from_str("10,20 100x50").unwrap();
     assert_eq!(
