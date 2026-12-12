@@ -230,6 +230,10 @@ impl KWin {
             )
             .env("DBUS_SESSION_BUS_ADDRESS", bus)
             .env("QT_QPA_PLATFORM", "offscreen");
+        // Under cargo-llvm-cov, the programs' coverage counts too.
+        if let Some(profile) = std::env::var_os("LLVM_PROFILE_FILE") {
+            command.env("LLVM_PROFILE_FILE", profile);
+        }
         command
     }
 
@@ -250,7 +254,8 @@ impl KWin {
     }
 
     /// `program` on this KWin and bus (`WAYLAND_DISPLAY`, `DBUS_SESSION_BUS_ADDRESS`), with
-    /// a `.desktop` file granting it ScreenShot2.
+    /// a `.desktop` file granting it ScreenShot2, forwarding `LLVM_PROFILE_FILE` under
+    /// cargo-llvm-cov.
     ///
     /// # Panics
     ///

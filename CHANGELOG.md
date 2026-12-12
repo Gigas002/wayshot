@@ -283,6 +283,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- waycapture-kwin's test KWin forwards `LLVM_PROFILE_FILE`, so `scripts/coverage.sh` counts
+  the programs run on it.
 - On a compositor without ext-image-copy-capture (KDE, GNOME), every binary said "bind
   error: the requested global was not found in the registry": it now names the protocol
   (`Cannot find required wayland protocol: ext_image_copy_capture_manager_v1`).
