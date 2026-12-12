@@ -18,8 +18,9 @@ pub(crate) fn from_shm(shm: wl_shm::Format) -> Option<PixelFormat> {
 
 /// The modifiers in a `dmabuf_format` event's array: native-endian `u64`s.
 pub(crate) fn modifiers(bytes: &[u8]) -> Vec<u64> {
-    bytes
-        .chunks_exact(8)
-        .map(|chunk| u64::from_ne_bytes(chunk.try_into().unwrap_or_default()))
+    let (chunks, _) = bytes.as_chunks::<8>();
+    chunks
+        .iter()
+        .map(|&chunk| u64::from_ne_bytes(chunk))
         .collect()
 }
