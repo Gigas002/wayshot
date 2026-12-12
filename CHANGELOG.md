@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+
+- waycapture-core: `Frame` (a captured buffer in the compositor's format, its transform,
+  crop and place in the layout, over any memory) and `Frame::into_pixels`, which reads it
+  upright, cropped and packed as `Pixels`.
 - waycapture-wayland `testing`: `Sway::window` opens a mapped xdg-shell window in the private
   sway, for live tests of the toplevel list and toplevel capture.
 - waycapture-wayland `testing`: `Sway::start_gpu` and `sway_gpu_or_skip!` start a private

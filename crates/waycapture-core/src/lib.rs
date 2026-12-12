@@ -1,6 +1,6 @@
 //! `waycapture-core`: pure domain types and algorithms for wayshot, without IO or Wayland.
 //!
-//! Covers outputs as plain values, logical and embedded regions, slurp geometry parsing, output transforms and
+//! Covers outputs and captured frames as plain values, logical and embedded regions, slurp geometry parsing, output transforms and
 //! scale math, SHM pixel conversion and stride-aware extraction/cropping, resize filter
 //! selection, opaque alpha stripping, and pixel color formatting.
 
@@ -9,6 +9,7 @@
 
 pub mod color;
 pub mod error;
+pub mod frame;
 pub mod output;
 pub mod pixel;
 pub mod region;
@@ -16,6 +17,7 @@ pub mod transform;
 
 pub use color::{ColorOutput, format_pixel, rgb_to_hsl};
 pub use error::CoreError;
+pub use frame::{Frame, Pixels};
 pub use output::OutputInfo;
 pub use pixel::{
     ColorFormat, PixelFormat, ResizeFilter, convert_inplace, extract_frame_pixels, resize_plan,
