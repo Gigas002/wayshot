@@ -1,0 +1,18 @@
+[package]
+name = "waypicker-core"
+description = "waypicker's domain: the color type, its output formats and conversions, the point to pick, without IO"
+version.workspace = true
+authors.workspace = true
+edition.workspace = true
+license = "BSD-2-Clause"
+repository.workspace = true
+homepage.workspace = true
+keywords.workspace = true
+readme = "README.md"
+
+[dependencies]
+waycapture-core.workspace = true
+thiserror.workspace = true
+
+[lints]
+workspace = true

@@ -31,6 +31,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 
+- New crate `waypicker-core` (BSD-2-Clause): the color module leaves waycapture-core as
+  `Color` (`hsl`, `format`) and `ColorOutput` (named `plain`, `hex`, `hexalpha`, `rgb`,
+  `rgba`, `hsl`), with `parse_point` (`X,Y` or `X,Y WxH`) and the `PixelSource` port.
+  waycapture-core no longer has `ColorOutput`, `format_pixel` or `rgb_to_hsl`.
+
 - New crate `wayshot-core`: wayshot's encoding formats, their codecs and encoder settings
   move there from the binary (its `jpeg`, `pnm`, `qoi`, `webp`, `avif`, `jxl` and
   `jxl-libjxl` features turn on wayshot-core's). `--help` and completions are unchanged.

@@ -1,6 +1,6 @@
 [package]
 name = "waycapture-core"
-description = "wayshot's domain: regions, transforms, pixel conversion, geometry parsing and color formatting, without IO"
+description = "The capture families' domain: regions, transforms, outputs, frames and pixel conversion, geometry parsing, without IO"
 version.workspace = true
 authors.workspace = true
 edition.workspace = true

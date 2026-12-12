@@ -2,12 +2,11 @@
 //!
 //! Covers outputs and captured frames as plain values, logical and embedded regions, slurp geometry parsing, output transforms and
 //! scale math, SHM pixel conversion and stride-aware extraction/cropping, resize filter
-//! selection, opaque alpha stripping, and pixel color formatting.
+//! selection and opaque alpha stripping.
 
 #![forbid(unsafe_code)]
 #![warn(missing_docs)]
 
-pub mod color;
 #[cfg(feature = "image")]
 pub mod compose;
 pub mod error;
@@ -17,7 +16,6 @@ pub mod pixel;
 pub mod region;
 pub mod transform;
 
-pub use color::{ColorOutput, format_pixel, rgb_to_hsl};
 pub use error::CoreError;
 pub use frame::{Frame, Pixels};
 pub use output::OutputInfo;

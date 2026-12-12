@@ -2,7 +2,7 @@
 
 The domain layer of [wayshot](https://github.com/waycrate/wayshot): pure geometry,
 regions, output transforms, SHM pixel format conversion, stride-aware row extraction and
-cropping, resize filter planning, slurp geometry parsing, and pixel color formatting.
+cropping, resize filter planning and slurp geometry parsing.
 
 ## Layer and dependencies
 
