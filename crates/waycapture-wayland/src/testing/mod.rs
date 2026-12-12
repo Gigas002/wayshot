@@ -3,8 +3,9 @@
 //! Each test starts its own `sway` in a private temporary runtime directory, so tests run
 //! in parallel and never touch the desktop session (`WAYLAND_DISPLAY` is ignored). At most
 //! one sway per two CPUs runs at once across test processes via lock files in a shared
-//! slots directory (`CARGO_TARGET_TMPDIR`). Without `sway`, tests skip unless
-//! `WAYSHOT_LIVE_TESTS=1` (as in CI), where missing `sway` fails the test.
+//! slots directory (`CARGO_TARGET_TMPDIR`). Without `sway`, tests skip unless a family's
+//! live-test variable is `1` (`WAYSHOT_LIVE_TESTS` or `WAYSIP_LIVE_TESTS`, as in CI), where
+//! missing `sway` fails the test.
 
 use std::os::unix::net::UnixStream;
 use std::path::{Path, PathBuf};
@@ -87,6 +88,14 @@ pub fn render_node() -> Option<PathBuf> {
     })
 }
 
+/// Whether live tests must run rather than skip: `WAYSHOT_LIVE_TESTS=1` or
+/// `WAYSIP_LIVE_TESTS=1`, as in CI.
+pub fn live_tests_required() -> bool {
+    ["WAYSHOT_LIVE_TESTS", "WAYSIP_LIVE_TESTS"]
+        .iter()
+        .any(|name| std::env::var_os(name).is_some_and(|v| v == "1"))
+}
+
 /// Polls `f` until it returns `Some`, for up to 10 seconds.
 ///
 /// # Panics
@@ -103,7 +112,12 @@ pub fn wait_for<T>(what: &str, mut f: impl FnMut() -> Option<T>) -> T {
     }
 }
 
-fn check_tool(tool: &str) -> std::io::Result<()> {
+/// Whether `tool` runs (`tool --version`).
+///
+/// # Errors
+///
+/// When it can't be started or fails.
+pub fn check_tool(tool: &str) -> std::io::Result<()> {
     Command::new(tool)
         .arg("--version")
         .stdout(Stdio::null())
@@ -156,11 +170,11 @@ pub struct Sway {
 
 impl Sway {
     /// Starts headless sway with `outputs` config lines, or returns `None` when `sway` is
-    /// missing (unless `WAYSHOT_LIVE_TESTS=1`).
+    /// missing (unless [`live_tests_required`]).
     ///
     /// # Panics
     ///
-    /// When sway exits early or times out, or when `WAYSHOT_LIVE_TESTS=1` and `sway` is
+    /// When sway exits early or times out, or when [`live_tests_required`] and `sway` is
     /// missing.
     pub fn start(outputs: &[&str], slots: &Path) -> Option<Self> {
         Self::start_with(outputs, slots, None)
@@ -182,11 +196,11 @@ impl Sway {
     }
 
     fn start_with(outputs: &[&str], slots: &Path, gpu: Option<&Path>) -> Option<Self> {
-        let required = std::env::var_os("WAYSHOT_LIVE_TESTS").is_some_and(|v| v == "1");
+        let required = live_tests_required();
         if let Err(err) = check_tool("sway") {
             assert!(
                 !required,
-                "WAYSHOT_LIVE_TESTS=1 but sway could not run: {err}"
+                "live tests are required but sway could not run: {err}"
             );
             eprintln!("skipped: sway is needed for live tests ({err})");
             return None;

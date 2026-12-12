@@ -16,7 +16,7 @@ readme = "README.md"
 default = []
 # A private headless sway, a virtual pointer and keyboard and `grim`, for other crates'
 # live tests (`testing`).
-testing = ["dep:tempfile", "dep:wayland-protocols-misc", "dep:rustix"]
+testing = ["waycapture-wayland/testing", "dep:wayland-protocols-misc", "dep:rustix"]
 
 [dependencies]
 waysip-core.workspace = true
@@ -27,7 +27,6 @@ smithay-client-toolkit.workspace = true
 wayland-client.workspace = true
 wayland-protocols = { version = "0.32", default-features = false, features = ["unstable", "staging", "client"] }
 wayland-protocols-wlr = { version = "0.3", default-features = false, features = ["client"] }
-tempfile = { workspace = true, optional = true }
 wayland-protocols-misc = { workspace = true, optional = true }
 
 [dev-dependencies]

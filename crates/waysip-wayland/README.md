@@ -20,6 +20,6 @@ What it may depend on: [crates/README.md](../README.md).
 | `buffer` | `Buffer`: a surface's pixels in an anonymous file shared with the compositor (the crate's one `unsafe`, the map) |
 | `cursor` | The crosshair or the default cursor |
 | `error` | `WaylandError` |
-| `testing` | (feature `testing`) The fake compositor for live tests: a private headless sway, a virtual pointer and keyboard, `grim` |
+| `testing` | (feature `testing`) Additions to `waycapture-wayland`'s headless sway for live tests: output layouts, a virtual pointer and keyboard, `grim` (`SwayExt`) |
 
 Features: `testing`, for other crates' live tests (`sway_or_skip!`).

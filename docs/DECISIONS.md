@@ -302,3 +302,14 @@ merely starts earlier. The live tests (configure, resize, hot-plug, unplug) pass
 **Cost**: `cargo install wayshot` / `waysip` keep installing the published 1.7.1 / 0.7.0;
 `deploy_wayshot.yml` can't release until it publishes `wayshot-core` and `wayshot-app`
 first; waycast needs another crates.io name before it is ever published.
+
+## 2026-12-12 One headless sway harness, either family's live-test variable
+
+**Decision** (mine, within Next 2): waysip-wayland's `testing` keeps only what waysip adds
+(output layouts, `grim`, virtual input, as the `SwayExt` trait) over
+`waycapture_wayland::testing::Sway`. The shared harness treats sway as required when
+`WAYSHOT_LIVE_TESTS=1` or `WAYSIP_LIVE_TESTS=1`. **Why**: one harness, as the spec asks,
+without changing the variables CI and each crate's docs already use. **Alternatives**: one
+new family-neutral variable (CI, docs and habits change for no gain). **Cost**: a family
+added later appends its variable to `live_tests_required`.
+

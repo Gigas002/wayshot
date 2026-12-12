@@ -4,7 +4,7 @@
 use std::process::{Output, Stdio};
 
 use waysip_wayland::sway_or_skip;
-use waysip_wayland::testing::{self, Input, KEY_ESC, ONE, Sway};
+use waysip_wayland::testing::{self, Input, KEY_ESC, ONE, Sway, SwayExt as _};
 
 /// Runs waysip with `args` on `sway`, waits for its overlay, lets `drive` act, and returns
 /// how it ended.

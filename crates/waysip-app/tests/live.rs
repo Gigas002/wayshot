@@ -4,7 +4,7 @@
 
 use waysip_app::{AreaInfo, BoxInfo, SelectionType, WaySip};
 use waysip_wayland::sway_or_skip;
-use waysip_wayland::testing::{self, Input, KEY_ENTER, KEY_ESC, ONE, Sway, TWO};
+use waysip_wayland::testing::{self, Input, KEY_ENTER, KEY_ESC, ONE, Sway, SwayExt as _, TWO};
 
 /// Builds and runs `waysip` on its own thread over a connection to `sway`, waits for the
 /// overlay, lets `drive` act, and returns the result once the selection ends, after

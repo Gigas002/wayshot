@@ -1,20 +1,14 @@
-//! The fake compositor for live tests (the `testing` feature): a headless sway to select
-//! on, a virtual pointer and keyboard to select with, and `grim` to read back what is on
-//! screen.
+//! waysip's additions to `waycapture-wayland`'s headless sway for live tests (the
+//! `testing` feature): output layouts, `grim` to read back what is on screen, and a
+//! virtual pointer and keyboard to select with.
 //!
-//! Each test starts its own sway in a private runtime directory, so tests run in parallel
-//! and never touch the session they are started from (`WAYLAND_DISPLAY` is ignored). At
-//! most one sway per two CPUs runs at once, across every test process (a slot, a lock
-//! file), so the waits below time a compositor, not a saturated machine. Without `sway` or
-//! `grim` the tests are skipped, unless `WAYSIP_LIVE_TESTS=1` (as in CI), where that is a
-//! failure.
+//! Without `sway` or `grim` the tests are skipped, unless live tests are required
+//! (`WAYSIP_LIVE_TESTS=1`, as in CI), where that is a failure.
 
 use std::io::Write as _;
 use std::os::fd::AsFd;
-use std::os::unix::net::UnixStream;
-use std::path::{Path, PathBuf};
-use std::process::{Child, Command, Stdio};
-use std::time::{Duration, Instant};
+use std::path::Path;
+use std::process::Command;
 
 use wayland_client::protocol::{wl_pointer, wl_registry, wl_seat};
 use wayland_client::{Connection, Dispatch, EventQueue, QueueHandle, delegate_noop};
@@ -26,6 +20,8 @@ use wayland_protocols_wlr::virtual_pointer::v1::client::{
     zwlr_virtual_pointer_manager_v1::ZwlrVirtualPointerManagerV1,
     zwlr_virtual_pointer_v1::ZwlrVirtualPointerV1,
 };
+
+pub use waycapture_wayland::testing::{Sway, temp_home, wait_for};
 
 /// One output, 1280 x 720 at scale 1.
 pub const ONE: &[&str] = &["output HEADLESS-1 resolution 1280x720 position 0 0 scale 1"];
@@ -43,263 +39,82 @@ pub const KEY_ENTER: u32 = 28;
 /// The evdev code of Space.
 pub const KEY_SPACE: u32 = 57;
 
-/// Start a [`Sway`] with these output lines, or return from the test when the tools are
-/// missing. For integration tests: the slots are in cargo's `CARGO_TARGET_TMPDIR`.
+/// Start a [`Sway`] with these output lines, or return from the test when `sway` or `grim`
+/// is missing. For integration tests: the slots are in cargo's `CARGO_TARGET_TMPDIR`.
 #[macro_export]
 macro_rules! sway_or_skip {
     ($outputs:expr) => {
-        match $crate::testing::Sway::start($outputs, env!("CARGO_TARGET_TMPDIR").as_ref()) {
+        match $crate::testing::start($outputs, env!("CARGO_TARGET_TMPDIR").as_ref()) {
             Some(sway) => sway,
             None => return,
         }
     };
 }
 
-/// Poll `f` until it returns `Some`, for up to 10 s.
+/// A sway with `outputs` (sway config lines) that `grim` can read back, or `None` without
+/// `sway` or `grim`. `slots` is a directory every test process shares.
 ///
 /// # Panics
 ///
-/// After 10 s, naming `what`.
-pub fn wait_for<T>(what: &str, mut f: impl FnMut() -> Option<T>) -> T {
-    let deadline = Instant::now() + Duration::from_secs(10);
-    loop {
-        if let Some(v) = f() {
-            return v;
-        }
-        assert!(Instant::now() < deadline, "timed out waiting for {what}");
-        std::thread::sleep(Duration::from_millis(20));
+/// As [`Sway::start`], and without `grim` when live tests are required.
+pub fn start(outputs: &[&str], slots: &Path) -> Option<Sway> {
+    if let Err(err) = waycapture_wayland::testing::check_tool("grim") {
+        assert!(
+            !waycapture_wayland::testing::live_tests_required(),
+            "live tests are required but grim could not run: {err}"
+        );
+        eprintln!("skipped: grim is needed for waysip's live tests ({err})");
+        return None;
     }
+    let sway = Sway::start(outputs, slots)?;
+    // Ready once grim reads the layout back.
+    wait_for("grim to read sway back", || {
+        try_screenshot(&sway).filter(|shot| shot.width > 0)
+    });
+    Some(sway)
 }
 
-fn check_tool(tool: &str) -> std::io::Result<()> {
-    Command::new(tool)
-        .arg("--version")
-        .stdout(Stdio::null())
-        .stderr(Stdio::null())
-        .status()
-        .map(|_| ())
-}
-
-/// One of a few lock files in a directory shared by the tests (cargo's temp directory):
-/// holding one is permission to run a sway. Waiting for it is not timed.
-#[derive(Debug)]
-struct Slot {
-    _lock: std::fs::File,
-}
-
-impl Slot {
-    fn take(dir: &Path) -> Self {
-        use std::sync::atomic::{AtomicUsize, Ordering};
-        static NEXT: AtomicUsize = AtomicUsize::new(0);
-
-        let slots = std::thread::available_parallelism().map_or(2, |n| (n.get() / 2).max(2));
-        let open = |i: usize| {
-            std::fs::OpenOptions::new()
-                .create(true)
-                .truncate(false)
-                .write(true)
-                .open(dir.join(format!("live-slot-{i}")))
-                .expect("a slot file")
-        };
-        for i in 0..slots {
-            let file = open(i);
-            if file.try_lock().is_ok() {
-                return Self { _lock: file };
-            }
-        }
-        // All taken: queue on one, spread by process and test.
-        let i = (std::process::id() as usize + NEXT.fetch_add(1, Ordering::Relaxed)) % slots;
-        let file = open(i);
-        file.lock().expect("a slot");
-        Self { _lock: file }
-    }
-}
-
-/// A headless sway in a temporary runtime directory, killed on drop.
-#[derive(Debug)]
-pub struct Sway {
-    child: Child,
-    runtime: tempfile::TempDir,
-    /// The socket's name in the runtime directory (`wayland-1`).
-    pub display: String,
-    /// Held until sway is gone (fields drop after `Drop::drop`).
-    _slot: Slot,
-}
-
-impl Sway {
-    /// Starts sway with `outputs` (sway config lines), or `None` without sway and grim.
-    /// `slots` is a directory every test process shares.
-    ///
-    /// # Panics
-    ///
-    /// When sway exits or doesn't start in time, and without sway or grim when
-    /// `WAYSIP_LIVE_TESTS=1`.
-    pub fn start(outputs: &[&str], slots: &Path) -> Option<Self> {
-        let required = std::env::var_os("WAYSIP_LIVE_TESTS").is_some_and(|v| v == "1");
-        if let Err(err) = check_tool("sway").and_then(|()| check_tool("grim")) {
-            assert!(
-                !required,
-                "WAYSIP_LIVE_TESTS=1 but sway or grim could not run: {err}"
-            );
-            eprintln!("skipped: sway and grim are needed for live tests ({err})");
-            return None;
-        }
-        let slot = Slot::take(slots);
-        let runtime = tempfile::Builder::new()
-            .prefix("waysip-live")
-            .tempdir()
-            .unwrap();
-        let conf = runtime.path().join("sway.conf");
-        std::fs::write(&conf, format!("{}\nxwayland disable\n", outputs.join("\n"))).unwrap();
-        let log = std::fs::File::create(runtime.path().join("sway.log")).unwrap();
-        let child = Command::new("sway")
-            .arg("-c")
-            .arg(&conf)
-            .env_remove("WAYLAND_DISPLAY")
-            .env_remove("WAYLAND_SOCKET")
-            .env_remove("DISPLAY")
-            .env_remove("SWAYSOCK")
-            .env("XDG_RUNTIME_DIR", runtime.path())
-            .env("WLR_BACKENDS", "headless")
-            .env("WLR_RENDERER", "pixman")
-            .env("WLR_LIBINPUT_NO_DEVICES", "1")
-            .env("WLR_HEADLESS_OUTPUTS", outputs.len().to_string())
-            .stdin(Stdio::null())
-            .stdout(Stdio::null())
-            .stderr(log)
-            .spawn()
-            .expect("spawn sway");
-        let mut sway = Self {
-            child,
-            runtime,
-            display: String::new(),
-            _slot: slot,
-        };
-        let dir = sway.runtime.path().to_owned();
-        sway.display = wait_for("sway's socket", || {
-            if let Ok(Some(status)) = sway.child.try_wait() {
-                panic!("sway exited ({status}):\n{}", sway.log());
-            }
-            std::fs::read_dir(&dir)
-                .ok()?
-                .flatten()
-                .map(|e| e.file_name().to_string_lossy().into_owned())
-                .find(|n| n.starts_with("wayland-") && !n.ends_with(".lock"))
-        });
-        // Ready once every output is there to capture.
-        let n = outputs.len();
-        wait_for("sway's outputs", || {
-            let shot = sway.try_screenshot()?;
-            (shot.width > 0 && n > 0).then_some(())
-        });
-        Some(sway)
-    }
-
-    /// The private runtime directory (`XDG_RUNTIME_DIR` for clients).
-    pub fn runtime_dir(&self) -> &Path {
-        self.runtime.path()
-    }
-
-    /// sway's log so far.
-    pub fn log(&self) -> String {
-        std::fs::read_to_string(self.runtime.path().join("sway.log")).unwrap_or_default()
-    }
-
-    /// A new client connection to this sway.
-    ///
-    /// # Panics
-    ///
-    /// When the socket refuses.
-    pub fn connect(&self) -> Connection {
-        let stream = UnixStream::connect(self.runtime.path().join(&self.display)).unwrap();
-        Connection::from_socket(stream).unwrap()
-    }
-
-    /// A command that runs as a client of this sway only, with `home` as its home.
-    pub fn command(&self, program: impl AsRef<std::ffi::OsStr>, home: &Path) -> Command {
-        let mut cmd = Command::new(program);
-        cmd.env_clear()
-            .env("PATH", std::env::var_os("PATH").unwrap_or_default())
-            .env("HOME", home)
-            .env("XDG_CACHE_HOME", home.join("cache"))
-            .env("XDG_CONFIG_HOME", home.join("config"))
-            .env("XDG_RUNTIME_DIR", self.runtime.path())
-            .env("WAYLAND_DISPLAY", &self.display);
-        if let Some(profile) = std::env::var_os("LLVM_PROFILE_FILE") {
-            cmd.env("LLVM_PROFILE_FILE", profile);
-        }
-        cmd
-    }
-
-    fn try_screenshot(&self) -> Option<Image> {
-        let out = Command::new("grim")
-            .args(["-t", "ppm", "-"])
-            .env_remove("WAYLAND_SOCKET")
-            .env("XDG_RUNTIME_DIR", self.runtime.path())
-            .env("WAYLAND_DISPLAY", &self.display)
-            .output()
-            .ok()?;
-        out.status.success().then(|| Image::from_ppm(&out.stdout))
-    }
-
+/// What waysip's live tests do with a [`Sway`].
+pub trait SwayExt {
     /// The whole layout, read back with `grim`.
     ///
     /// # Panics
     ///
     /// When grim fails.
-    pub fn screenshot(&self) -> Image {
-        self.try_screenshot()
-            .unwrap_or_else(|| panic!("grim failed; sway log:\n{}", self.log()))
-    }
+    fn screenshot(&self) -> Image;
 
     /// Waits until the screen differs from `before`: an overlay was mapped (or unmapped).
-    pub fn wait_for_change(&self, before: &Image) {
+    fn wait_for_change(&self, before: &Image);
+
+    /// A virtual pointer and keyboard on this sway's seat.
+    fn input(&self, layout: (u32, u32)) -> Input;
+}
+
+impl SwayExt for Sway {
+    fn screenshot(&self) -> Image {
+        try_screenshot(self).unwrap_or_else(|| panic!("grim failed; sway log:\n{}", self.log()))
+    }
+
+    fn wait_for_change(&self, before: &Image) {
         wait_for("the screen to change", || {
             (self.screenshot() != *before).then_some(())
         });
     }
 
-    /// A virtual pointer and keyboard on this sway's seat.
-    pub fn input(&self, layout: (u32, u32)) -> Input {
+    fn input(&self, layout: (u32, u32)) -> Input {
         Input::connect(self.connect(), layout)
-    }
-
-    /// Runs `swaymsg` against this private sway instance.
-    ///
-    /// # Panics
-    ///
-    /// When the IPC socket is missing or `swaymsg` fails.
-    pub fn swaymsg(&self, args: &[&str]) {
-        let sock = std::fs::read_dir(self.runtime.path())
-            .unwrap()
-            .flatten()
-            .map(|e| e.path())
-            .find(|p| {
-                p.file_name()
-                    .and_then(|n| n.to_str())
-                    .is_some_and(|n| n.starts_with("sway-ipc.") && n.ends_with(".sock"))
-            })
-            .expect("sway IPC socket");
-        let out = Command::new("swaymsg")
-            .args(args)
-            .env_clear()
-            .env("PATH", std::env::var_os("PATH").unwrap_or_default())
-            .env("SWAYSOCK", sock)
-            .output()
-            .expect("run swaymsg");
-        assert!(
-            out.status.success(),
-            "swaymsg {args:?} failed: {}",
-            String::from_utf8_lossy(&out.stderr)
-        );
     }
 }
 
-impl Drop for Sway {
-    fn drop(&mut self) {
-        let _ = self.child.kill();
-        let _ = self.child.wait();
-    }
+fn try_screenshot(sway: &Sway) -> Option<Image> {
+    let out = Command::new("grim")
+        .args(["-t", "ppm", "-"])
+        .env_remove("WAYLAND_SOCKET")
+        .env("XDG_RUNTIME_DIR", sway.runtime_dir())
+        .env("WAYLAND_DISPLAY", &sway.display)
+        .output()
+        .ok()?;
+    out.status.success().then(|| Image::from_ppm(&out.stdout))
 }
 
 /// An RGB image read back with `grim`.
@@ -510,15 +325,4 @@ impl Input {
         self.keyboard.key(t + 1, code, 0);
         self.sync();
     }
-}
-
-/// Where tests keep files: a temp dir per test.
-///
-/// # Panics
-///
-/// When it can't be made.
-pub fn temp_home() -> (tempfile::TempDir, PathBuf) {
-    let dir = tempfile::tempdir().unwrap();
-    let path = dir.path().to_owned();
-    (dir, path)
 }

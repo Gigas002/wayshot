@@ -2941,7 +2941,6 @@ version = "0.9.0"
 dependencies = [
  "rustix 1.1.6",
  "smithay-client-toolkit",
- "tempfile",
  "thiserror",
  "waycapture-wayland",
  "wayland-client",

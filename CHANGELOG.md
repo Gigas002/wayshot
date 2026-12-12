@@ -49,6 +49,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   for `wl_buffer`s, and `connect` / `globals::missing` reach the compositor; waycapture's
   owned frame pools and waysip-wayland's surface buffers and connection use them. A frame
   whose byte size doesn't fit wl_shm's `i32` is now `Error::BufferTooSmall` up front.
+- waysip-wayland `testing` runs on waycapture-wayland's headless sway: its own `Sway` is gone
+  (re-exported from `waycapture_wayland::testing`), `testing::start` adds the `grim` check,
+  and `screenshot`, `wait_for_change` and `input` come from the `SwayExt` trait. The shared
+  harness requires sway when `WAYSHOT_LIVE_TESTS=1` or `WAYSIP_LIVE_TESTS=1`
+  (`testing::live_tests_required`).
 - waycapture-wayland: outputs come from smithay-client-toolkit's `OutputState` on one
   long-lived registry queue, so `refresh_outputs` sees outputs plugged in or unplugged since
   the connection opened. Without `zxdg_output_manager_v1` v3 the connection now fails with

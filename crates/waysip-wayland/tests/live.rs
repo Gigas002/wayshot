@@ -1,7 +1,7 @@
 //! The overlay on a private headless sway (the `testing` feature): its outputs, surfaces
 //! that show what is drawn, input as events, and nothing left after closing.
 
-use waysip_wayland::testing::{Input, KEY_ESC, ONE, Sway, TWO};
+use waysip_wayland::testing::{Input, KEY_ESC, ONE, Sway, SwayExt as _, TWO};
 use waysip_wayland::{Buffer, Event, Overlay, sway_or_skip};
 
 /// A canvas that fills its buffer with one opaque colour.
