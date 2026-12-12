@@ -2940,6 +2940,7 @@ version = "0.9.0"
 dependencies = [
  "memmap2",
  "rustix 1.1.6",
+ "smithay-client-toolkit",
  "tempfile",
  "thiserror",
  "wayland-client",

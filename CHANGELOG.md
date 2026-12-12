@@ -35,6 +35,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `DmabufState` (linux-dmabuf v3 to v5, bound with the connection). Without linux-dmabuf,
   `from_connection_with_dmabuf` and `try_init_dmabuf` fail with `Error::ProtocolNotFound`
   naming `zwp_linux_dmabuf_v1` instead of `Error::Bind`.
+- waysip-wayland: outputs come from smithay-client-toolkit's `OutputState`. An output
+  unplugged while the overlay shows keeps its index and last description. `Overlay::close`
+  no longer destroys the xdg-outputs: they stay bound, with the outputs, until the
+  connection closes.
 - wayshot: stdout has its own flag, `--stdout`; FILE is a path only, and `-` exits 2 naming
   `--stdout`. Outputs named on the command line replace the config's `[base] file` /
   `[base] stdout`: `wayshot --stdout` saves no file, `wayshot out.png --stdout` writes both.

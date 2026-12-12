@@ -1,13 +1,12 @@
 //! Outputs: each `wl_output` the compositor announces, with its xdg-output (where it is
-//! in the layout and how big, in logical pixels).
+//! in the layout and how big, in logical pixels), kept by smithay-client-toolkit.
 
-use wayland_client::globals::GlobalListContents;
-use wayland_client::protocol::{wl_output, wl_registry};
-use wayland_client::{Connection, Dispatch, Proxy, QueueHandle};
-use wayland_protocols::xdg::xdg_output::zv1::client::zxdg_output_v1;
+use smithay_client_toolkit::output::{OutputHandler, OutputState};
+use wayland_client::protocol::wl_output;
+use wayland_client::{Connection, QueueHandle};
 use waysip_core::{Position, ScreenInfo, Size};
 
-use crate::connection::State;
+use crate::connection::{Raw, State};
 
 #[cfg(test)]
 mod tests;
@@ -22,161 +21,96 @@ pub struct OutputInfo {
     pub scale: i32,
 }
 
-/// An output's xdg-output.
-#[derive(Debug)]
-pub(crate) struct Xdg {
-    pub proxy: zxdg_output_v1::ZxdgOutputV1,
-    pub size: Size,
-    pub position: Position,
-    pub name: String,
-    pub description: String,
-}
-
-/// A `wl_output` and what it said.
+/// An output the overlay announced, in announcement order: its index is its surface's.
 #[derive(Debug)]
 pub(crate) struct Output {
-    pub global_name: u32,
     pub wl: wl_output::WlOutput,
-    pub name: String,
-    pub description: String,
-    pub mode: Size,
-    pub scale: i32,
-    pub xdg: Option<Xdg>,
-    pub announced: bool,
+    /// What it was last described as; kept when it is unplugged, so indices stay put.
+    pub info: OutputInfo,
     pub has_surface: bool,
 }
 
-impl Output {
-    pub fn new(global_name: u32, wl: wl_output::WlOutput) -> Self {
-        Self {
-            global_name,
-            wl,
-            name: String::new(),
-            description: String::new(),
-            mode: Size {
-                width: 0,
-                height: 0,
+/// What the overlay needs of an output, once xdg-output has given it a usable logical
+/// size: `None` before.
+pub(crate) fn from_parts(
+    name: Option<String>,
+    description: Option<String>,
+    mode: Option<(i32, i32)>,
+    scale: i32,
+    logical_position: Option<(i32, i32)>,
+    logical_size: Option<(i32, i32)>,
+) -> Option<OutputInfo> {
+    let (width, height) = logical_size.filter(|&(w, h)| w > 0 && h > 0)?;
+    let (x, y) = logical_position.unwrap_or_default();
+    let (mode_width, mode_height) = mode.unwrap_or_default();
+    Some(OutputInfo {
+        screen: ScreenInfo {
+            position: Position { x, y },
+            screen_size: Size { width, height },
+            output_size: Size {
+                width: mode_width,
+                height: mode_height,
             },
-            scale: 1,
-            xdg: None,
-            announced: false,
-            has_surface: false,
-        }
-    }
-
-    /// What the overlay needs, once its xdg-output is known.
-    pub fn info(&self) -> Option<OutputInfo> {
-        let xdg = self.xdg.as_ref()?;
-        Some(OutputInfo {
-            screen: ScreenInfo {
-                position: xdg.position,
-                screen_size: xdg.size,
-                output_size: self.mode,
-                name: self.name.clone(),
-                description: self.description.clone(),
-            },
-            scale: self.scale.max(1),
-        })
-    }
-
-    /// Whether xdg-output has reported a usable logical size.
-    pub fn has_logical_size(&self) -> bool {
-        self.xdg
-            .as_ref()
-            .is_some_and(|x| x.size.width > 0 && x.size.height > 0)
-    }
+            name: name.unwrap_or_default(),
+            description: description.unwrap_or_default(),
+        },
+        scale: scale.max(1),
+    })
 }
 
-impl Dispatch<wl_registry::WlRegistry, GlobalListContents> for State {
-    fn event(
-        state: &mut Self,
-        registry: &wl_registry::WlRegistry,
-        event: wl_registry::Event,
-        _: &GlobalListContents,
-        _: &Connection,
-        qh: &QueueHandle<Self>,
-    ) {
-        if let wl_registry::Event::Global {
-            name,
-            interface,
-            version,
-        } = event
-            && interface == wl_output::WlOutput::interface().name
-            && !state.outputs.iter().any(|o| o.global_name == name)
-        {
-            let output = registry.bind::<wl_output::WlOutput, _, _>(name, version.min(4), qh, ());
-            let index = state.outputs.len();
-            state.outputs.push(Output::new(name, output));
-            state
-                .raw
-                .push_back(crate::connection::Raw::NewOutput(index));
+impl State {
+    /// `wl`'s description, once it is complete.
+    fn describe(&self, wl: &wl_output::WlOutput) -> Option<OutputInfo> {
+        let info = self.output_state.info(wl)?;
+        let mode = info.modes.iter().find(|mode| mode.current);
+        from_parts(
+            info.name,
+            info.description,
+            mode.map(|mode| mode.dimensions),
+            info.scale_factor,
+            info.logical_position,
+            info.logical_size,
+        )
+    }
+
+    /// Records `wl`'s description; a complete one announces a new output.
+    fn described(&mut self, wl: wl_output::WlOutput) {
+        let Some(info) = self.describe(&wl) else {
+            return;
+        };
+        match self.outputs.iter_mut().find(|o| o.wl == wl) {
+            Some(output) => output.info = info,
+            None => {
+                self.outputs.push(Output {
+                    wl,
+                    info,
+                    has_surface: false,
+                });
+                self.raw.push_back(Raw::OutputReady(self.outputs.len() - 1));
+            }
         }
     }
 }
 
-impl Dispatch<wl_output::WlOutput, ()> for State {
-    fn event(
-        state: &mut Self,
-        proxy: &wl_output::WlOutput,
-        event: wl_output::Event,
-        _: &(),
+impl OutputHandler for State {
+    fn output_state(&mut self) -> &mut OutputState {
+        &mut self.output_state
+    }
+
+    fn new_output(&mut self, _: &Connection, _: &QueueHandle<Self>, output: wl_output::WlOutput) {
+        self.described(output);
+    }
+
+    fn update_output(
+        &mut self,
         _: &Connection,
         _: &QueueHandle<Self>,
+        output: wl_output::WlOutput,
     ) {
-        let Some(index) = state.outputs.iter().position(|o| o.wl == *proxy) else {
-            return;
-        };
-        let output = &mut state.outputs[index];
-        match event {
-            wl_output::Event::Name { name } => output.name = name,
-            wl_output::Event::Description { description } => output.description = description,
-            wl_output::Event::Mode { width, height, .. } => output.mode = Size { width, height },
-            wl_output::Event::Scale { factor } => output.scale = factor.max(1),
-            wl_output::Event::Done if !output.announced && output.has_logical_size() => {
-                output.announced = true;
-                state
-                    .raw
-                    .push_back(crate::connection::Raw::OutputReady(index));
-            }
-            _ => {}
-        }
+        self.described(output);
     }
-}
 
-impl Dispatch<zxdg_output_v1::ZxdgOutputV1, ()> for State {
-    fn event(
-        state: &mut Self,
-        proxy: &zxdg_output_v1::ZxdgOutputV1,
-        event: zxdg_output_v1::Event,
-        _: &(),
-        _: &Connection,
-        _: &QueueHandle<Self>,
-    ) {
-        let Some(index) = state
-            .outputs
-            .iter()
-            .position(|o| o.xdg.as_ref().is_some_and(|x| x.proxy == *proxy))
-        else {
-            return;
-        };
-        let output = &mut state.outputs[index];
-        let Some(xdg) = output.xdg.as_mut() else {
-            return;
-        };
-        match event {
-            zxdg_output_v1::Event::LogicalSize { width, height } => {
-                xdg.size = Size { width, height };
-            }
-            zxdg_output_v1::Event::LogicalPosition { x, y } => xdg.position = Position { x, y },
-            zxdg_output_v1::Event::Name { name } => xdg.name = name,
-            zxdg_output_v1::Event::Description { description } => xdg.description = description,
-            zxdg_output_v1::Event::Done if !output.announced && output.has_logical_size() => {
-                output.announced = true;
-                state
-                    .raw
-                    .push_back(crate::connection::Raw::OutputReady(index));
-            }
-            _ => {}
-        }
-    }
+    // An unplugged output keeps its index and last description; the compositor closes
+    // its surface.
+    fn output_destroyed(&mut self, _: &Connection, _: &QueueHandle<Self>, _: wl_output::WlOutput) {}
 }

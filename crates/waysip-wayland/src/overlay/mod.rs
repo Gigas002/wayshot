@@ -8,7 +8,6 @@ use wayland_client::protocol::{
 };
 use wayland_client::{Connection, EventQueue, Proxy, WEnum};
 use wayland_protocols::wp::cursor_shape::v1::client::wp_cursor_shape_manager_v1::WpCursorShapeManagerV1;
-use wayland_protocols::xdg::xdg_output::zv1::client::zxdg_output_manager_v1::ZxdgOutputManagerV1;
 use wayland_protocols_wlr::layer_shell::v1::client::{
     zwlr_layer_shell_v1::{Layer, ZwlrLayerShellV1},
     zwlr_layer_surface_v1::{Anchor, KeyboardInteractivity, ZwlrLayerSurfaceV1},
@@ -17,7 +16,7 @@ use wayland_protocols_wlr::layer_shell::v1::client::{
 use crate::buffer::{self, Buffer};
 use crate::connection::{Raw, State};
 use crate::cursor::Cursor;
-use crate::outputs::{Output, OutputInfo, Xdg};
+use crate::outputs::OutputInfo;
 use crate::{Event, WaylandError};
 use wayland_client::protocol::wl_pointer;
 
@@ -46,7 +45,6 @@ pub struct Overlay<C> {
     compositor: WlCompositor,
     shm: WlShm,
     layer_shell: ZwlrLayerShellV1,
-    xdg_outputs: ZxdgOutputManagerV1,
     cursor: Cursor,
     surfaces: Vec<Surface<C>>,
     make: Option<MakeCanvas<C>>,
@@ -95,7 +93,6 @@ impl<C> Overlay<C> {
         };
         let (globals, mut queue) = registry_queue_init::<State>(&conn)
             .map_err(|e| WaylandError::Connect(e.to_string()))?;
-        let mut state = State::default();
         let qh = queue.handle();
 
         let compositor = globals.bind::<WlCompositor, _, _>(&qh, 1..=5, ())?;
@@ -103,35 +100,27 @@ impl<C> Overlay<C> {
         let shm = globals.bind::<WlShm, _, _>(&qh, 1..=1, ())?;
         // Version 3 is needed to release the pointer and keyboard again.
         globals.bind::<WlSeat, _, _>(&qh, 1..=5, ())?;
-        let xdg_outputs = globals.bind::<ZxdgOutputManagerV1, _, _>(&qh, 1..=3, ())?;
-        let layer_shell = globals.bind::<ZwlrLayerShellV1, _, _>(&qh, 3..=4, ())?;
-
-        // Bind existing outputs directly from the initial global list and request their
-        // xdg-outputs right away, avoiding a second registry roundtrip.
-        for global in globals.contents().clone_list() {
-            if global.interface == wl_output::WlOutput::interface().name {
-                let wl = globals.registry().bind::<wl_output::WlOutput, _, _>(
-                    global.name,
-                    global.version.min(4),
-                    &qh,
-                    (),
-                );
-                let mut output = Output::new(global.name, wl);
-                output.xdg = Some(Xdg {
-                    proxy: xdg_outputs.get_xdg_output(&output.wl, &qh, ()),
-                    size: waysip_core::Size {
-                        width: 0,
-                        height: 0,
-                    },
-                    position: waysip_core::Position { x: 0, y: 0 },
-                    name: String::new(),
-                    description: String::new(),
-                });
-                output.announced = true;
-                state.outputs.push(output);
-            }
+        // smithay-client-toolkit binds xdg-output itself, and does without it: waysip can't.
+        let has_xdg_output = globals
+            .contents()
+            .with_list(|list| list.iter().any(|g| g.interface == "zxdg_output_manager_v1"));
+        if !has_xdg_output {
+            return Err(WaylandError::Protocol(
+                wayland_client::globals::BindError::NotPresent,
+            ));
         }
+        let layer_shell = globals.bind::<ZwlrLayerShellV1, _, _>(&qh, 3..=4, ())?;
+        let mut state = State {
+            registry: smithay_client_toolkit::registry::RegistryState::new(&globals),
+            output_state: smithay_client_toolkit::output::OutputState::new(&globals, &qh),
+            outputs: Vec::new(),
+            pointer: None,
+            keyboard: None,
+            raw: std::collections::VecDeque::new(),
+        };
         queue.roundtrip(&mut state)?;
+        // The outputs there already are no news: `show` covers them.
+        state.raw.clear();
 
         Ok(Self {
             conn,
@@ -141,7 +130,6 @@ impl<C> Overlay<C> {
             compositor,
             shm,
             layer_shell,
-            xdg_outputs,
             cursor,
             surfaces: Vec::new(),
             make: None,
@@ -155,7 +143,7 @@ impl<C> Overlay<C> {
 
     /// The outputs, in the order of the surfaces.
     pub fn outputs(&self) -> Vec<OutputInfo> {
-        self.state.outputs.iter().filter_map(|o| o.info()).collect()
+        self.state.outputs.iter().map(|o| o.info.clone()).collect()
     }
 
     /// Shows a surface on every output, each over a buffer `make` makes a canvas of (and
@@ -175,7 +163,7 @@ impl<C> Overlay<C> {
             .outputs
             .iter()
             .enumerate()
-            .filter_map(|(i, o)| Some((i, o.wl.clone(), o.info()?)))
+            .map(|(i, o)| (i, o.wl.clone(), o.info.clone()))
             .collect();
         for (output_idx, wl, info) in outputs {
             self.add_surface(&mut make, &wl, &info)?;
@@ -350,28 +338,12 @@ impl<C> Overlay<C> {
                 self.frame_pending = false;
                 Some(Event::Frame { time })
             }
-            Raw::NewOutput(index) => {
-                if let Some(output) = self.state.outputs.get_mut(index)
-                    && output.xdg.is_none()
-                {
-                    let qh = self.queue.handle();
-                    output.xdg = Some(Xdg {
-                        proxy: self.xdg_outputs.get_xdg_output(&output.wl, &qh, ()),
-                        size: waysip_core::Size {
-                            width: 0,
-                            height: 0,
-                        },
-                        position: waysip_core::Position { x: 0, y: 0 },
-                        name: String::new(),
-                        description: String::new(),
-                    });
-                }
-                None
-            }
             Raw::OutputReady(index) => {
-                let pending = self.state.outputs.get(index).and_then(|o| {
-                    (!o.has_surface).then(|| o.info().map(|info| (o.wl.clone(), info)))?
-                });
+                let pending = self
+                    .state
+                    .outputs
+                    .get(index)
+                    .and_then(|o| (!o.has_surface).then(|| (o.wl.clone(), o.info.clone())));
                 if let Some((wl, info)) = pending
                     && let Some(mut make) = self.make.take()
                 {
@@ -489,11 +461,6 @@ impl<C> Overlay<C> {
             s.surface.destroy();
             s.buffer.destroy();
         }
-        for output in &self.state.outputs {
-            if let Some(xdg) = &output.xdg {
-                xdg.proxy.destroy();
-            }
-        }
         if let Some(pointer) = self.state.pointer.take()
             && pointer.version() >= 3
         {
@@ -506,16 +473,16 @@ impl<C> Overlay<C> {
         }
         self.cursor.destroy();
         self.layer_shell.destroy();
-        self.xdg_outputs.destroy();
         // Without this the destroys could sit unsent on a connection the caller keeps,
         // and the overlay stay on screen.
         let _ = self.queue.roundtrip(&mut self.state);
     }
 
-    /// Takes the overlay down: destroys every object it made on the connection (surfaces,
-    /// buffers, xdg-outputs, the pointer and keyboard, the protocol managers) and waits for
-    /// the compositor to process that, so a connection the caller keeps is left clean. The
-    /// outputs and the seat stay bound.
+    /// Takes the overlay down: destroys the objects it made on the connection (surfaces,
+    /// buffers, the pointer and keyboard, the protocol managers) and waits for the compositor
+    /// to process that, so the overlay is off screen on a connection the caller keeps. The
+    /// outputs, their xdg-outputs (smithay-client-toolkit's) and the seat stay bound until
+    /// the connection closes.
     pub fn close(mut self) {
         self.teardown();
     }

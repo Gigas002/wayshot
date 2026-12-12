@@ -253,3 +253,18 @@ no hotplug). **Cost**: one dependency tree (with no features, sctk still pulls
 wayland-cursor, wayland-csd-frame, cursor-icon, xkeysym, log and
 wayland-protocols-experimental).
 
+## 2026-12-12 sctk in waysip-wayland: outputs, and what stays hand-written
+
+**Decision** (mine, within the user's Next 1): `waysip-wayland`'s outputs come from sctk's
+`OutputState`. Its xdg-outputs belong to sctk, which has no way to destroy them, so
+`Overlay::close` leaves them bound until the connection closes (as it already left the
+outputs and the seat); the overlay itself still goes off screen at once. An output
+unplugged mid-selection keeps its index and last description, so surface indices stay
+valid. The keyboard stays hand-written: sctk's keyboard module needs its `xkbcommon`
+feature, and Next 1 adds no sctk features; waysip only needs evdev key codes.
+`OutputInfo::logical_name` and `logical_description` are gone: xdg-output's name and
+description are deprecated since v3 and equal `wl_output`'s, and sctk keeps one of each.
+**Why**: the same output bookkeeping as waycapture-wayland, from one library.
+**Alternatives**: keep the hand-written registry and xdg-output code (more code to test).
+**Cost**: two xdg-output objects per output outlive the overlay on a kept connection.
+

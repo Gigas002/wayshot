@@ -4,6 +4,13 @@
 
 use std::collections::VecDeque;
 
+use smithay_client_toolkit::{
+    delegate_dispatch2, delegate_registry,
+    output::OutputState,
+    registry::{ProvidesRegistryState, RegistryState},
+    registry_handlers,
+};
+
 use wayland_client::protocol::{
     wl_buffer::WlBuffer, wl_compositor::WlCompositor, wl_keyboard::WlKeyboard,
     wl_pointer::WlPointer, wl_shm::WlShm, wl_shm_pool::WlShmPool, wl_surface::WlSurface,
@@ -13,7 +20,6 @@ use wayland_protocols::wp::cursor_shape::v1::client::{
     wp_cursor_shape_device_v1::WpCursorShapeDeviceV1,
     wp_cursor_shape_manager_v1::WpCursorShapeManagerV1,
 };
-use wayland_protocols::xdg::xdg_output::zv1::client::zxdg_output_manager_v1::ZxdgOutputManagerV1;
 use wayland_protocols_wlr::layer_shell::v1::client::{
     zwlr_layer_shell_v1::ZwlrLayerShellV1, zwlr_layer_surface_v1::ZwlrLayerSurfaceV1,
 };
@@ -49,13 +55,14 @@ pub(crate) enum Raw {
     Done {
         time: u32,
     },
-    NewOutput(usize),
     OutputReady(usize),
 }
 
 /// What dispatch records.
-#[derive(Debug, Default)]
+#[derive(Debug)]
 pub(crate) struct State {
+    pub registry: RegistryState,
+    pub output_state: OutputState,
     pub outputs: Vec<Output>,
     pub pointer: Option<WlPointer>,
     pub keyboard: Option<WlKeyboard>,
@@ -67,6 +74,16 @@ delegate_noop!(State: ignore WlSurface);
 delegate_noop!(State: ignore WlShm);
 delegate_noop!(State: ignore WlShmPool);
 delegate_noop!(State: ignore ZwlrLayerShellV1);
-delegate_noop!(State: ignore ZxdgOutputManagerV1);
 delegate_noop!(State: ignore WpCursorShapeManagerV1);
 delegate_noop!(State: ignore WpCursorShapeDeviceV1);
+
+impl ProvidesRegistryState for State {
+    fn registry(&mut self) -> &mut RegistryState {
+        &mut self.registry
+    }
+
+    registry_handlers!(OutputState);
+}
+
+delegate_registry!(State);
+delegate_dispatch2!(State);

@@ -235,3 +235,47 @@ fn hot_plugged_output_gets_an_overlay_surface() {
     });
     overlay.close();
 }
+
+/// An output unplugged mid-selection keeps its index (its surface closes): the other
+/// output's surface still takes the pointer, under the same index.
+#[test]
+fn an_output_unplugged_mid_selection_keeps_the_indices() {
+    let sway = sway_or_skip!(TWO);
+    let desktop = sway.screenshot();
+    let mut overlay = Overlay::connect(Some(sway.connect())).unwrap();
+    overlay.show(fill(0x3366cc)).unwrap();
+    assert_eq!(overlay.surfaces(), 2);
+    let names: Vec<String> = overlay
+        .outputs()
+        .iter()
+        .map(|o| o.screen.get_name().to_string())
+        .collect();
+    let first = names.iter().position(|n| n == "HEADLESS-1").unwrap();
+
+    let mut input = sway.input((1280, 720));
+    let entered = std::thread::scope(|scope| {
+        scope.spawn(|| {
+            sway.wait_for_change(&desktop);
+            sway.swaymsg(&["output HEADLESS-2 unplug"]);
+            input.move_to(100, 100);
+        });
+        // The pointer may enter where it already was as the surfaces map: wait for the
+        // enter at the point it was moved to.
+        loop {
+            match overlay.next_event().unwrap() {
+                Event::Entered { output, x, y }
+                    if (x - 100.0).abs() < 1.0 && (y - 100.0).abs() < 1.0 =>
+                {
+                    break output;
+                }
+                Event::Moved { x, y } if (x - 100.0).abs() < 1.0 && (y - 100.0).abs() < 1.0 => {
+                    break overlay.current();
+                }
+                _ => {}
+            }
+        }
+    });
+    assert_eq!(entered, first);
+    assert_eq!(overlay.outputs().len(), 2, "indices stay put");
+    overlay.close();
+}
