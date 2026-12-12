@@ -38,6 +38,18 @@ macro_rules! sway_or_skip {
     };
 }
 
+/// Starts a GPU-rendered [`Sway`] ([`Sway::start_gpu`]) with these output config lines, or
+/// returns early from the test when `sway` or a render node is unavailable.
+#[macro_export]
+macro_rules! sway_gpu_or_skip {
+    ($outputs:expr) => {
+        match $crate::testing::Sway::start_gpu($outputs, env!("CARGO_TARGET_TMPDIR").as_ref()) {
+            Some(sway) => sway,
+            None => return,
+        }
+    };
+}
+
 /// A fresh temporary home directory for isolated binary tests.
 ///
 /// # Panics
@@ -50,6 +62,28 @@ pub fn temp_home() -> (tempfile::TempDir, PathBuf) {
         .expect("create temp home");
     let path = dir.path().to_path_buf();
     (dir, path)
+}
+
+/// The first GPU render node (`/dev/dri/renderD*`) this user can open, if any.
+pub fn render_node() -> Option<PathBuf> {
+    let mut nodes: Vec<PathBuf> = std::fs::read_dir("/dev/dri")
+        .ok()?
+        .flatten()
+        .map(|e| e.path())
+        .filter(|p| {
+            p.file_name()
+                .and_then(|n| n.to_str())
+                .is_some_and(|n| n.starts_with("renderD"))
+        })
+        .collect();
+    nodes.sort();
+    nodes.into_iter().find(|p| {
+        std::fs::OpenOptions::new()
+            .read(true)
+            .write(true)
+            .open(p)
+            .is_ok()
+    })
 }
 
 /// Polls `f` until it returns `Some`, for up to 10 seconds.
@@ -128,6 +162,25 @@ impl Sway {
     /// When sway exits early or times out, or when `WAYSHOT_LIVE_TESTS=1` and `sway` is
     /// missing.
     pub fn start(outputs: &[&str], slots: &Path) -> Option<Self> {
+        Self::start_with(outputs, slots, None)
+    }
+
+    /// Starts a sway like [`Sway::start`] that renders on the GPU, with `gles2` on the first
+    /// render node, so clients get dmabuf capture formats and EGL works. Returns `None`
+    /// (skips) on a machine without a render node, such as a CI runner.
+    ///
+    /// # Panics
+    ///
+    /// As [`Sway::start`].
+    pub fn start_gpu(outputs: &[&str], slots: &Path) -> Option<Self> {
+        let Some(node) = render_node() else {
+            eprintln!("skipped: no /dev/dri/renderD* render node for GPU live tests");
+            return None;
+        };
+        Self::start_with(outputs, slots, Some(&node))
+    }
+
+    fn start_with(outputs: &[&str], slots: &Path, gpu: Option<&Path>) -> Option<Self> {
         let required = std::env::var_os("WAYSHOT_LIVE_TESTS").is_some_and(|v| v == "1");
         if let Err(err) = check_tool("sway") {
             assert!(
@@ -146,7 +199,14 @@ impl Sway {
         std::fs::write(&conf, format!("{}\nxwayland disable\n", outputs.join("\n")))
             .expect("write sway.conf");
         let log = std::fs::File::create(runtime.path().join("sway.log")).expect("create sway.log");
-        let child = Command::new("sway")
+        let mut command = Command::new("sway");
+        match gpu {
+            Some(node) => command
+                .env("WLR_RENDERER", "gles2")
+                .env("WLR_RENDER_DRM_DEVICE", node),
+            None => command.env("WLR_RENDERER", "pixman"),
+        };
+        let child = command
             .arg("-c")
             .arg(&conf)
             .env_remove("WAYLAND_DISPLAY")
@@ -155,7 +215,6 @@ impl Sway {
             .env_remove("SWAYSOCK")
             .env("XDG_RUNTIME_DIR", runtime.path())
             .env("WLR_BACKENDS", "headless")
-            .env("WLR_RENDERER", "pixman")
             .env("WLR_LIBINPUT_NO_DEVICES", "1")
             .env("WLR_HEADLESS_OUTPUTS", outputs.len().to_string())
             .stdin(Stdio::null())

@@ -11,6 +11,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - waycapture-wayland `testing`: `Sway::window` opens a mapped xdg-shell window in the private
   sway, for live tests of the toplevel list and toplevel capture.
+- waycapture-wayland `testing`: `Sway::start_gpu` and `sway_gpu_or_skip!` start a private
+  sway that renders with `gles2` on the first render node (`testing::render_node`), so live
+  tests reach dmabuf capture; without a render node (CI runners) they skip.
 - Imported waysip (`waysip`, `libwaysip`, `waysip-core`, `waysip-gui-ui`, `waysip-wayland`)
   with its history into the workspace; its crates keep their own version, license and authors.
 - wayshot: `jxl-libjxl`, a second JPEG XL backend over the system libjxl (jpegxl-rs), with the
