@@ -3,14 +3,14 @@
 
 use smithay_client_toolkit::compositor::CompositorState;
 use smithay_client_toolkit::globals::ProvidesBoundGlobal;
+use smithay_client_toolkit::seat::pointer::cursor_shape::CursorShapeManager;
 use smithay_client_toolkit::shell::WaylandSurface;
 use smithay_client_toolkit::shell::wlr_layer::{
     Anchor, KeyboardInteractivity, Layer, LayerShell, LayerSurface,
 };
 use wayland_client::globals::{BindError, GlobalList, registry_queue_init};
-use wayland_client::protocol::{wl_buffer::WlBuffer, wl_output, wl_seat::WlSeat, wl_shm::WlShm};
-use wayland_client::{Connection, EventQueue, Proxy, WEnum};
-use wayland_protocols::wp::cursor_shape::v1::client::wp_cursor_shape_manager_v1::WpCursorShapeManagerV1;
+use wayland_client::protocol::{wl_buffer::WlBuffer, wl_output, wl_shm::WlShm};
+use wayland_client::{Connection, EventQueue, Proxy};
 use wayland_protocols_wlr::layer_shell::v1::client::zwlr_layer_shell_v1::ZwlrLayerShellV1;
 
 use crate::buffer::Buffer;
@@ -18,7 +18,6 @@ use crate::connection::{Raw, State};
 use crate::cursor::Cursor;
 use crate::outputs::OutputInfo;
 use crate::{Event, WaylandError};
-use wayland_client::protocol::wl_pointer;
 
 /// The `zwlr_layer_shell_v1` smithay-client-toolkit bound (at version 4 at most).
 fn layer_shell_proxy(layer_shell: &LayerShell) -> Option<ZwlrLayerShellV1> {
@@ -101,11 +100,15 @@ impl<C> Overlay<C> {
         let qh = queue.handle();
 
         let compositor = CompositorState::bind(&globals, &qh)?;
-        let cursor = Cursor::new(globals.bind::<WpCursorShapeManagerV1, _, _>(&qh, 1..=1, ())?);
+        let cursor = Cursor::new(CursorShapeManager::bind(&globals, &qh)?);
         let shm =
             smithay_client_toolkit::shm::Shm::from(globals.bind::<WlShm, _, _>(&qh, 1..=1, ())?);
-        // Version 3 is needed to release the pointer and keyboard again.
-        globals.bind::<WlSeat, _, _>(&qh, 1..=5, ())?;
+        let has_seat = globals
+            .contents()
+            .with_list(|list| list.iter().any(|g| g.interface == "wl_seat"));
+        if !has_seat {
+            return Err(WaylandError::Protocol(BindError::NotPresent));
+        }
         // smithay-client-toolkit binds xdg-output itself, and does without it: waysip can't.
         let has_xdg_output = globals
             .contents()
@@ -121,6 +124,7 @@ impl<C> Overlay<C> {
         let mut state = State {
             registry: smithay_client_toolkit::registry::RegistryState::new(&globals),
             output_state: smithay_client_toolkit::output::OutputState::new(&globals, &qh),
+            seat_state: smithay_client_toolkit::seat::SeatState::new(&globals, &qh),
             outputs: Vec::new(),
             pointer: None,
             keyboard: None,
@@ -332,20 +336,10 @@ impl<C> Overlay<C> {
             Raw::Button {
                 serial,
                 time,
-                state,
+                pressed,
             } => {
                 self.serial = Some(serial);
-                match state {
-                    WEnum::Value(wl_pointer::ButtonState::Pressed) => Some(Event::Button {
-                        pressed: true,
-                        time,
-                    }),
-                    WEnum::Value(wl_pointer::ButtonState::Released) => Some(Event::Button {
-                        pressed: false,
-                        time,
-                    }),
-                    _ => None,
-                }
+                Some(Event::Button { pressed, time })
             }
             Raw::Key { code, pressed } => Some(Event::Key { code, pressed }),
             Raw::Done { time } => {

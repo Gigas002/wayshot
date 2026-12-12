@@ -2,6 +2,8 @@
 //! callbacks.
 
 use smithay_client_toolkit::compositor::CompositorHandler;
+use smithay_client_toolkit::seat::pointer::{PointerEvent, PointerEventKind, PointerHandler};
+use smithay_client_toolkit::seat::{Capability, SeatHandler, SeatState};
 use smithay_client_toolkit::shell::WaylandSurface;
 use smithay_client_toolkit::shell::wlr_layer::{
     LayerShellHandler, LayerSurface, LayerSurfaceConfigure,
@@ -58,41 +60,62 @@ pub enum Event {
     OutputAdded(Box<OutputInfo>),
 }
 
-impl Dispatch<wl_seat::WlSeat, ()> for State {
-    fn event(
-        state: &mut Self,
-        seat: &wl_seat::WlSeat,
-        event: wl_seat::Event,
-        _: &(),
+impl SeatHandler for State {
+    fn seat_state(&mut self) -> &mut SeatState {
+        &mut self.seat_state
+    }
+
+    fn new_seat(&mut self, _: &Connection, _: &QueueHandle<Self>, _: wl_seat::WlSeat) {}
+
+    // Capabilities are re-sent whenever a device comes or goes: get a pointer and a
+    // keyboard once, and release them when the capability goes.
+    fn new_capability(
+        &mut self,
         _: &Connection,
         qh: &QueueHandle<Self>,
+        seat: wl_seat::WlSeat,
+        capability: Capability,
     ) {
-        if let wl_seat::Event::Capabilities {
-            capabilities: WEnum::Value(capabilities),
-        } = event
-        {
-            // Capabilities are re-sent whenever a device comes or goes: get a pointer and a
-            // keyboard once, and release them when the capability goes.
-            let has_keyboard = capabilities.contains(wl_seat::Capability::Keyboard);
-            if has_keyboard && state.keyboard.is_none() {
-                state.keyboard = Some(seat.get_keyboard(qh, ()));
-            } else if !has_keyboard
-                && let Some(keyboard) = state.keyboard.take()
-                && keyboard.version() >= 3
-            {
-                keyboard.release();
+        match capability {
+            Capability::Keyboard if self.keyboard.is_none() => {
+                // Hand-written: smithay-client-toolkit's keyboard needs xkbcommon, and waysip
+                // only needs evdev codes.
+                self.keyboard = Some(seat.get_keyboard(qh, ()));
             }
-            let has_pointer = capabilities.contains(wl_seat::Capability::Pointer);
-            if has_pointer && state.pointer.is_none() {
-                state.pointer = Some(seat.get_pointer(qh, ()));
-            } else if !has_pointer
-                && let Some(pointer) = state.pointer.take()
-                && pointer.version() >= 3
-            {
-                pointer.release();
+            Capability::Pointer if self.pointer.is_none() => {
+                self.pointer = self.seat_state.get_pointer(qh, &seat).ok();
             }
+            _ => {}
         }
     }
+
+    fn remove_capability(
+        &mut self,
+        _: &Connection,
+        _: &QueueHandle<Self>,
+        _: wl_seat::WlSeat,
+        capability: Capability,
+    ) {
+        match capability {
+            Capability::Keyboard => {
+                if let Some(keyboard) = self.keyboard.take()
+                    && keyboard.version() >= 3
+                {
+                    keyboard.release();
+                }
+            }
+            Capability::Pointer => {
+                if let Some(pointer) = self.pointer.take()
+                    && pointer.version() >= 3
+                {
+                    pointer.release();
+                }
+            }
+            _ => {}
+        }
+    }
+
+    fn remove_seat(&mut self, _: &Connection, _: &QueueHandle<Self>, _: wl_seat::WlSeat) {}
 }
 
 impl Dispatch<wl_keyboard::WlKeyboard, ()> for State {
@@ -116,46 +139,37 @@ impl Dispatch<wl_keyboard::WlKeyboard, ()> for State {
     }
 }
 
-impl Dispatch<wl_pointer::WlPointer, ()> for State {
-    fn event(
-        state: &mut Self,
-        _: &wl_pointer::WlPointer,
-        event: wl_pointer::Event,
-        _: &(),
+impl PointerHandler for State {
+    fn pointer_frame(
+        &mut self,
         _: &Connection,
         _: &QueueHandle<Self>,
+        _: &wl_pointer::WlPointer,
+        events: &[PointerEvent],
     ) {
-        let raw = match event {
-            wl_pointer::Event::Enter {
-                serial,
-                surface,
-                surface_x,
-                surface_y,
-            } => Raw::Enter {
-                surface,
-                serial,
-                at: (surface_x, surface_y),
-            },
-            wl_pointer::Event::Motion {
-                surface_x,
-                surface_y,
-                ..
-            } => Raw::Motion {
-                at: (surface_x, surface_y),
-            },
-            wl_pointer::Event::Button {
-                serial,
-                time,
-                state: button_state,
-                ..
-            } => Raw::Button {
-                serial,
-                time,
-                state: button_state,
-            },
-            _ => return,
-        };
-        state.raw.push_back(raw);
+        for event in events {
+            let at = event.position;
+            let raw = match event.kind {
+                PointerEventKind::Enter { serial } => Raw::Enter {
+                    surface: event.surface.clone(),
+                    serial,
+                    at,
+                },
+                PointerEventKind::Motion { .. } => Raw::Motion { at },
+                PointerEventKind::Press { serial, time, .. } => Raw::Button {
+                    serial,
+                    time,
+                    pressed: true,
+                },
+                PointerEventKind::Release { serial, time, .. } => Raw::Button {
+                    serial,
+                    time,
+                    pressed: false,
+                },
+                _ => continue,
+            };
+            self.raw.push_back(raw);
+        }
     }
 }
 

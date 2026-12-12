@@ -9,16 +9,13 @@ use smithay_client_toolkit::{
     output::OutputState,
     registry::{ProvidesRegistryState, RegistryState},
     registry_handlers,
+    seat::SeatState,
 };
 
+use wayland_client::delegate_noop;
 use wayland_client::protocol::{
     wl_buffer::WlBuffer, wl_keyboard::WlKeyboard, wl_pointer::WlPointer, wl_shm::WlShm,
     wl_surface::WlSurface,
-};
-use wayland_client::{WEnum, delegate_noop};
-use wayland_protocols::wp::cursor_shape::v1::client::{
-    wp_cursor_shape_device_v1::WpCursorShapeDeviceV1,
-    wp_cursor_shape_manager_v1::WpCursorShapeManagerV1,
 };
 
 use crate::outputs::Output;
@@ -43,7 +40,7 @@ pub(crate) enum Raw {
     Button {
         serial: u32,
         time: u32,
-        state: WEnum<wayland_client::protocol::wl_pointer::ButtonState>,
+        pressed: bool,
     },
     Key {
         code: u32,
@@ -60,6 +57,7 @@ pub(crate) enum Raw {
 pub(crate) struct State {
     pub registry: RegistryState,
     pub output_state: OutputState,
+    pub seat_state: SeatState,
     pub outputs: Vec<Output>,
     pub pointer: Option<WlPointer>,
     pub keyboard: Option<WlKeyboard>,
@@ -67,15 +65,13 @@ pub(crate) struct State {
 }
 
 delegate_noop!(State: ignore WlShm);
-delegate_noop!(State: ignore WpCursorShapeManagerV1);
-delegate_noop!(State: ignore WpCursorShapeDeviceV1);
 
 impl ProvidesRegistryState for State {
     fn registry(&mut self) -> &mut RegistryState {
         &mut self.registry
     }
 
-    registry_handlers!(OutputState);
+    registry_handlers!(OutputState, SeatState);
 }
 
 delegate_registry!(State);

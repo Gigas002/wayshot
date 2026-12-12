@@ -45,6 +45,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - waysip-wayland: surfaces, frame callbacks and layer surfaces are smithay-client-toolkit's
   (`CompositorState`, `LayerShell`); a layer surface's configure is now acked as it arrives
   rather than when the caller takes it.
+- waysip-wayland: the seat, pointer and cursor shape are smithay-client-toolkit's
+  (`SeatState`, `PointerHandler`, `CursorShapeManager`); the keyboard stays hand-written,
+  reading evdev codes without xkbcommon.
 - wayshot: stdout has its own flag, `--stdout`; FILE is a path only, and `-` exits 2 naming
   `--stdout`. Outputs named on the command line replace the config's `[base] file` /
   `[base] stdout`: `wayshot --stdout` saves no file, `wayshot out.png --stdout` writes both.
