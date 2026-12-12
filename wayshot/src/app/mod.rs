@@ -13,8 +13,6 @@ use libwayshot::{LogicalRegion, WayshotConnection};
 
 #[cfg(feature = "clipboard")]
 use crate::clipboard;
-#[cfg(feature = "color_picker")]
-use crate::color_picker;
 #[cfg(feature = "notifications")]
 use crate::config::NotificationConfig;
 use crate::encoding;
@@ -77,8 +75,6 @@ pub(crate) trait Backend {
         cursor: bool,
         freeze: bool,
     ) -> Result<(DynamicImage, ShotResult), AppError>;
-    #[cfg(feature = "color_picker")]
-    fn pick_pixel(&mut self, freeze: bool) -> Result<[u8; 4], AppError>;
     fn write_file(&mut self, path: &Path, bytes: &[u8]) -> Result<(), AppError>;
     #[cfg(feature = "clipboard")]
     fn copy_to_clipboard(
@@ -110,11 +106,6 @@ pub(crate) fn run(
         Command::ListOutputsJson => write_outputs_json(&backend.outputs(), out),
         Command::ListToplevels => write_toplevels(&backend.toplevels(), out),
         Command::ListToplevelsJson => write_toplevels_json(&backend.toplevels(), out),
-        #[cfg(feature = "color_picker")]
-        Command::ColorPicker(format) => {
-            let rgba = backend.pick_pixel(settings.freeze)?;
-            color_picker::write_color(rgba, *format, out)
-        }
         Command::Screenshot(mode) => {
             if let Some(ms) = settings.delay {
                 backend.sleep(Duration::from_millis(u64::from(ms)));
@@ -318,24 +309,6 @@ impl Backend for WaylandBackend {
             }
             CaptureMode::All => Ok((self.conn.screenshot_all(cursor)?, ShotResult::All)),
         }
-    }
-
-    #[cfg(feature = "color_picker")]
-    fn pick_pixel(&mut self, freeze: bool) -> Result<[u8; 4], AppError> {
-        let image = (if freeze {
-            self.conn.screenshot_freeze(
-                |w_conn| {
-                    selector::get_region_point(w_conn)
-                        .map_err(libwayshot::Error::FreezeCallbackError)
-                },
-                false,
-            )?
-        } else {
-            let region = selector::get_region_point(&self.conn).map_err(AppError::Selection)?;
-            self.conn.screenshot(region, false)?
-        })
-        .to_rgba8();
-        Ok(image.get_pixel(0, 0).0)
     }
 
     fn write_file(&mut self, path: &Path, bytes: &[u8]) -> Result<(), AppError> {

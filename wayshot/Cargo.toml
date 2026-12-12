@@ -27,7 +27,6 @@ default = [
 	"avif",
 	"jxl",
 	"clipboard",
-	"color_picker",
 	"completions",
 	"logger",
 	"notifications",
@@ -44,10 +43,6 @@ webp = ["image/webp"]
 # Adds the --clipboard CLI flag.
 # Pulls in: wl-clipboard-rs, libc
 clipboard = ["dep:wl-clipboard-rs", "dep:libc"]
-
-# Adds the --color CLI flag: freeze the screen, click a pixel, print its RGBA/hex value.
-# Requires the `selector` feature (uses libwaysip for point selection).
-color_picker = ["selector"]
 
 # Interactive screen-region selection via libwaysip (Wayland selection overlay).
 # Adds the --geometry CLI flag for interactive region selection.

@@ -58,12 +58,6 @@ Screenshot and copy to clipboard:
 wayshot --clipboard
 ```
 
-Pick color with information:
-
-```bash
-wayshot --color
-```
-
 Capture a specific output:
 
 ```bash
@@ -111,7 +105,6 @@ cargo build --no-default-features --features clipboard,logger,notifications
 | `webp`          | WebP encoding (`--encoding` / `.webp`)                              | via `image`               |
 | `avif`          | AVIF encoding (`--encoding` / `.avif`)                              | rav1e (via `image`)       |
 | `clipboard`     | `--clipboard` flag, copy to Wayland clipboard                       | wl-clipboard-rs           |
-| `color_picker`  | `--color` flag, freeze screen and pick a pixel color                | —                         |
 | `jxl`           | JPEG-XL encoding (`--encoding` / `.jxl`)                            | `jxl-encoder`             |
 | `logger`        | `--log-level` flag, tracing output to stderr                        | tracing-subscriber        |
 | `notifications` | Desktop notifications after each capture; configurable click action | notify-rust, libc         |

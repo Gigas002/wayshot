@@ -2,7 +2,7 @@
 
 use std::path::PathBuf;
 
-#[cfg(any(feature = "completions", feature = "color_picker"))]
+#[cfg(feature = "completions")]
 use clap::ValueEnum;
 use clap::{
     Parser,
@@ -29,34 +29,6 @@ pub(crate) enum Shell {
     Pwsh,
     Zsh,
     Nushell,
-}
-
-/// Output format for the color picker (`--color`).
-#[cfg(feature = "color_picker")]
-#[derive(ValueEnum, Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub(crate) enum ColorFormat {
-    /// Print all channels in human-readable form (RGBA, float, hex).
-    #[default]
-    Plain,
-    Hex,
-    HexAlpha,
-    Rgb,
-    Rgba,
-    Hsl,
-}
-
-#[cfg(feature = "color_picker")]
-impl ColorFormat {
-    pub(crate) fn to_core(self) -> wayshot_core::ColorOutput {
-        match self {
-            Self::Plain => wayshot_core::ColorOutput::Plain,
-            Self::Hex => wayshot_core::ColorOutput::Hex,
-            Self::HexAlpha => wayshot_core::ColorOutput::HexAlpha,
-            Self::Rgb => wayshot_core::ColorOutput::Rgb,
-            Self::Rgba => wayshot_core::ColorOutput::Rgba,
-            Self::Hsl => wayshot_core::ColorOutput::Hsl,
-        }
-    }
 }
 
 fn get_styles() -> Styles {
@@ -105,18 +77,6 @@ pub(crate) struct Cli {
     /// List all active toplevel windows in JSON format.
     #[arg(long, alias = "list-windows-json")]
     pub(crate) list_toplevels_json: bool,
-
-    /// Click a point on screen and print its color values.
-    /// Optionally accepts a format: plain (default), hex, hex-alpha, rgb, rgba, hsl.
-    #[cfg(feature = "color_picker")]
-    #[arg(
-        long,
-        value_name = "FORMAT",
-        conflicts_with_all = ["geometry", "geometry_string", "output", "choose_output", "toplevel", "choose_toplevel"],
-        default_missing_value = "plain",
-        num_args = 0..=1,
-    )]
-    pub(crate) color: Option<ColorFormat>,
 
     // ─── Capture target (what to capture) ────────────────────────────────────
     /// Interactively select a screen region to capture (requires the `selector` feature).

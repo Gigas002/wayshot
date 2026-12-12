@@ -50,12 +50,6 @@ Wayshot - Screenshot tool for compositors implementing zwlr_screencopy_v1 such a
 	List all active toplevel windows, with app_id, title and identifier in JSON
 	format.
 
-*--color*
-	Click a pixel and print its RGBA and hex color value. By default the screen is frozen first;
-	use *--no-freeze* to pick on the live display.
-
-	_Requires the_ *color_picker* _feature (enabled by default)._
-
 ## Capture target (what to capture)
 
 *-g*, *--geometry*
@@ -96,7 +90,7 @@ Wayshot - Screenshot tool for compositors implementing zwlr_screencopy_v1 such a
 	Include the cursor in the screenshot.
 
 *--no-freeze*
-	Do not freeze the screen when selecting a region (*--geometry*) or a point (*--color*).
+	Do not freeze the screen when selecting a region (*--geometry*).
 	Selection is done on the live display; the capture is taken after selection.
 	Config: *[base] freeze* (see wayshot(5)).
 
@@ -171,7 +165,7 @@ To build with a reduced set, use *--no-default-features* together with *--featur
 
 	cargo build --no-default-features --features clipboard,logger
 
-Available features: *avif*, *clipboard*, *color_picker*, *completions*, *jpeg*, *jxl*, *logger*, *notifications*, *pnm*, *qoi*, *selector*, *webp*
+Available features: *avif*, *clipboard*, *completions*, *jpeg*, *jxl*, *logger*, *notifications*, *pnm*, *qoi*, *selector*, *webp*
 
 # EXIT STATUS
 

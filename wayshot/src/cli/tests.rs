@@ -300,30 +300,11 @@ fn completions_flag_parses_shell_and_is_exclusive() {
     assert!(parse(&["--completions", "not-a-shell"]).is_err());
 }
 
-#[cfg(feature = "color_picker")]
 #[test]
-fn color_flag_parsing_and_conflicts() {
-    use super::ColorFormat;
-    assert_eq!(parse(&["--color"]).unwrap().color, Some(ColorFormat::Plain));
-    assert_eq!(
-        parse(&["--color", "hex"]).unwrap().color,
-        Some(ColorFormat::Hex)
-    );
-    assert_eq!(
-        parse(&["--color", "hex-alpha"]).unwrap().color,
-        Some(ColorFormat::HexAlpha)
-    );
-    assert_eq!(
-        parse(&["--color", "hsl"]).unwrap().color,
-        Some(ColorFormat::Hsl)
-    );
-    assert!(parse(&["--color", "-g"]).is_err());
-    assert!(parse(&["--color", "-G", "0,0 10x10"]).is_err());
-    assert!(parse(&["--color", "-o", "eDP-1"]).is_err());
-    assert!(parse(&["--color", "--choose-output"]).is_err());
-    // Regression: --color previously forgot to conflict with toplevel capture targets.
-    assert!(parse(&["--color", "--toplevel", "x"]).is_err());
-    assert!(parse(&["--color", "--choose-toplevel"]).is_err());
+fn color_flag_is_unknown() {
+    // Colour picking moved out of wayshot (`waypicker "$(waysip -p)"`).
+    assert!(parse(&["--color"]).is_err());
+    assert!(parse(&["--color", "hex"]).is_err());
 }
 
 #[cfg(feature = "clipboard")]

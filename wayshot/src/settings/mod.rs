@@ -42,9 +42,6 @@ pub(crate) enum Command {
     ListToplevels,
     /// Print the id+title+identifier strings of all active toplevels in JSON format and exit.
     ListToplevelsJson,
-    /// Pick a pixel color interactively and exit.
-    #[cfg(feature = "color_picker")]
-    ColorPicker(crate::cli::ColorFormat),
     /// Capture a screenshot using the given mode.
     Screenshot(CaptureMode),
 }
@@ -267,10 +264,6 @@ fn resolve_command(
     }
     if cli.list_toplevels_json {
         return Ok(Command::ListToplevelsJson);
-    }
-    #[cfg(feature = "color_picker")]
-    if let Some(fmt) = cli.color {
-        return Ok(Command::ColorPicker(fmt));
     }
 
     let output = cli

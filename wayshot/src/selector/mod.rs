@@ -58,22 +58,3 @@ pub(crate) fn get_region_area(
         .ok_or_else(|| "No area selected".to_string())?;
     waysip_to_region(info.size(), info.left_top_point()).map_err(|e| e.to_string())
 }
-
-/// Runs WaySip point selection and returns a 1×1 region. Used for both freeze and live paths.
-#[cfg(feature = "color_picker")]
-pub(crate) fn get_region_point(conn: &WayshotConnection) -> Result<LogicalRegion, String> {
-    let info = libwaysip::WaySip::new()
-        .with_connection(conn.conn.clone())
-        .with_selection_type(libwaysip::SelectionType::Point)
-        .get()
-        .map_err(|e| e.to_string())?
-        .ok_or_else(|| "Failed to capture the point".to_string())?;
-    waysip_to_region(
-        libwaysip::Size {
-            width: 1,
-            height: 1,
-        },
-        info.left_top_point(),
-    )
-    .map_err(|e| e.to_string())
-}

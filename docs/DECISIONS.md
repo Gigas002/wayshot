@@ -135,3 +135,14 @@ for the shared capture and selection code (crates/README.md, later). **Alternati
 plain copy without history; git subtree (same result, extra tool). **Cost**: two crates
 named `libwaysip` and two named `libwayshot` in `Cargo.lock` until wayshot and waysip stop
 using the crates.io releases.
+
+## 2026-12-12 wayshot selects nothing
+
+**Decision** (the user): wayshot only captures. Interactive selection (`-g`, the selector
+colours, `--no-freeze`, the `selector` and `color_picker` features, `--color`, libwaysip) and
+the config keys that served it (`[base] freeze`, `[base] geometry_*_color`, `[geometry]`)
+leave it; a config that still has them exits 2 naming the key. A region comes from
+`wayshot -G "$(waysip)"`. **Why**: one program per job, combined through the shell
+(crates/README.md, later); waysip is now in this workspace. **Alternatives**: keeping
+`-g` as a wrapper around libwaysip (two ways to do one thing, and wayshot keeps a GUI
+dependency). **Cost**: users of `-g` and `--color` change their bindings.

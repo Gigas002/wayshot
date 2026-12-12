@@ -9,8 +9,6 @@ mod app;
 mod cli;
 #[cfg(feature = "clipboard")]
 mod clipboard;
-#[cfg(feature = "color_picker")]
-mod color_picker;
 #[cfg(feature = "completions")]
 mod completions;
 mod config;

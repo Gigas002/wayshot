@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Removed
+
+- wayshot: `--color` and the `color_picker` feature; colour picking leaves wayshot.
+
 ### Added
 
 - Imported waysip (`waysip`, `libwaysip`, `waysip-core`, `waysip-gui-ui`, `waysip-wayland`)

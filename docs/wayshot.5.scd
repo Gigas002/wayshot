@@ -45,10 +45,9 @@ This section documents the *[base]* table of the configuration file
 
 *freeze* = _true_ | _false_
 
-	When true, freeze the screen before interactive region (*--geometry*) or point (*--color*)
-	selection, giving a stable view. When false, selection is on the live display and the
-	capture is taken after selection (same as *--no-freeze*). CLI *--no-freeze* takes
-	precedence.
+	When true, freeze the screen before interactive region (*--geometry*) selection, giving
+	a stable view. When false, selection is on the live display and the capture is taken
+	after selection (same as *--no-freeze*). CLI *--no-freeze* takes precedence.
 
 	Default: _true_
 

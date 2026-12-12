@@ -239,13 +239,6 @@ fn query_commands_and_default_screenshot_all() {
     );
 }
 
-#[cfg(feature = "color_picker")]
-#[test]
-fn color_flag_selects_color_picker_command() {
-    let settings = Settings::resolve(&cli(&["--color"]), &FileConfig::default()).unwrap();
-    assert!(matches!(settings.command, Command::ColorPicker(_)));
-}
-
 #[test]
 fn capture_modes_resolve_correctly() {
     assert_eq!(

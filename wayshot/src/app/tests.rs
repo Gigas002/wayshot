@@ -5,8 +5,6 @@ use std::time::Duration;
 use image::{DynamicImage, Rgba, RgbaImage};
 
 use super::{Backend, CaptureMode, ShotResult, run};
-#[cfg(feature = "color_picker")]
-use crate::cli::ColorFormat;
 #[cfg(feature = "notifications")]
 use crate::config::NotificationConfig;
 use crate::encoding::EncodingFormat;
@@ -86,11 +84,6 @@ impl Backend for FakeBackend {
         Ok((img, ShotResult::All))
     }
 
-    #[cfg(feature = "color_picker")]
-    fn pick_pixel(&mut self, _freeze: bool) -> Result<[u8; 4], AppError> {
-        Ok([10, 20, 30, 255])
-    }
-
     fn write_file(&mut self, path: &Path, bytes: &[u8]) -> Result<(), AppError> {
         self.written_files
             .push((path.to_path_buf(), bytes.to_vec()));
@@ -159,19 +152,6 @@ fn run_lists_outputs_and_toplevels_through_backend() {
         let text = String::from_utf8(out).unwrap();
         assert!(text.contains(expected_substring), "{text}");
     }
-}
-
-#[cfg(feature = "color_picker")]
-#[test]
-fn run_color_picker_writes_formatted_pixel() {
-    let mut backend = FakeBackend::new();
-    let settings = Settings {
-        command: Command::ColorPicker(ColorFormat::Hex),
-        ..Settings::default()
-    };
-    let mut out = Vec::new();
-    run(&settings, &mut backend, &mut out).unwrap();
-    assert_eq!(String::from_utf8(out).unwrap(), "#0a141e\n");
 }
 
 #[test]

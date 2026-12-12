@@ -55,10 +55,6 @@ Capture all connected outputs:
 
 	wayshot --choose-toplevel
 
-# PICK A COLOR WITH INFORMATION
-
-	wayshot --color
-
 # PICK A HEX COLOR CODE, USING IMAGEMAGICK
 
 	wayshot -g - | convert - -format '%[pixel:p{0,0}]' txt:-|grep -E "#([A-Fa-f0-9]{6}|[A-Fa-f0-9]{3})" -o
