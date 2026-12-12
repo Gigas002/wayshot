@@ -1,13 +1,15 @@
 [package]
 name = "libwaysip"
 description = "Wayland native (zwlr_layer_shell) area selection client lib"
-authors.workspace = true
-version.workspace = true
+version = "0.9.0"
+authors = [
+	"Decodertalkers <aakari@tutanota.com>",
+	"Aakash Sen Sharma <aakashsensharma@gmail.com>",
+]
 edition.workspace = true
-license.workspace = true
-repository.workspace = true
-keywords.workspace = true
-readme.workspace = true
+license = "MIT"
+repository = "https://github.com/waycrate/waysip"
+keywords = ["wayland", "wlroots", "slurp"]
 
 [features]
 default = ["frame-limit"]
