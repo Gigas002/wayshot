@@ -16,6 +16,19 @@ pub(crate) fn from_shm(shm: wl_shm::Format) -> Option<PixelFormat> {
     })
 }
 
+/// `wl_shm`'s name for `format`.
+pub(crate) fn to_shm(format: PixelFormat) -> wl_shm::Format {
+    match format {
+        PixelFormat::Argb8888 => wl_shm::Format::Argb8888,
+        PixelFormat::Xrgb8888 => wl_shm::Format::Xrgb8888,
+        PixelFormat::Xbgr8888 => wl_shm::Format::Xbgr8888,
+        PixelFormat::Abgr8888 => wl_shm::Format::Abgr8888,
+        PixelFormat::Bgr888 => wl_shm::Format::Bgr888,
+        PixelFormat::Xbgr2101010 => wl_shm::Format::Xbgr2101010,
+        PixelFormat::Abgr2101010 => wl_shm::Format::Abgr2101010,
+    }
+}
+
 /// The modifiers in a `dmabuf_format` event's array: native-endian `u64`s.
 pub(crate) fn modifiers(bytes: &[u8]) -> Vec<u64> {
     let (chunks, _) = bytes.as_chunks::<8>();

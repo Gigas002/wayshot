@@ -64,7 +64,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   buffer layouts (`BufferLayout`), `buffer_crop` (a region on the unrotated buffer) and
   the `FrameSink` and `GpuBackend` ports.
 - New crate `waycast-wayland` (BSD-2-Clause): a continuous `ext-image-copy-capture-v1`
-  `Session` on an output, starting with the compositor's buffer `Constraints`.
+  `Session` on an output: the compositor's buffer `Constraints`, shm (memfd) or dmabuf
+  buffers to capture into, and frame after frame with its damage.
 
 - New crate `wayshot-core`: wayshot's encoding formats, their codecs and encoder settings
   move there from the binary (its `jpeg`, `pnm`, `qoi`, `webp`, `avif`, `jxl` and

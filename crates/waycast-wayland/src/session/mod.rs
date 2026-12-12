@@ -4,18 +4,21 @@ use std::time::Instant;
 
 use rustix::event::{PollFd, PollFlags, Timespec, poll};
 use waycapture_wayland::{Output, WayshotConnection};
-use waycast_core::{PixelFormat, Size};
+use waycast_core::{BufferLayout, PixelFormat, Region, SinkBuffer, Size};
+use wayland_client::protocol::wl_shm::WlShm;
 use wayland_client::{Connection, EventQueue};
 use wayland_protocols::ext::image_capture_source::v1::client::{
     ext_image_capture_source_v1::ExtImageCaptureSourceV1,
     ext_output_image_capture_source_manager_v1::ExtOutputImageCaptureSourceManagerV1,
 };
 use wayland_protocols::ext::image_copy_capture::v1::client::{
+    ext_image_copy_capture_frame_v1::{ExtImageCopyCaptureFrameV1, FailureReason},
     ext_image_copy_capture_manager_v1::{ExtImageCopyCaptureManagerV1, Options},
     ext_image_copy_capture_session_v1::ExtImageCopyCaptureSessionV1,
 };
 
-use crate::dispatch::State;
+use crate::buffer::Buffer;
+use crate::dispatch::{FrameEnd, State};
 use crate::{Error, Result};
 
 /// The buffers the compositor accepts for the session's frames.
@@ -42,6 +45,19 @@ pub struct Session {
     sources: ExtOutputImageCaptureSourceManagerV1,
     source: ExtImageCaptureSourceV1,
     session: ExtImageCopyCaptureSessionV1,
+    shm: WlShm,
+    buffers: Vec<Buffer>,
+    /// The frame being captured and the buffer it goes into.
+    frame: Option<(ExtImageCopyCaptureFrameV1, usize)>,
+}
+
+/// A frame the compositor finished.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Captured {
+    /// The buffer that holds it.
+    pub index: usize,
+    /// What changed since the frame before, in buffer pixels.
+    pub damage: Vec<Region>,
 }
 
 impl Session {
@@ -71,6 +87,14 @@ impl Session {
                     ));
                 }
             };
+        let shm: WlShm = match capture.globals.bind(&qh, 1..=1, ()) {
+            Ok(shm) => shm,
+            Err(_) => {
+                sources.destroy();
+                manager.destroy();
+                return Err(Error::MissingProtocol("wl_shm"));
+            }
+        };
         let source = sources.create_source(&output.wl_output, &qh, ());
         let options = if cursor {
             Options::PaintCursors
@@ -87,6 +111,9 @@ impl Session {
             sources,
             source,
             session,
+            shm,
+            buffers: Vec::new(),
+            frame: None,
         };
         while this.state.done.is_none() {
             if this.state.stopped {
@@ -101,6 +128,155 @@ impl Session {
     /// The buffers the compositor accepts.
     pub fn constraints(&self) -> &Constraints {
         &self.constraints
+    }
+
+    /// Makes `count` shared-memory buffers in `format` to capture into, replacing any
+    /// buffers made before.
+    ///
+    /// # Errors
+    ///
+    /// [`Error::NoShmFormat`] when the compositor doesn't accept `format`; a memory error.
+    pub fn allocate_shm(&mut self, format: PixelFormat, count: usize) -> Result<()> {
+        if !self.constraints.shm_formats.contains(&format) {
+            return Err(Error::NoShmFormat(format!("{format:?}")));
+        }
+        let qh = self.queue.handle();
+        let buffers = (0..count)
+            .map(|_| Buffer::shm(&self.shm, &qh, self.constraints.size, format))
+            .collect::<Result<_>>()?;
+        self.replace_buffers(buffers);
+        Ok(())
+    }
+
+    /// Makes `count` GPU buffers to capture into, in the first dmabuf format the compositor
+    /// offers that waycast knows, replacing any buffers made before. `capture` needs a
+    /// dmabuf device ([`WayshotConnection::use_compositor_dmabuf`]).
+    ///
+    /// # Errors
+    ///
+    /// [`Error::NoDmabufFormat`] when no offered format is one waycast knows;
+    /// [`Error::Dmabuf`] when the memory can't be allocated.
+    #[cfg(feature = "dmabuf")]
+    pub fn allocate_dmabuf(&mut self, capture: &WayshotConnection, count: usize) -> Result<()> {
+        let (fourcc, modifiers) = self
+            .constraints
+            .dmabuf_formats
+            .iter()
+            .find(|(fourcc, _)| waycast_core::format::from_drm_fourcc(*fourcc).is_some())
+            .ok_or(Error::NoDmabufFormat)?;
+        let buffers = (0..count)
+            .map(|_| Buffer::dmabuf(capture, self.constraints.size, *fourcc, modifiers))
+            .collect::<Result<_>>()?;
+        self.replace_buffers(buffers);
+        Ok(())
+    }
+
+    fn replace_buffers(&mut self, buffers: Vec<Buffer>) {
+        if let Some((frame, _)) = self.frame.take() {
+            frame.destroy();
+        }
+        self.buffers = buffers;
+    }
+
+    /// The buffers, for a sink: their layouts and fds.
+    pub fn buffers(&self) -> Vec<SinkBuffer<'_>> {
+        self.buffers
+            .iter()
+            .map(|buffer| SinkBuffer {
+                layout: &buffer.layout,
+                fds: buffer.fds(),
+            })
+            .collect()
+    }
+
+    /// How buffer `index` is laid out.
+    pub fn layout(&self, index: usize) -> Option<&BufferLayout> {
+        self.buffers.get(index).map(|buffer| &buffer.layout)
+    }
+
+    /// Asks for the next frame in buffer `index`. The compositor sends it once the output
+    /// changed: wait for it with [`Self::next_frame`]. A frame asked for before is dropped.
+    ///
+    /// # Panics
+    ///
+    /// When there is no buffer `index`.
+    pub fn capture(&mut self, index: usize) {
+        if let Some((frame, _)) = self.frame.take() {
+            frame.destroy();
+        }
+        let buffer = &self.buffers[index];
+        let size = buffer.layout.size();
+        let frame = self.session.create_frame(&self.queue.handle(), ());
+        frame.attach_buffer(buffer.wl_buffer());
+        frame.damage_buffer(0, 0, size.width as i32, size.height as i32);
+        frame.capture();
+        self.state.damage.clear();
+        self.state.frame = None;
+        self.frame = Some((frame, index));
+    }
+
+    /// Waits until `deadline` (forever without one) for the frame asked for: `None` when
+    /// the deadline passed first, or nothing was asked for.
+    ///
+    /// # Errors
+    ///
+    /// [`Error::SizeChanged`] when the output's size changed; [`Error::Stopped`] when the
+    /// output went away; [`Error::Failed`] when the compositor gave up on the frame; a
+    /// connection error.
+    pub fn next_frame(&mut self, deadline: Option<Instant>) -> Result<Option<Captured>> {
+        loop {
+            self.check()?;
+            let Some((_, index)) = &self.frame else {
+                return Ok(None);
+            };
+            let index = *index;
+            match self.state.frame.take() {
+                Some(FrameEnd::Ready) => {
+                    if let Some((frame, _)) = self.frame.take() {
+                        frame.destroy();
+                    }
+                    return Ok(Some(Captured {
+                        index,
+                        damage: std::mem::take(&mut self.state.damage),
+                    }));
+                }
+                Some(FrameEnd::Failed(reason)) => {
+                    if let Some((frame, _)) = self.frame.take() {
+                        frame.destroy();
+                    }
+                    // New constraints come before a buffer_constraints failure.
+                    self.queue.roundtrip(&mut self.state)?;
+                    self.check()?;
+                    return Err(match reason {
+                        Some(FailureReason::Stopped) => Error::Stopped,
+                        Some(reason) => Error::Failed(format!("{reason:?}")),
+                        None => Error::Failed("unknown reason".into()),
+                    });
+                }
+                None => {}
+            }
+            if deadline.is_some_and(|deadline| Instant::now() >= deadline) {
+                return Ok(None);
+            }
+            self.wait(deadline)?;
+        }
+    }
+
+    /// Fails when the session stopped or the size changed.
+    fn check(&mut self) -> Result<()> {
+        if self.state.stopped {
+            return Err(Error::Stopped);
+        }
+        if let Some(new) = self.state.done.take() {
+            if new.size != self.constraints.size {
+                return Err(Error::SizeChanged {
+                    from: self.constraints.size,
+                    to: new.size,
+                });
+            }
+            self.constraints = new;
+        }
+        Ok(())
     }
 
     /// Dispatches the events that arrive until `deadline` (forever without one), returning
@@ -145,6 +321,10 @@ impl Session {
 
 impl Drop for Session {
     fn drop(&mut self) {
+        if let Some((frame, _)) = self.frame.take() {
+            frame.destroy();
+        }
+        self.buffers.clear();
         self.session.destroy();
         self.source.destroy();
         self.sources.destroy();
