@@ -2,17 +2,8 @@
 
 use std::fmt::Display;
 
-use smithay_client_toolkit::{
-    delegate_dispatch2, delegate_registry,
-    output::{OutputHandler, OutputState},
-    registry::{ProvidesRegistryState, RegistryState},
-    registry_handlers,
-};
 use waycapture_core::{LogicalRegion, Position, Region, Size, Transform};
-use wayland_client::{
-    Connection, QueueHandle,
-    protocol::{wl_output, wl_output::WlOutput},
-};
+use wayland_client::protocol::{wl_output, wl_output::WlOutput};
 
 #[cfg(all(test, unix))]
 mod tests;
@@ -29,52 +20,6 @@ pub(crate) fn wl_transform_to_core(transform: wl_output::Transform) -> Transform
         wl_output::Transform::Flipped180 => Transform::Flipped180,
         wl_output::Transform::Flipped270 => Transform::Flipped270,
         _ => Transform::Normal,
-    }
-}
-
-/// The outputs of a connection, kept up to date by smithay-client-toolkit: outputs plugged
-/// in or out show up at the next dispatch of its queue.
-pub(crate) struct OutputsState {
-    registry: RegistryState,
-    pub(crate) outputs: OutputState,
-}
-
-impl OutputsState {
-    pub(crate) fn new(
-        globals: &wayland_client::globals::GlobalList,
-        qh: &QueueHandle<Self>,
-    ) -> Self {
-        Self {
-            registry: RegistryState::new(globals),
-            outputs: OutputState::new(globals, qh),
-        }
-    }
-
-    /// Every output the compositor described completely (with a name, wl_output v4).
-    pub(crate) fn infos(&self) -> Vec<OutputInfo> {
-        self.outputs
-            .outputs()
-            .filter_map(|wl_output| {
-                let Some(info) = self.outputs.info(&wl_output) else {
-                    tracing::debug!("skipping an output the compositor has not described yet");
-                    return None;
-                };
-                let mode = info.modes.iter().find(|mode| mode.current);
-                let built = from_parts(
-                    wl_output,
-                    info.name.clone(),
-                    info.description.clone(),
-                    info.transform,
-                    mode.map(|mode| mode.dimensions),
-                    info.logical_position,
-                    info.logical_size,
-                );
-                if built.is_none() {
-                    tracing::error!("Ignoring a wl_output with version < 4.");
-                }
-                built
-            })
-            .collect()
     }
 }
 
@@ -108,33 +53,6 @@ pub(crate) fn from_parts(
         },
     })
 }
-
-impl OutputHandler for OutputsState {
-    fn output_state(&mut self) -> &mut OutputState {
-        &mut self.outputs
-    }
-
-    fn new_output(&mut self, _: &Connection, _: &QueueHandle<Self>, output: WlOutput) {
-        tracing::debug!("output added: {output:?}");
-    }
-
-    fn update_output(&mut self, _: &Connection, _: &QueueHandle<Self>, _: WlOutput) {}
-
-    fn output_destroyed(&mut self, _: &Connection, _: &QueueHandle<Self>, output: WlOutput) {
-        tracing::debug!("output removed: {output:?}");
-    }
-}
-
-impl ProvidesRegistryState for OutputsState {
-    fn registry(&mut self) -> &mut RegistryState {
-        &mut self.registry
-    }
-
-    registry_handlers!(OutputState);
-}
-
-delegate_registry!(OutputsState);
-delegate_dispatch2!(OutputsState);
 
 /// Represents an accessible Wayland output.
 ///

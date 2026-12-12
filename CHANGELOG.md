@@ -62,6 +62,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- waycapture-wayland: `refresh_toplevels` kept only the windows announced during that call,
+  so after connecting (or any earlier refresh) it returned an empty list. Toplevels now come
+  from smithay-client-toolkit's `ForeignToplevelList` on the registry queue: windows stay
+  listed until closed, and windows closed since are dropped.
 - waycapture-wayland: `create_screencast_with_shm` bound a new `wl_shm` global on every call
   and never released it; it uses the connection's.
 

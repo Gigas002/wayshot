@@ -23,10 +23,6 @@ use wayland_client::{
 };
 use wayland_protocols::{
     ext::{
-        foreign_toplevel_list::v1::client::{
-            ext_foreign_toplevel_handle_v1::ExtForeignToplevelHandleV1,
-            ext_foreign_toplevel_list_v1::ExtForeignToplevelListV1,
-        },
         image_capture_source::v1::client::{
             ext_foreign_toplevel_image_capture_source_manager_v1::ExtForeignToplevelImageCaptureSourceManagerV1,
             ext_image_capture_source_v1::ExtImageCaptureSourceV1,
@@ -52,7 +48,7 @@ use wayland_protocols_wlr::layer_shell::v1::client::{
 };
 
 use crate::{
-    region::{Size, TopLevel},
+    region::Size,
     screencopy::{DMAFrameFormat, FrameFormat},
 };
 
@@ -93,8 +89,6 @@ pub struct CaptureFrameState {
     pub dmabuf_formats: Vec<DMAFrameFormat>,
     /// Terminal frame copy state once ready or failed.
     pub state: Option<FrameState>,
-    /// Discovered foreign toplevel windows.
-    pub toplevels: Vec<TopLevel>,
     pub(crate) session_done: bool,
     /// Optional buffer transform reported by the capture protocol.
     pub transform: Option<wl_output::Transform>,
@@ -112,7 +106,6 @@ impl CaptureFrameState {
             formats: Vec::new(),
             dmabuf_formats: Vec::new(),
             state: None,
-            toplevels: Vec::new(),
             session_done: false,
             transform: None,
             #[cfg(feature = "dmabuf")]
@@ -279,50 +272,6 @@ impl Dispatch<ExtImageCopyCaptureSessionV1, ()> for CaptureFrameState {
                 state.state = Some(FrameState::Failed);
             }
             _ => {}
-        }
-    }
-}
-
-impl Dispatch<ExtForeignToplevelListV1, ()> for CaptureFrameState {
-    fn event(
-        state: &mut Self,
-        _proxy: &ExtForeignToplevelListV1,
-        event: <ExtForeignToplevelListV1 as wayland_client::Proxy>::Event,
-        _data: &(),
-        _conn: &Connection,
-        _qhandle: &QueueHandle<Self>,
-    ) {
-        use wayland_protocols::ext::foreign_toplevel_list::v1::client::ext_foreign_toplevel_list_v1::Event;
-
-        if let Event::Toplevel { toplevel } = event {
-            state.toplevels.push(TopLevel::new(toplevel));
-        }
-    }
-
-    wayland_client::event_created_child!(CaptureFrameState, ExtForeignToplevelHandleV1, [
-        wayland_protocols::ext::foreign_toplevel_list::v1::client::ext_foreign_toplevel_list_v1::EVT_TOPLEVEL_OPCODE => (ExtForeignToplevelHandleV1, ())
-    ]);
-}
-
-impl Dispatch<ExtForeignToplevelHandleV1, ()> for CaptureFrameState {
-    fn event(
-        state: &mut Self,
-        toplevel: &ExtForeignToplevelHandleV1,
-        event: <ExtForeignToplevelHandleV1 as wayland_client::Proxy>::Event,
-        _data: &(),
-        _conn: &Connection,
-        _qhandle: &QueueHandle<Self>,
-    ) {
-        use wayland_protocols::ext::foreign_toplevel_list::v1::client::ext_foreign_toplevel_handle_v1::Event;
-
-        if let Some(toplevel_obj) = state.toplevels.iter_mut().find(|t| t.handle == *toplevel) {
-            match event {
-                Event::Title { title } => toplevel_obj.title = title,
-                Event::AppId { app_id } => toplevel_obj.app_id = app_id,
-                Event::Identifier { identifier } => toplevel_obj.identifier = identifier,
-                Event::Closed => toplevel_obj.active = false,
-                _ => {}
-            }
         }
     }
 }

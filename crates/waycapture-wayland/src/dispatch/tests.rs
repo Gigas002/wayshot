@@ -1,5 +1,5 @@
 use crate::dispatch::{CaptureFrameState, FrameState, LayerShellState};
-use crate::region::{Size, TopLevel};
+use crate::region::Size;
 use crate::screencopy::{DMAFrameFormat, FrameFormat};
 use std::os::unix::net::UnixStream;
 use wayland_backend::client::Backend;
@@ -8,10 +8,6 @@ use wayland_client::protocol::{
     wl_shm,
 };
 use wayland_client::{Connection, Dispatch, Proxy, WEnum};
-use wayland_protocols::ext::foreign_toplevel_list::v1::client::{
-    ext_foreign_toplevel_handle_v1::{self, ExtForeignToplevelHandleV1},
-    ext_foreign_toplevel_list_v1::{self, ExtForeignToplevelListV1},
-};
 use wayland_protocols::ext::image_copy_capture::v1::client::{
     ext_image_copy_capture_frame_v1::{self, ExtImageCopyCaptureFrameV1, FailureReason},
     ext_image_copy_capture_session_v1::{self, ExtImageCopyCaptureSessionV1},
@@ -69,7 +65,6 @@ fn capture_frame_state_new_without_gbm() {
 fn capture_frame_state_initial_state_is_none() {
     let state = CaptureFrameState::new(false);
     assert!(state.state.is_none());
-    assert!(state.toplevels.is_empty());
 }
 
 #[test]
@@ -440,143 +435,6 @@ fn session_dmabuf_device_with_unknown_drm_node_is_ignored() {
         &qh,
     );
     assert!(state.gbm.is_none());
-}
-
-// --- CaptureFrameState + ExtForeignToplevelListV1 ---
-
-#[test]
-fn toplevel_list_toplevel_event_pushes_toplevel() {
-    let conn = dummy_conn();
-    let qh = conn.new_event_queue::<CaptureFrameState>().handle();
-    let list: ExtForeignToplevelListV1 = inert(&conn);
-    let handle: ExtForeignToplevelHandleV1 = inert(&conn);
-    let mut state = CaptureFrameState::new(false);
-    <CaptureFrameState as Dispatch<ExtForeignToplevelListV1, ()>>::event(
-        &mut state,
-        &list,
-        ext_foreign_toplevel_list_v1::Event::Toplevel { toplevel: handle },
-        &(),
-        &conn,
-        &qh,
-    );
-    assert_eq!(state.toplevels.len(), 1);
-    std::mem::forget(state);
-}
-
-#[test]
-fn toplevel_list_finished_is_noop() {
-    let conn = dummy_conn();
-    let qh = conn.new_event_queue::<CaptureFrameState>().handle();
-    let list: ExtForeignToplevelListV1 = inert(&conn);
-    let mut state = CaptureFrameState::new(false);
-    <CaptureFrameState as Dispatch<ExtForeignToplevelListV1, ()>>::event(
-        &mut state,
-        &list,
-        ext_foreign_toplevel_list_v1::Event::Finished,
-        &(),
-        &conn,
-        &qh,
-    );
-    assert!(state.toplevels.is_empty());
-}
-
-// --- CaptureFrameState + ExtForeignToplevelHandleV1 ---
-
-#[test]
-fn toplevel_handle_event_for_unregistered_toplevel_is_ignored() {
-    let conn = dummy_conn();
-    let qh = conn.new_event_queue::<CaptureFrameState>().handle();
-    let handle: ExtForeignToplevelHandleV1 = inert(&conn);
-    let mut state = CaptureFrameState::new(false);
-    <CaptureFrameState as Dispatch<ExtForeignToplevelHandleV1, ()>>::event(
-        &mut state,
-        &handle,
-        ext_foreign_toplevel_handle_v1::Event::Title {
-            title: "Ignored".to_string(),
-        },
-        &(),
-        &conn,
-        &qh,
-    );
-    assert!(state.toplevels.is_empty());
-    std::mem::forget(handle);
-}
-
-#[test]
-fn toplevel_handle_events_update_matching_toplevel() {
-    let conn = dummy_conn();
-    let qh = conn.new_event_queue::<CaptureFrameState>().handle();
-    let handle: ExtForeignToplevelHandleV1 = inert(&conn);
-    let mut state = CaptureFrameState::new(false);
-    state.toplevels.push(TopLevel::new(handle.clone()));
-
-    <CaptureFrameState as Dispatch<ExtForeignToplevelHandleV1, ()>>::event(
-        &mut state,
-        &handle,
-        ext_foreign_toplevel_handle_v1::Event::Title {
-            title: "My App".to_string(),
-        },
-        &(),
-        &conn,
-        &qh,
-    );
-    <CaptureFrameState as Dispatch<ExtForeignToplevelHandleV1, ()>>::event(
-        &mut state,
-        &handle,
-        ext_foreign_toplevel_handle_v1::Event::AppId {
-            app_id: "com.example.app".to_string(),
-        },
-        &(),
-        &conn,
-        &qh,
-    );
-    <CaptureFrameState as Dispatch<ExtForeignToplevelHandleV1, ()>>::event(
-        &mut state,
-        &handle,
-        ext_foreign_toplevel_handle_v1::Event::Identifier {
-            identifier: "id-1".to_string(),
-        },
-        &(),
-        &conn,
-        &qh,
-    );
-
-    assert_eq!(state.toplevels[0].title, "My App");
-    assert_eq!(state.toplevels[0].app_id, "com.example.app");
-    assert_eq!(state.toplevels[0].identifier, "id-1");
-    assert!(state.toplevels[0].active);
-
-    <CaptureFrameState as Dispatch<ExtForeignToplevelHandleV1, ()>>::event(
-        &mut state,
-        &handle,
-        ext_foreign_toplevel_handle_v1::Event::Closed,
-        &(),
-        &conn,
-        &qh,
-    );
-    assert!(!state.toplevels[0].active);
-    std::mem::forget(state);
-}
-
-#[test]
-fn toplevel_handle_done_event_is_noop() {
-    let conn = dummy_conn();
-    let qh = conn.new_event_queue::<CaptureFrameState>().handle();
-    let handle: ExtForeignToplevelHandleV1 = inert(&conn);
-    let mut state = CaptureFrameState::new(false);
-    state.toplevels.push(TopLevel::new(handle.clone()));
-
-    <CaptureFrameState as Dispatch<ExtForeignToplevelHandleV1, ()>>::event(
-        &mut state,
-        &handle,
-        ext_foreign_toplevel_handle_v1::Event::Done,
-        &(),
-        &conn,
-        &qh,
-    );
-    assert!(state.toplevels[0].active);
-    assert!(state.toplevels[0].title.is_empty());
-    std::mem::forget(state);
 }
 
 // --- LayerShellState + ZwlrLayerSurfaceV1 ---

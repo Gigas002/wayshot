@@ -373,6 +373,40 @@ fn shm_screencast_child() {
 }
 
 #[test]
+fn an_open_window_is_listed_with_its_app_id_and_title() {
+    let sway = sway_or_skip!(ONE);
+    let _window = sway.window("waycapture.test", "A test window");
+    let mut conn = sway.wayshot();
+    conn.refresh_toplevels().expect("refresh toplevels");
+    let toplevels = conn.get_all_toplevels();
+    let window = toplevels
+        .iter()
+        .find(|t| t.app_id == "waycapture.test")
+        .unwrap_or_else(|| panic!("the window in {toplevels:?}"));
+    assert_eq!(window.title, "A test window");
+    assert!(window.active);
+}
+
+/// Regression test: each refresh started from an empty list and kept only the toplevels
+/// announced during that roundtrip, so a second refresh lost every window opened before.
+#[test]
+fn a_window_stays_listed_across_refreshes() {
+    let sway = sway_or_skip!(ONE);
+    let _window = sway.window("waycapture.test", "Stays");
+    let mut conn = sway.wayshot();
+    for refresh in 0..3 {
+        conn.refresh_toplevels().expect("refresh toplevels");
+        assert!(
+            conn.get_all_toplevels()
+                .iter()
+                .any(|t| t.app_id == "waycapture.test"),
+            "lost after refresh {refresh}: {:?}",
+            conn.get_all_toplevels()
+        );
+    }
+}
+
+#[test]
 fn windows_opened_or_closed_later_are_seen_on_refresh() {
     let sway = sway_or_skip!(ONE);
     let mut conn = sway.wayshot();

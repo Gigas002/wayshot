@@ -25,10 +25,7 @@ use wayland_protocols::wp::linux_dmabuf::zv1::client::{
 };
 use wayland_protocols::{
     ext::{
-        foreign_toplevel_list::v1::client::{
-            ext_foreign_toplevel_handle_v1::ExtForeignToplevelHandleV1,
-            ext_foreign_toplevel_list_v1::ExtForeignToplevelListV1,
-        },
+        foreign_toplevel_list::v1::client::ext_foreign_toplevel_handle_v1::ExtForeignToplevelHandleV1,
         image_capture_source::v1::client::{
             ext_foreign_toplevel_image_capture_source_manager_v1::ExtForeignToplevelImageCaptureSourceManagerV1,
             ext_output_image_capture_source_manager_v1::ExtOutputImageCaptureSourceManagerV1,
@@ -55,11 +52,12 @@ use crate::{
     dispatch::{CaptureFrameState, ExtSessionGuard, FrameState, LayerShellState},
     error::{Error, Result},
     image_util,
-    output::{OutputInfo, OutputsState, ToOutputInfo, wl_transform_to_core},
+    output::{OutputInfo, ToOutputInfo, wl_transform_to_core},
     region::{
         self, AsExtForeignToplevel, EmbeddedRegion, LogicalRegion, Position, Region,
         RegionCapturer, TopLevel,
     },
+    registry::RegistryLists,
     screencopy::{FrameCopy, FrameData, FrameFormat, FrameGuard, FramePool, OnDrop},
 };
 
@@ -148,10 +146,8 @@ impl WayshotTarget {
 pub(crate) struct WayshotRegisters {
     pub layer_event_queue: RefCell<EventQueue<LayerShellState>>,
     pub capture_event_queue: RefCell<EventQueue<CaptureFrameState>>,
-    pub output_event_queue: EventQueue<OutputsState>,
-    pub outputs: OutputsState,
-    #[allow(unused)]
-    pub toplevel_list: Option<ExtForeignToplevelListV1>,
+    pub output_event_queue: EventQueue<RegistryLists>,
+    pub outputs: RegistryLists,
     pub layer_shell: Option<ZwlrLayerShellV1>,
     pub compositor: WlCompositor,
     pub viewporter: Option<WpViewporter>,
@@ -168,7 +164,6 @@ impl std::fmt::Debug for WayshotRegisters {
             .field(&format_args!("capture_event_queue"))
             .field(&format_args!("output_event_queue"))
             .field(&self.outputs.outputs)
-            .field(&self.toplevel_list)
             .field(&self.layer_shell)
             .field(&self.compositor)
             .field(&self.viewporter)
@@ -196,8 +191,8 @@ impl WayshotConnection {
     /// are seen at the next refresh.
     fn init_outputs(
         conn: &Connection,
-    ) -> Result<(GlobalList, EventQueue<OutputsState>, OutputsState)> {
-        let (globals, output_event_queue) = registry_queue_init::<OutputsState>(conn)?;
+    ) -> Result<(GlobalList, EventQueue<RegistryLists>, RegistryLists)> {
+        let (globals, output_event_queue) = registry_queue_init::<RegistryLists>(conn)?;
         let has_xdg_output = globals.contents().with_list(|list| {
             list.iter()
                 .any(|g| g.interface == "zxdg_output_manager_v1" && g.version >= 3)
@@ -210,23 +205,20 @@ impl WayshotConnection {
                 "zxdg_output_manager_v1 version 3 not found".to_string(),
             ));
         }
-        let outputs = OutputsState::new(&globals, &output_event_queue.handle());
+        let outputs = RegistryLists::new(&globals, &output_event_queue.handle());
         Ok((globals, output_event_queue, outputs))
     }
 
     fn init_bindings(
         conn: &Connection,
         globals: &GlobalList,
-        output_event_queue: EventQueue<OutputsState>,
-        outputs: OutputsState,
+        output_event_queue: EventQueue<RegistryLists>,
+        outputs: RegistryLists,
     ) -> Result<WayshotRegisters> {
         let layer_event_queue: EventQueue<LayerShellState> =
             conn.new_event_queue::<LayerShellState>();
         let capture_event_queue = conn.new_event_queue::<CaptureFrameState>();
 
-        let toplevel_list = globals
-            .bind::<ExtForeignToplevelListV1, _, _>(&capture_event_queue.handle(), 1..=1, ())
-            .ok();
         let layer_shell = globals
             .bind::<ZwlrLayerShellV1, _, _>(&layer_event_queue.handle(), 1..=1, ())
             .ok();
@@ -273,7 +265,6 @@ impl WayshotConnection {
             capture_event_queue: RefCell::new(capture_event_queue),
             output_event_queue,
             outputs,
-            toplevel_list,
             layer_shell,
             compositor,
             viewporter,
@@ -322,7 +313,6 @@ impl WayshotConnection {
             capture_event_queue: RefCell::new(capture_event_queue),
             output_event_queue,
             outputs,
-            toplevel_list: self.registers.toplevel_list.clone(),
             layer_shell: self.registers.layer_shell.clone(),
             shm: Shm::from(self.registers.shm.wl_shm().clone()),
             compositor: self.registers.compositor.clone(),
@@ -422,7 +412,7 @@ impl WayshotConnection {
         registers
             .output_event_queue
             .roundtrip(&mut registers.outputs)?;
-        let outputs = registers.outputs.infos();
+        let outputs = registers.outputs.outputs();
 
         if outputs.is_empty() {
             tracing::error!("Compositor did not advertise any wl_output devices!");
@@ -441,12 +431,12 @@ impl WayshotConnection {
 
     /// Refresh the cached list of foreign toplevel windows.
     pub fn refresh_toplevels(&mut self) -> Result<()> {
-        let mut state = CaptureFrameState::new(self.need_try_find_gbm());
-
-        let event_queue = self.registers.capture_event_queue.get_mut();
-        event_queue.roundtrip(&mut state)?;
-
-        self.toplevel_infos = state.toplevels;
+        let registers = &mut self.registers;
+        // Delivers windows opened or closed since the last dispatch, described.
+        registers
+            .output_event_queue
+            .roundtrip(&mut registers.outputs)?;
+        self.toplevel_infos = registers.outputs.toplevels();
         Ok(())
     }
 
