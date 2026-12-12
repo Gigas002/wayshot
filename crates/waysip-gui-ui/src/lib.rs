@@ -32,3 +32,4 @@ pub enum DrawError {
 pub use canvas::{Canvas, CanvasError};
 pub use molecules::panel::Panel;
 pub use molecules::selection::{Frame, Label, label_origin};
+pub use molecules::sprite::Sprite;

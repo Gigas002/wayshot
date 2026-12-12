@@ -192,6 +192,14 @@ impl Canvas {
         Ok(canvas)
     }
 
+    /// A copy of what is drawn so far: premultiplied ARGB, row by row
+    /// [`Canvas::stride`] bytes apart.
+    pub fn bytes(&self) -> Vec<u8> {
+        let mut state = self.state.borrow_mut();
+        let len = self.stride * usize::from(self.height);
+        (*state.buffer).as_mut()[..len].to_vec()
+    }
+
     /// The style it draws with.
     pub fn style(&self) -> &Style {
         &self.style

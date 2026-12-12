@@ -5,3 +5,4 @@
 
 pub mod panel;
 pub mod selection;
+pub mod sprite;

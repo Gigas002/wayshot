@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- waysip-gui-ui: `sprite::label` and `sprite::handle` draw the size label and a corner
+  handle into images of their own (`Sprite`); `Canvas::bytes`.
 - waysip-core: `paint`, solid rectangles painted in order (each replacing what is under it)
   as rectangles that don't overlap, and `Rect`.
 - `wayfreeze`, a new binary, and `wayfreeze-app`: `wayfreeze -- cmd` freezes every output on
