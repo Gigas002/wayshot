@@ -232,6 +232,10 @@ and what comes next. Each step is one commit with its tests, docs (README, `docs
    ```
 
    ARCHITECTURE.md §0 links here instead of listing crates.
+8. **`--stdout`**: stdout has its own flag; FILE is a path only, and `-` exits 2 naming
+   `--stdout`. Outputs named on the command line replace the config's `[base] file` /
+   `[base] stdout`: `wayshot` follows the config, `wayshot --stdout` saves no file,
+   `wayshot out.png --stdout` writes both.
 
 ### Next
 
