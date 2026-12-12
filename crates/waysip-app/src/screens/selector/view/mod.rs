@@ -105,7 +105,7 @@ pub(crate) type Placed = (Rc<Sprite>, (i32, i32));
 pub(crate) fn sprites(
     view: &OutputView,
     style: &Style,
-    scale: i32,
+    scale: f64,
 ) -> Result<Vec<Placed>, DrawError> {
     let OutputView::Frame {
         selection: [sx, sy, ex, ey],

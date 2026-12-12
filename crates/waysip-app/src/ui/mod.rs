@@ -138,6 +138,9 @@ fn handle(port: &mut impl Port, selector: &mut Selector, event: Event) -> Result
             selector.add_output(*output);
             port.request_frame();
         }
+        Event::Redraw { .. } => {
+            port.request_frame();
+        }
     }
     Ok(())
 }

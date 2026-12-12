@@ -1,13 +1,13 @@
 //! The overlay on a private headless sway (the `testing` feature): its outputs, surfaces
 //! that show what is drawn, input as events, and nothing left after closing.
 
-use waysip_wayland::testing::{Input, KEY_ESC, ONE, Sway, SwayExt as _, TWO};
+use waysip_wayland::testing::{FRACTIONAL, Input, KEY_ESC, ONE, Sway, SwayExt as _, TWO};
 use waysip_wayland::{Buffer, Event, Overlay, sway_or_skip};
 
 /// A canvas that fills its buffer with one opaque colour.
 struct Fill;
 
-fn fill(rgb: u32) -> impl FnMut(usize, Buffer, (i32, i32), i32) -> Result<Fill, String> {
+fn fill(rgb: u32) -> impl FnMut(usize, Buffer, (i32, i32), f64) -> Result<Fill, String> {
     move |_, mut buffer, _, _| {
         for px in buffer.as_mut().as_chunks_mut::<4>().0 {
             *px = (0xff00_0000 | rgb).to_ne_bytes();
@@ -340,5 +340,41 @@ fn a_scene_shows_its_solids_and_images_then_the_canvas_again() {
         [0, 0, 255],
         "parts hidden"
     );
+    overlay.close();
+}
+
+/// On an output at a fractional scale the canvas is made again at the scale the
+/// compositor prefers, its buffer as many pixels as the output has, and shows.
+#[test]
+fn a_fractional_output_gets_a_buffer_of_its_pixels() {
+    use std::sync::{Arc, Mutex};
+
+    let sway = sway_or_skip!(FRACTIONAL);
+    let mut input = sway.input((1280, 720));
+    input.move_to(5, 5);
+    let desktop = sway.screenshot();
+    let made = Arc::new(Mutex::new(Vec::new()));
+    let mut overlay = Overlay::connect(Some(sway.connect())).unwrap();
+    let record = Arc::clone(&made);
+    let mut paint = fill(0x00ff00);
+    overlay
+        .show(move |index, buffer, size, scale| {
+            record.lock().unwrap().push((size, scale));
+            paint(index, buffer, size, scale)
+        })
+        .unwrap();
+    std::thread::scope(|scope| {
+        scope.spawn(|| {
+            sway.wait_for_change(&desktop);
+            input.move_to(50, 50);
+        });
+        while !matches!(
+            overlay.next_event().unwrap(),
+            Event::Moved { .. } | Event::Entered { .. }
+        ) {}
+    });
+    let made = made.lock().unwrap().clone();
+    assert_eq!(made.last(), Some(&((1920, 1080), 1.5)), "{made:?}");
+    assert_eq!(sway.screenshot().pixel(1900, 1000), [0, 255, 0]);
     overlay.close();
 }

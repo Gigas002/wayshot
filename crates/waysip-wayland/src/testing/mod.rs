@@ -25,6 +25,8 @@ pub use waycapture_wayland::testing::{Sway, temp_home, wait_for};
 
 /// One output, 1280 x 720 at scale 1.
 pub const ONE: &[&str] = &["output HEADLESS-1 resolution 1280x720 position 0 0 scale 1"];
+/// One 1920 x 1080 output at the fractional scale 1.5 (1280 x 720 logical).
+pub const FRACTIONAL: &[&str] = &["output HEADLESS-1 resolution 1920x1080 position 0 0 scale 1.5"];
 /// Two outputs side by side: 1280 x 720 at scale 1, then 1280 x 720 at scale 2 (640 x 360
 /// logical) at x = 1280.
 pub const TWO: &[&str] = &[

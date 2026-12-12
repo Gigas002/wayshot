@@ -14,6 +14,10 @@ use wayland_client::protocol::{wl_buffer::WlBuffer, wl_output, wl_shm::WlShm};
 use wayland_client::{Connection, EventQueue, Proxy};
 use wayland_protocols_wlr::layer_shell::v1::client::zwlr_layer_shell_v1::ZwlrLayerShellV1;
 
+use wayland_protocols::wp::fractional_scale::v1::client::{
+    wp_fractional_scale_manager_v1::WpFractionalScaleManagerV1,
+    wp_fractional_scale_v1::WpFractionalScaleV1,
+};
 use wayland_protocols::wp::single_pixel_buffer::v1::client::wp_single_pixel_buffer_manager_v1::WpSinglePixelBufferManagerV1;
 use wayland_protocols::wp::viewporter::client::{
     wp_viewport::WpViewport, wp_viewporter::WpViewporter,
@@ -26,13 +30,31 @@ use crate::scene::{Part, Parts, Scene};
 use crate::{Event, WaylandError};
 use waysip_core::OutputInfo;
 
+#[cfg(test)]
+mod tests;
+
 /// The `zwlr_layer_shell_v1` smithay-client-toolkit bound (at version 4 at most).
 fn layer_shell_proxy(layer_shell: &LayerShell) -> Option<ZwlrLayerShellV1> {
     <LayerShell as ProvidesBoundGlobal<ZwlrLayerShellV1, 4>>::bound_global(layer_shell).ok()
 }
 
 /// Makes the canvas for output `index` over `buffer`, `(width, height)` pixels at `scale`.
-type MakeCanvas<C> = Box<dyn FnMut(usize, Buffer, (i32, i32), i32) -> Result<C, String>>;
+type MakeCanvas<C> = Box<dyn FnMut(usize, Buffer, (i32, i32), f64) -> Result<C, String>>;
+
+/// How many pixels a logical pixel is at a fractional scale of `preferred` / 120.
+pub(crate) fn fractional(preferred: u32) -> f64 {
+    f64::from(preferred.max(1)) / 120.0
+}
+
+/// A buffer's size in pixels for `logical` pixels at `scale`, rounded as fractional-scale
+/// asks; `None` past `i32`.
+pub(crate) fn pixels((width, height): (i32, i32), scale: f64) -> Option<(i32, i32)> {
+    let at = |v: i32| {
+        let px = (f64::from(v) * scale).round();
+        (px >= 0.0 && px <= f64::from(i32::MAX)).then_some(px as i32)
+    };
+    Some((at(width)?, at(height)?))
+}
 
 /// One output's surface.
 struct Surface<C> {
@@ -44,7 +66,17 @@ struct Surface<C> {
     inited: bool,
     /// Whether the compositor holds the buffer (until it releases it).
     busy: bool,
-    scale: i32,
+    /// Whether its first configure came: buffers are attached only after it.
+    configured: bool,
+    /// Whether its buffer is the wrong size or scale, to be made again once released.
+    stale: bool,
+    /// Its size in logical pixels.
+    size: (i32, i32),
+    /// How many pixels a logical pixel is: the compositor's preferred fractional scale, or
+    /// the output's integer one.
+    scale: f64,
+    /// Its fractional-scale object, when the compositor has the protocol.
+    fractional: Option<WpFractionalScaleV1>,
     /// Its size on the output, in logical pixels: the buffer is shown at it.
     viewport: WpViewport,
     /// A scene's solid rectangles and images, when one is shown instead of the canvas.
@@ -65,7 +97,10 @@ pub struct Overlay<C> {
     layer_shell: LayerShell,
     cursor: Cursor,
     parts: Parts,
+    fractional_scale: Option<WpFractionalScaleManagerV1>,
     surfaces: Vec<Surface<C>>,
+    /// Buffers made again while the compositor held them: destroyed once it lets go.
+    retired: Vec<WlBuffer>,
     make: Option<MakeCanvas<C>>,
     /// The output the pointer entered last.
     current: usize,
@@ -130,6 +165,10 @@ impl<C> Overlay<C> {
             Region::new(&compositor).map_err(|_| WaylandError::Protocol(BindError::NotPresent))?,
             smithay_client_toolkit::shm::Shm::from(shm.wl_shm().clone()),
         );
+        // Optional: without it buffers are drawn at the output's integer scale.
+        let fractional_scale = globals
+            .bind::<WpFractionalScaleManagerV1, _, _>(&qh, 1..=1, ())
+            .ok();
         // Version 3 is needed for exclusive keyboard interactivity.
         if layer_shell_proxy(&layer_shell).is_some_and(|global| global.version() < 3) {
             return Err(WaylandError::Protocol(BindError::UnsupportedVersion));
@@ -157,7 +196,9 @@ impl<C> Overlay<C> {
             layer_shell,
             cursor,
             parts,
+            fractional_scale,
             surfaces: Vec::new(),
+            retired: Vec::new(),
             make: None,
             current: 0,
             serial: None,
@@ -181,7 +222,7 @@ impl<C> Overlay<C> {
     /// [`WaylandError::Buffer`] and [`WaylandError::Canvas`].
     pub fn show(
         &mut self,
-        make: impl FnMut(usize, Buffer, (i32, i32), i32) -> Result<C, String> + 'static,
+        make: impl FnMut(usize, Buffer, (i32, i32), f64) -> Result<C, String> + 'static,
     ) -> Result<(), WaylandError> {
         let mut make: MakeCanvas<C> = Box::new(make);
         let outputs: Vec<_> = self
@@ -238,14 +279,22 @@ impl<C> Overlay<C> {
             i32::try_from(size.width).unwrap_or(i32::MAX),
             i32::try_from(size.height).unwrap_or(i32::MAX),
         );
-        let (buffer, canvas) = self.new_buffer(make, index, logical, info.scale)?;
+        let fractional = self.fractional_scale.as_ref().map(|manager| {
+            manager.get_fractional_scale(layer.wl_surface(), &qh, layer.wl_surface().clone())
+        });
+        let scale = f64::from(info.scale.max(1));
+        let (buffer, canvas) = self.new_buffer(make, index, logical, scale)?;
         self.surfaces.push(Surface {
             layer,
             buffer,
             canvas,
             inited: false,
-            busy: true,
-            scale: info.scale,
+            busy: false,
+            configured: false,
+            stale: false,
+            size: logical,
+            scale,
+            fractional,
             viewport,
             solids: Vec::new(),
             images: Vec::new(),
@@ -260,24 +309,13 @@ impl<C> Overlay<C> {
         make: &mut MakeCanvas<C>,
         index: usize,
         (width, height): (i32, i32),
-        scale: i32,
+        scale: f64,
     ) -> Result<(WlBuffer, C), WaylandError> {
-        let pixels = (
-            width
-                .checked_mul(scale)
-                .ok_or_else(|| WaylandError::Buffer {
-                    width,
-                    height,
-                    source: std::io::Error::other("too big"),
-                })?,
-            height
-                .checked_mul(scale)
-                .ok_or_else(|| WaylandError::Buffer {
-                    width,
-                    height,
-                    source: std::io::Error::other("too big"),
-                })?,
-        );
+        let pixels = pixels((width, height), scale).ok_or_else(|| WaylandError::Buffer {
+            width,
+            height,
+            source: std::io::Error::other("too big"),
+        })?;
         let (memory, buffer) = Buffer::new(&self.shm, &self.queue.handle(), pixels)?;
         let canvas = match make(index, memory, pixels, scale) {
             Ok(canvas) => canvas,
@@ -326,19 +364,27 @@ impl<C> Overlay<C> {
     fn apply(&mut self, raw: Raw) -> Result<Option<Event>, WaylandError> {
         Ok(match raw {
             // smithay-client-toolkit acked it as it came.
-            Raw::Configure { surface, size } => {
-                if let Some(index) = self
-                    .surfaces
-                    .iter()
-                    .position(|s| s.layer.wl_surface() == &surface)
-                {
-                    self.reconfigure(index, size)?;
+            Raw::Configure { surface, size } => match self.index_of(&surface) {
+                Some(index) => self.reconfigure(index, size)?,
+                None => None,
+            },
+            Raw::Scale { surface, preferred } => match self.index_of(&surface) {
+                Some(index) => {
+                    let scale = fractional(preferred);
+                    let s = &mut self.surfaces[index];
+                    if s.scale != scale {
+                        s.scale = scale;
+                        s.stale = true;
+                    }
+                    self.renew(index)?
                 }
-                None
-            }
+                None => None,
+            },
             Raw::Release(buffer) => {
-                if let Some(surface) = self.surfaces.iter_mut().find(|s| s.buffer == buffer) {
-                    surface.busy = false;
+                if let Some(at) = self.retired.iter().position(|b| *b == buffer) {
+                    self.retired.swap_remove(at).destroy();
+                } else if let Some(s) = self.surfaces.iter_mut().find(|s| s.buffer == buffer) {
+                    s.busy = false;
                 }
                 None
             }
@@ -394,40 +440,75 @@ impl<C> Overlay<C> {
         })
     }
 
-    /// After a configure: a new buffer of the configured size when the compositor has let
-    /// go of the old one, then the first attach.
+    /// The index of the surface that is `surface`.
+    fn index_of(&self, surface: &wayland_client::protocol::wl_surface::WlSurface) -> Option<usize> {
+        self.surfaces
+            .iter()
+            .position(|s| s.layer.wl_surface() == surface)
+    }
+
+    /// After a configure: the size it gives, and the first attach.
     fn reconfigure(
         &mut self,
         index: usize,
         (width, height): (u32, u32),
-    ) -> Result<(), WaylandError> {
-        if width > 0
-            && height > 0
-            && !self.surfaces[index].busy
+    ) -> Result<Option<Event>, WaylandError> {
+        let surface = &mut self.surfaces[index];
+        surface.configured = true;
+        if width > 0 && height > 0 {
+            let size = (
+                i32::try_from(width).unwrap_or(i32::MAX),
+                i32::try_from(height).unwrap_or(i32::MAX),
+            );
+            surface.viewport.set_destination(size.0, size.1);
+            if size != surface.size {
+                surface.size = size;
+                surface.stale = true;
+            }
+        }
+        self.renew(index)
+    }
+
+    /// Makes output `index`'s buffer again when it is stale (the old one is destroyed once
+    /// the compositor lets go of it), and attaches a buffer not attached yet once
+    /// configured. [`Event::Redraw`] when
+    /// a configured surface's buffer was made again: it starts blank.
+    fn renew(&mut self, index: usize) -> Result<Option<Event>, WaylandError> {
+        let mut renewed = false;
+        let surface = &self.surfaces[index];
+        if surface.stale
             && let Some(mut make) = self.make.take()
         {
-            let scale = self.surfaces[index].scale;
-            let made = self.new_buffer(&mut make, index, (width as i32, height as i32), scale);
+            let (size, scale) = (surface.size, surface.scale);
+            let made = self.new_buffer(&mut make, index, size, scale);
             self.make = Some(make);
             let (buffer, canvas) = made?;
             let surface = &mut self.surfaces[index];
-            surface
-                .viewport
-                .set_destination(width as i32, height as i32);
             let old = std::mem::replace(&mut surface.buffer, buffer);
             surface.canvas = canvas;
-            old.destroy();
-            surface.busy = true;
+            if surface.busy {
+                self.retired.push(old);
+            } else {
+                old.destroy();
+            }
+            let surface = &mut self.surfaces[index];
+            surface.busy = false;
+            surface.stale = false;
             surface.inited = false;
+            renewed = surface.configured;
         }
         let surface = &mut self.surfaces[index];
-        if !surface.inited {
-            let wl_surface = surface.layer.wl_surface();
-            wl_surface.attach(Some(&surface.buffer), 0, 0);
-            wl_surface.commit();
+        if surface.configured && !surface.inited {
+            // A scene keeps its clear buffer: the canvas shows when next presented.
+            if !surface.scene {
+                let wl_surface = surface.layer.wl_surface();
+                wl_surface.attach(Some(&surface.buffer), 0, 0);
+                wl_surface.commit();
+                surface.busy = true;
+            }
             surface.inited = true;
         }
-        Ok(())
+        Ok(renewed.then_some(Event::Redraw { output: index }))
     }
 
     /// How many surfaces are shown.
@@ -464,6 +545,7 @@ impl<C> Overlay<C> {
             wl_surface.attach(Some(&s.buffer), 0, 0);
             wl_surface.damage(x, y, width, height);
             wl_surface.commit();
+            s.busy = true;
         }
     }
 
@@ -540,11 +622,17 @@ impl<C> Overlay<C> {
         self.closed = true;
         // Dropping a layer surface destroys it, then its wl_surface.
         for s in self.surfaces.drain(..) {
+            if let Some(fractional) = s.fractional {
+                fractional.destroy();
+            }
             drop(s.solids);
             drop(s.images);
             s.viewport.destroy();
             drop(s.layer);
             s.buffer.destroy();
+        }
+        for buffer in self.retired.drain(..) {
+            buffer.destroy();
         }
         if let Some(pointer) = self.state.pointer.take()
             && pointer.version() >= 3

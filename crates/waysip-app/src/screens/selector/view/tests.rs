@@ -103,7 +103,7 @@ fn an_empty_selection_shows_only_the_backdrop() {
 #[test]
 fn handles_go_on_the_corners_and_the_label_at_its_place() {
     let s = style();
-    let placed = sprites(&frame(vec![], true, true), &s, 1).unwrap();
+    let placed = sprites(&frame(vec![], true, true), &s, 1.0).unwrap();
     assert_eq!(placed.len(), 5);
     let handle = &placed[0].0;
     let corners: Vec<_> = placed[..4]
@@ -118,7 +118,7 @@ fn handles_go_on_the_corners_and_the_label_at_its_place() {
 #[test]
 fn a_panel_draws_on_the_canvas_and_has_no_parts() {
     let len = Canvas::stride(100).unwrap() as usize * 100;
-    let canvas = Canvas::new(vec![0u8; len], (100, 100), 1, style()).unwrap();
+    let canvas = Canvas::new(vec![0u8; len], (100, 100), 1.0, style()).unwrap();
     let panel = OutputView::Panel {
         size: (100, 100),
         selected: true,
@@ -128,5 +128,5 @@ fn a_panel_draws_on_the_canvas_and_has_no_parts() {
     };
     draw_panel(&canvas, &panel).unwrap();
     assert!(solids(&panel, &style()).is_empty());
-    assert!(sprites(&panel, &style(), 1).unwrap().is_empty());
+    assert!(sprites(&panel, &style(), 1.0).unwrap().is_empty());
 }

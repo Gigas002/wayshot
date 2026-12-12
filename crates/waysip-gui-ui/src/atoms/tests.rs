@@ -4,7 +4,7 @@ use waysip_core::Style;
 
 #[test]
 fn the_backdrop_replaces_what_is_there() {
-    let canvas = test_canvas((4, 4), 1, Style::default());
+    let canvas = test_canvas((4, 4), 1.0, Style::default());
     let clear = Color {
         a: 0.0,
         ..Color::default()
@@ -18,7 +18,7 @@ fn the_backdrop_replaces_what_is_there() {
 
 #[test]
 fn a_handle_is_a_disc_with_an_opaque_outline() {
-    let canvas = test_canvas((40, 40), 1, Style::default());
+    let canvas = test_canvas((40, 40), 1.0, Style::default());
     let half_blue = Color {
         b: 1.0,
         a: 0.5,

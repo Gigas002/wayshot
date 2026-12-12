@@ -4,8 +4,10 @@ waysip's platform: everything Wayland. `Overlay` connects (or takes a connection
 the outputs (`OutputInfo`: name, description, place, logical and mode sizes, scale), shows
 one wlr-layer-shell surface per output, either over a shared-memory `Buffer` that a
 caller-made canvas draws on or as a `Scene` (solid rectangles and small images on
-subsurfaces, put together by the compositor), sets the cursor (cursor-shape, or a cursor theme where it is missing), and
-turns pointer, keyboard and frame callbacks into plain `Event`s. It draws nothing and knows
+subsurfaces, put together by the compositor), draws buffers at the scale the compositor prefers (fractional-scale, else the output's
+integer scale; a canvas made again at a new size or scale comes with `Event::Redraw`),
+sets the cursor (cursor-shape, or a cursor theme where it is missing), and turns pointer,
+keyboard and frame callbacks into plain `Event`s. It draws nothing and knows
 none of the selection's rules.
 
 Requests that follow from an event are made when the caller takes it

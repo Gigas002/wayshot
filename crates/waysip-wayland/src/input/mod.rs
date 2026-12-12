@@ -58,6 +58,12 @@ pub enum Event {
     /// A new output was plugged in while the overlay was shown, and now has a surface at
     /// the next index.
     OutputAdded(Box<OutputInfo>),
+    /// Output `output`'s canvas was made again, blank (its surface's size or scale
+    /// changed): draw it again.
+    Redraw {
+        /// The output's index.
+        output: usize,
+    },
 }
 
 impl SeatHandler for State {

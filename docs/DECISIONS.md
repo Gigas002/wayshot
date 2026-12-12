@@ -428,3 +428,19 @@ selection before). Every compositor with wlr-layer-shell that waysip runs on (wl
 0.16+, KWin, Hyprland, niri, COSMIC) has all three. **Alternatives**: keep the CPU path as
 a fallback (two ways to draw a frame to test and keep alike). **Cost**: a compositor with
 layer shell but without them can't run waysip.
+
+## 2026-12-13 waysip's fractional scale, and scenes in whole logical pixels
+
+**Decision** (mine, Next 3): the overlay binds `wp_fractional_scale_manager_v1` when the
+compositor has it and draws each canvas at the surface's preferred scale (buffer size =
+logical size x scale, rounded, shown by the viewport); without it, the output's integer
+scale. A canvas made again (new size or scale) is made at once, the old buffer destroyed
+when the compositor releases it, and `Event::Redraw` asks the caller to draw again. A
+scene's rectangles are rounded to whole logical pixels (subsurface positions and viewport
+destinations are integers), and the handles are sprites drawn over the scene, so a
+translucent border colour now shows under a handle instead of being replaced by it.
+**Why**: the plan's Next 3 item; integer scale 2 on a 1.5 output drew 78 % more pixels
+and was scaled down blurry. **Alternatives**: wait for the old buffer's release before
+making a new one (the compositor keeps an attached buffer, so that never came: the
+resize case had that bug). **Cost**: a selection edge sits on a logical pixel, so at
+scale 1.5 it moves in steps of 1.5 output pixels.

@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- waysip draws at the compositor's preferred fractional scale (`wp_fractional_scale_v1`,
+  when there): a 1.5 output gets a buffer of its own pixels instead of one at scale 2
+  scaled down. `Overlay::show`'s canvas maker and `Canvas` take the scale as `f64`, and
+  `Event::Redraw` says a canvas was made again.
 - waysip-wayland: `Overlay::present_scene` shows a `Scene` (solid rectangles on single-pixel
   buffers and small images, each on a subsurface) instead of the canvas. The overlay now
   needs `wl_subcompositor`, `wp_viewporter` and `wp_single_pixel_buffer_manager_v1`, and
@@ -244,6 +248,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- waysip: a surface configured to a new size while the compositor held its buffer kept
+  the old buffer; the new one is made at once and the old destroyed when released.
 - waycapture-wayland: dmabuf capture and screencasts always allocated a linear GBM buffer and
   failed with `EINVAL` on GPUs that offer no linear layout (NVIDIA). Buffers are now allocated
   with the modifiers the compositor advertises, linear only when it names none. Breaking:

@@ -16,7 +16,7 @@ fn alpha(sprite: &Sprite, (x, y): (i32, i32)) -> u8 {
 
 #[test]
 fn a_label_has_its_text_on_a_clear_background() {
-    let label = label(&style(), "10,20, 300x200", 1).unwrap();
+    let label = label(&style(), "10,20, 300x200", 1.0).unwrap();
     assert_eq!(label.offset, (-2, -2));
     assert_eq!(
         label.data.len(),
@@ -32,15 +32,15 @@ fn a_label_has_its_text_on_a_clear_background() {
 
 #[test]
 fn a_label_at_twice_the_scale_has_twice_the_pixels() {
-    let one = label(&style(), "1x1", 1).unwrap();
-    let two = label(&style(), "1x1", 2).unwrap();
+    let one = label(&style(), "1x1", 1.0).unwrap();
+    let two = label(&style(), "1x1", 2.0).unwrap();
     assert_eq!(one.size, two.size);
     assert_eq!(two.pixels, (one.pixels.0 * 2, one.pixels.1 * 2));
 }
 
 #[test]
 fn a_handle_is_centred_on_its_corner() {
-    let handle = handle(&style(), 1).unwrap();
+    let handle = handle(&style(), 1.0).unwrap();
     assert_eq!(handle.offset, (-handle.size.0 / 2, -handle.size.1 / 2));
     let centre = (handle.pixels.0 / 2, handle.pixels.1 / 2);
     assert_eq!(alpha(&handle, centre), 255);

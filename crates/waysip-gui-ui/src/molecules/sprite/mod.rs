@@ -43,10 +43,11 @@ fn sprite(
     style: &Style,
     offset: (i32, i32),
     size: (i32, i32),
-    scale: i32,
+    scale: f64,
     draw: impl FnOnce(&Canvas),
 ) -> Result<Sprite, CanvasError> {
-    let pixels = (size.0.max(1) * scale, size.1.max(1) * scale);
+    let at_scale = |logical: i32| (f64::from(logical.max(1)) * scale).ceil() as i32;
+    let pixels = (at_scale(size.0), at_scale(size.1));
     let len = Canvas::stride(pixels.0)
         .ok_or(CanvasError::InvalidSize {
             width: pixels.0,
@@ -70,9 +71,9 @@ fn sprite(
 /// # Errors
 ///
 /// [`CanvasError`] when the label is too big to draw.
-pub fn label(style: &Style, text: &str, scale: i32) -> Result<Sprite, CanvasError> {
+pub fn label(style: &Style, text: &str, scale: f64) -> Result<Sprite, CanvasError> {
     let pad = LABEL_PAD;
-    let (tw, th) = Canvas::new(vec![0u8; 4], (1, 1), 1, clear(style))?.measure_label(text);
+    let (tw, th) = Canvas::new(vec![0u8; 4], (1, 1), 1.0, clear(style))?.measure_label(text);
     sprite(
         style,
         (-pad, -pad),
@@ -95,7 +96,7 @@ pub fn label(style: &Style, text: &str, scale: i32) -> Result<Sprite, CanvasErro
 /// # Errors
 ///
 /// [`CanvasError`] when the handle is too big to draw.
-pub fn handle(style: &Style, scale: i32) -> Result<Sprite, CanvasError> {
+pub fn handle(style: &Style, scale: f64) -> Result<Sprite, CanvasError> {
     let reach = handle_radius(style) + HANDLE_OUTLINE * 0.5;
     let side = (reach * 2.0).ceil() as i32 + 2;
     let centre = f64::from(side) / 2.0;

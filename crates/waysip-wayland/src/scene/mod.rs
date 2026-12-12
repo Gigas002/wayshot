@@ -87,6 +87,25 @@ impl Dispatch<WlBuffer, SinglePixel> for State {
 wayland_client::delegate_noop!(State: ignore WpViewporter);
 wayland_client::delegate_noop!(State: ignore WpViewport);
 wayland_client::delegate_noop!(State: ignore WpSinglePixelBufferManagerV1);
+wayland_client::delegate_noop!(State: ignore wayland_protocols::wp::fractional_scale::v1::client::wp_fractional_scale_manager_v1::WpFractionalScaleManagerV1);
+
+impl Dispatch<wayland_protocols::wp::fractional_scale::v1::client::wp_fractional_scale_v1::WpFractionalScaleV1, WlSurface> for State {
+    fn event(
+        state: &mut Self,
+        _: &wayland_protocols::wp::fractional_scale::v1::client::wp_fractional_scale_v1::WpFractionalScaleV1,
+        event: wayland_protocols::wp::fractional_scale::v1::client::wp_fractional_scale_v1::Event,
+        surface: &WlSurface,
+        _: &Connection,
+        _: &QueueHandle<Self>,
+    ) {
+        if let wayland_protocols::wp::fractional_scale::v1::client::wp_fractional_scale_v1::Event::PreferredScale { scale } = event {
+            state.raw.push_back(crate::connection::Raw::Scale {
+                surface: surface.clone(),
+                preferred: scale,
+            });
+        }
+    }
+}
 
 /// One part of a scene: a subsurface with its viewport, taking no input.
 #[derive(Debug)]

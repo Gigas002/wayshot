@@ -62,7 +62,7 @@ pub struct Canvas {
     pub(crate) width: u16,
     pub(crate) height: u16,
     pub(crate) stride: usize,
-    pub(crate) scale: i32,
+    pub(crate) scale: f64,
     pub(crate) style: Style,
 }
 
@@ -126,8 +126,9 @@ impl Canvas {
     }
 
     /// A canvas drawing into `buffer`, `(width, height)` pixels of premultiplied ARGB, row
-    /// by row [`Canvas::stride`] bytes apart. Drawing is scaled by `scale`, so callers draw
-    /// in logical pixels. It starts painted with the style's background colour.
+    /// by row [`Canvas::stride`] bytes apart. Drawing is scaled by `scale` (fractional
+    /// scales too; anything but a positive finite number is taken as 1), so callers draw in
+    /// logical pixels. It starts painted with the style's background colour.
     ///
     /// # Errors
     ///
@@ -136,7 +137,7 @@ impl Canvas {
     pub fn new(
         mut buffer: impl AsMut<[u8]> + Send + 'static,
         (width, height): (i32, i32),
-        scale: i32,
+        scale: f64,
         style: Style,
     ) -> Result<Self, CanvasError> {
         let size_error = |len| CanvasError::BufferSize {
@@ -158,7 +159,11 @@ impl Canvas {
         }
         let w = u16::try_from(width).map_err(|_| CanvasError::InvalidSize { width, height })?;
         let h = u16::try_from(height).map_err(|_| CanvasError::InvalidSize { width, height })?;
-        let scale = scale.max(1);
+        let scale = if scale.is_finite() && scale > 0.0 {
+            scale
+        } else {
+            1.0
+        };
         let state = CanvasState {
             buffer: Box::new(buffer),
             ctx: RenderContext::new(w.max(1), h.max(1)),
@@ -187,7 +192,7 @@ impl Canvas {
     }
 
     /// How many pixels a logical pixel is.
-    pub fn scale(&self) -> i32 {
+    pub fn scale(&self) -> f64 {
         self.scale
     }
 
@@ -282,8 +287,8 @@ impl Canvas {
             size: Some((rw, rh)),
             shrink: false,
         });
-        let base = Affine::translate((-f64::from(rx0), -f64::from(ry0)))
-            * Affine::scale(f64::from(self.scale));
+        let base =
+            Affine::translate((-f64::from(rx0), -f64::from(ry0))) * Affine::scale(self.scale);
         ctx.set_transform(base);
 
         draw(ctx, resources);
@@ -340,7 +345,7 @@ impl Canvas {
 
 /// A `(width, height)` canvas at `scale` over a buffer of its own.
 #[cfg(test)]
-pub(crate) fn test_canvas((width, height): (i32, i32), scale: i32, style: Style) -> Canvas {
+pub(crate) fn test_canvas((width, height): (i32, i32), scale: f64, style: Style) -> Canvas {
     let len = Canvas::stride(width).unwrap() as usize * height as usize;
     Canvas::new(vec![0u8; len], (width, height), scale, style).unwrap()
 }

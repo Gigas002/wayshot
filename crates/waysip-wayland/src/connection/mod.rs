@@ -29,6 +29,11 @@ pub(crate) enum Raw {
         size: (u32, u32),
     },
     Release(WlBuffer),
+    /// A surface's preferred fractional scale, in 1/120 parts.
+    Scale {
+        surface: WlSurface,
+        preferred: u32,
+    },
     Enter {
         surface: WlSurface,
         serial: u32,

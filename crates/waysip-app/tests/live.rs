@@ -4,7 +4,9 @@
 
 use waysip_app::{AreaInfo, BoxInfo, SelectionType, WaySip};
 use waysip_wayland::sway_or_skip;
-use waysip_wayland::testing::{self, Input, KEY_ENTER, KEY_ESC, ONE, Sway, SwayExt as _, TWO};
+use waysip_wayland::testing::{
+    self, FRACTIONAL, Input, KEY_ENTER, KEY_ESC, ONE, Sway, SwayExt as _, TWO,
+};
 
 /// Builds and runs `waysip` on its own thread over a connection to `sway`, waits for the
 /// overlay, lets `drive` act, and returns the result once the selection ends, after
@@ -181,6 +183,40 @@ fn a_drag_shows_the_backdrop_the_border_and_the_desktop_inside() {
             assert_eq!(shot.pixel(100, 250), [255, 0, 0], "the left border");
             assert_eq!(shot.pixel(300, 400), [255, 0, 0], "the bottom border");
             assert_eq!(shot.pixel(300, 250), desktop.pixel(300, 250), "inside");
+            input.up();
+        },
+    )
+    .expect("an area");
+    assert_eq!(geometry(&info), (100, 100, 400, 300));
+}
+
+/// At a fractional scale the selection is in logical pixels and shows where it is on the
+/// output's pixels.
+#[test]
+fn a_drag_on_a_fractional_output_selects_and_shows_in_logical_pixels() {
+    let sway = sway_or_skip!(FRACTIONAL);
+    let red = waysip_app::Color {
+        r: 1.0,
+        g: 0.0,
+        b: 0.0,
+        a: 1.0,
+    };
+    let info = select(
+        &sway,
+        (1280, 720),
+        move || {
+            WaySip::new()
+                .with_border_text_color(red)
+                .with_border_weight(4.0)
+        },
+        |input| {
+            input.move_to(100, 100);
+            input.down();
+            input.move_to(500, 400);
+            // The left border at logical x = 100 is at x = 150 on the output.
+            testing::wait_for("the border on screen", || {
+                (sway.screenshot().pixel(150, 375) == [255, 0, 0]).then_some(())
+            });
             input.up();
         },
     )
