@@ -9,6 +9,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- wayshot: stdout has its own flag, `--stdout`; FILE is a path only, and `-` exits 2 naming
+  `--stdout`. Outputs named on the command line replace the config's `[base] file` /
+  `[base] stdout`: `wayshot --stdout` saves no file, `wayshot out.png --stdout` writes both.
 - Every crate moved into `crates/`.
 - `wayshot-core` is renamed `waycapture-core` (`use waycapture_core::…`).
 - `libwayshot` is renamed `waycapture-wayland` (`use waycapture_wayland::…`).
@@ -51,6 +54,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- wayshot: stdout has its own flag, `--stdout`; FILE is a path only, and `-` exits 2 naming
+  `--stdout`. Outputs named on the command line replace the config's `[base] file` /
+  `[base] stdout`: `wayshot --stdout` saves no file, `wayshot out.png --stdout` writes both.
 - Never run deploy workflows on `experimental/*` branches.
 
 ## [1.8.0] - 2026-12-08
@@ -66,6 +72,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- wayshot: stdout has its own flag, `--stdout`; FILE is a path only, and `-` exits 2 naming
+  `--stdout`. Outputs named on the command line replace the config's `[base] file` /
+  `[base] stdout`: `wayshot --stdout` saves no file, `wayshot out.png --stdout` writes both.
 - Unified all workspace crates (`wayshot-core`, `libwayshot`, `wayshot`) under version `1.8.0`.
 - Refactored `libwayshot` and `wayshot` into layered directory modules with workspace lints
   (`missing_docs`, `unsafe_code = "deny"`), port-based application orchestration, and
@@ -131,6 +140,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 #### Changed
 
+- wayshot: stdout has its own flag, `--stdout`; FILE is a path only, and `-` exits 2 naming
+  `--stdout`. Outputs named on the command line replace the config's `[base] file` /
+  `[base] stdout`: `wayshot --stdout` saves no file, `wayshot out.png --stdout` writes both.
 - use libc's `fork` instead of rustix for clipboard and notifications by [@Gigas002](https://github.com/Gigas002) in [#450](https://github.com/waycrate/wayshot/pull/450)
 - Nix package: build man pages with `scdoc`, and only pull in `pango` when the selector or color picker is enabled by [@id3v1669](https://github.com/id3v1669) in [#430](https://github.com/waycrate/wayshot/pull/430)
 - bump dependencies, including `libwaysip` 0.7, `dirs` 7, `clap`, `clap_complete`, `clap_complete_nushell`, `wl-clipboard-rs`, `notify-rust`, `toml`, `serde_json`, `thiserror`, `eyre`, `flate2`, `memmap2`, and `rust-lang/crates-io-auth-action` in CI
@@ -167,6 +179,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 #### Changed
 
+- wayshot: stdout has its own flag, `--stdout`; FILE is a path only, and `-` exits 2 naming
+  `--stdout`. Outputs named on the command line replace the config's `[base] file` /
+  `[base] stdout`: `wayshot --stdout` saves no file, `wayshot out.png --stdout` writes both.
 - Allow to use wl_output to invoke screenshot_single_output
 - Allow to use ExtForeignToplevelHandle to invoke screenshot_toplevel
 - Add new api try_clone
@@ -191,6 +206,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 #### Changed
 
+- wayshot: stdout has its own flag, `--stdout`; FILE is a path only, and `-` exits 2 naming
+  `--stdout`. Outputs named on the command line replace the config's `[base] file` /
+  `[base] stdout`: `wayshot --stdout` saves no file, `wayshot out.png --stdout` writes both.
 - remove invalid changelog from flake.nix by [@Diax170](https://github.com/Diax170) in [#388](https://github.com/waycrate/wayshot/pull/388)
 - allow negative coordinates in geometry string by [@theripper-1920](https://github.com/theripper-1920) in [#418](https://github.com/waycrate/wayshot/pull/418)
 - improve Nix flake and add flake.lock update action by [@Diax170](https://github.com/Diax170) in [#377](https://github.com/waycrate/wayshot/pull/377)
@@ -210,6 +228,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 #### Changed
 
+- wayshot: stdout has its own flag, `--stdout`; FILE is a path only, and `-` exits 2 naming
+  `--stdout`. Outputs named on the command line replace the config's `[base] file` /
+  `[base] stdout`: `wayshot --stdout` saves no file, `wayshot out.png --stdout` writes both.
 - initialize **DRM** only when the capture path needs it ([#326](https://github.com/waycrate/wayshot/pull/326), [@Decodetalkers](https://github.com/Decodetalkers)).
 
 #### Fixed
@@ -243,6 +264,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 #### Changed
 
+- wayshot: stdout has its own flag, `--stdout`; FILE is a path only, and `-` exits 2 naming
+  `--stdout`. Outputs named on the command line replace the config's `[base] file` /
+  `[base] stdout`: `wayshot --stdout` saves no file, `wayshot out.png --stdout` writes both.
 - **Nix** flake dev shell and package ([#336](https://github.com/waycrate/wayshot/pull/336), [@saghen](https://github.com/saghen)).
 - CI split into workflow files, plus **`cargo deny`** and related checks ([#315](https://github.com/waycrate/wayshot/pull/315), [@Gigas002](https://github.com/Gigas002)).
 - JPEG XL (**`jxl`** feature): **[jxl-encoder](https://github.com/imazen/jxl-encoder)** (pure Rust, **AGPL-3.0-or-later**) replaces **jpegxl-rs** and system **libjxl**. **`[encoding.jxl]`** keys (`lossless`, `distance`, `effort`) are unchanged; encoded files may differ slightly from libjxl at the same settings. CI and the Nix flake no longer install **libjxl**.
@@ -271,6 +295,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 #### Changed
 
+- wayshot: stdout has its own flag, `--stdout`; FILE is a path only, and `-` exits 2 naming
+  `--stdout`. Outputs named on the command line replace the config's `[base] file` /
+  `[base] stdout`: `wayshot --stdout` saves no file, `wayshot out.png --stdout` writes both.
 - screencast / capture API cleanup ([`9722235`](https://github.com/waycrate/wayshot/commit/972223507577ef7f40d49bf035e9238f5eca7cd4), [@Decodetalkers](https://github.com/Decodetalkers)).
 
 #### Fixed
@@ -318,6 +345,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 #### Changed
 
+- wayshot: stdout has its own flag, `--stdout`; FILE is a path only, and `-` exits 2 naming
+  `--stdout`. Outputs named on the command line replace the config's `[base] file` /
+  `[base] stdout`: `wayshot --stdout` saves no file, `wayshot out.png --stdout` writes both.
 - **Error** types and handling ([#252](https://github.com/waycrate/wayshot/pull/252), [@dhruvDev23](https://github.com/dhruvDev23)).
 - **libdrm**-oriented buffer logic where applicable ([#270](https://github.com/waycrate/wayshot/pull/270), [@Decodetalkers](https://github.com/Decodetalkers)).
 - Rotation: do not swap width/height when the image buffer is already correctly oriented ([#256](https://github.com/waycrate/wayshot/pull/256), [@AndreasBackx](https://github.com/AndreasBackx)).
@@ -356,6 +386,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 #### Changed
 
+- wayshot: stdout has its own flag, `--stdout`; FILE is a path only, and `-` exits 2 naming
+  `--stdout`. Outputs named on the command line replace the config's `[base] file` /
+  `[base] stdout`: `wayshot --stdout` saves no file, `wayshot out.png --stdout` writes both.
 - return **GBM** errors instead of panicking ([#247](https://github.com/waycrate/wayshot/pull/247), [@dhruvDev23](https://github.com/dhruvDev23); first contribution).
 
 #### Fixed
@@ -375,6 +408,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 #### Changed
 
+- wayshot: stdout has its own flag, `--stdout`; FILE is a path only, and `-` exits 2 naming
+  `--stdout`. Outputs named on the command line replace the config's `[base] file` /
+  `[base] stdout`: `wayshot --stdout` saves no file, `wayshot out.png --stdout` writes both.
 - screencast capture path refined for OBS-style integration ([`d481448`](https://github.com/waycrate/wayshot/commit/d481448cece7f4ebffb1858a52d8d901bd69cf69), [@Decodetalkers](https://github.com/Decodetalkers)).
 
 #### Fixed
@@ -407,6 +443,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 #### Changed
 
+- wayshot: stdout has its own flag, `--stdout`; FILE is a path only, and `-` exits 2 naming
+  `--stdout`. Outputs named on the command line replace the config's `[base] file` /
+  `[base] stdout`: `wayshot --stdout` saves no file, `wayshot out.png --stdout` writes both.
 - fewer allocations, slice-based APIs ([#99](https://github.com/waycrate/wayshot/pull/99), [@murlakatamenka](https://github.com/murlakatamenka)).
 - clipboard / process helpers use `rustix` instead of `nix` ([#120](https://github.com/waycrate/wayshot/pull/120), [#90](https://github.com/waycrate/wayshot/pull/90), [@Shinyzenith](https://github.com/Shinyzenith), [@AndreasBackx](https://github.com/AndreasBackx)).
 - callback APIs use generics instead of caller-supplied `Box` ([#150](https://github.com/waycrate/wayshot/pull/150), [@Decodetalkers](https://github.com/Decodetalkers)).
@@ -440,6 +479,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 #### Changed
 
+- wayshot: stdout has its own flag, `--stdout`; FILE is a path only, and `-` exits 2 naming
+  `--stdout`. Outputs named on the command line replace the config's `[base] file` /
+  `[base] stdout`: `wayshot --stdout` saves no file, `wayshot out.png --stdout` writes both.
 - libwaysip 0.4 and API follow-ups ([#152](https://github.com/waycrate/wayshot/pull/152), [`7d32d38`](https://github.com/waycrate/wayshot/commit/7d32d389833f2ab6d4fe91bdaa6ad4dca9ee90d5), [`8f97ffe`](https://github.com/waycrate/wayshot/commit/8f97ffe00f1520f14b681852171412f7c7f4481f), [@uncomfyhalomacro](https://github.com/uncomfyhalomacro)).
 
 #### Breaking Changes

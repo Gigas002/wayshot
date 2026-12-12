@@ -38,6 +38,9 @@ pub(crate) enum UsageError {
     /// `--file-name-format` (or `[file] name_format`) has an invalid `strftime` directive.
     #[error("invalid file name format '{format}': {reason}")]
     InvalidFileNameFormat { format: String, reason: String },
+    /// `-` was given as FILE; stdout has its own flag.
+    #[error("FILE '-' is not stdout any more; use --stdout")]
+    DashFile,
 }
 
 /// Errors raised during Wayland capture, encoding, or delivery (exit code 1; `BrokenPipe` exits 0).

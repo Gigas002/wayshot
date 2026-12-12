@@ -202,3 +202,13 @@ once and the gate measures the distance to it. **Alternatives**: changing the ta
 step as code moves (the target is then nowhere). **Cost**: an exceptions file to keep
 in step.
 
+## 2026-12-12 `--stdout`
+
+**Decision** (the user): stdout has its own flag, `--stdout`; FILE is a path only, and `-`
+exits 2 naming `--stdout`. Outputs named on the command line replace the config's
+`[base] file` / `[base] stdout`: `wayshot` follows the config, `wayshot --stdout` saves no
+file, `wayshot out.png --stdout` writes both. **Why**: `-` could not be a file name, and
+"FILE or stdout" could not ask for both. **Alternatives**: keeping `-` as an alias
+(two spellings, and a file named `-` stays impossible). **Cost**: scripts using `wayshot -`
+change to `--stdout`.
+

@@ -28,7 +28,7 @@ Capture all connected outputs:
 
 # SCREENSHOT AND COPY TO CLIPBOARD
 
-	wayshot - | wl-copy
+	wayshot --stdout | wl-copy
 
 # SCREENSHOT A PARTICULAR DISPLAY
 
@@ -50,15 +50,15 @@ Capture all connected outputs:
 
 # PICK A HEX COLOR CODE, USING IMAGEMAGICK
 
-	wayshot -G "$(waysip -p)" - | convert - -format '%[pixel:p{0,0}]' txt:-|grep -E "#([A-Fa-f0-9]{6}|[A-Fa-f0-9]{3})" -o
+	wayshot -G "$(waysip -p)" --stdout | convert - -format '%[pixel:p{0,0}]' txt:-|grep -E "#([A-Fa-f0-9]{6}|[A-Fa-f0-9]{3})" -o
 
 # PICK A HEX COLOR CODE WITHOUT USING IMAGEMAGICK
 
-	wayshot -G "$(waysip -p)" - --encoding ppm | tail -c 3 | od -An -tuC | xargs printf '#%02X%02X%02X\n'
+	wayshot -G "$(waysip -p)" --stdout --encoding ppm | tail -c 3 | od -An -tuC | xargs printf '#%02X%02X%02X\n'
 
 # PICK A COLOR, USING IMAGEMAGICK
 
-	wayshot -G "$(waysip -p)" - | convert - -format '%[pixel:p{0,0}]' txt:-
+	wayshot -G "$(waysip -p)" --stdout | convert - -format '%[pixel:p{0,0}]' txt:-
 
 # SHELL COMPLETIONS
 

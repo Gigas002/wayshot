@@ -125,14 +125,13 @@ impl Settings {
             .or_else(|| file_section.and_then(|f| f.name_format.as_deref()))
             .unwrap_or(DEFAULT_FILE_NAME_FORMAT);
 
-        let mut stdout_print = base.and_then(|b| b.stdout).unwrap_or(defaults.stdout_print);
-        let file = resolve_output_file(
-            cli.file.as_deref(),
+        let (file, stdout_print) = resolve_outputs(
+            cli,
             base,
             file_section,
             file_name_format,
             encoding,
-            &mut stdout_print,
+            defaults.stdout_print,
         )?;
 
         let command = resolve_command(cli, base)?;
@@ -268,29 +267,41 @@ fn resolve_capture_mode(cli: &Cli, output: Option<String>) -> Result<CaptureMode
     }
 }
 
-fn resolve_output_file(
-    cli_file: Option<&Path>,
+/// The file to write and whether to write stdout. Outputs named on the command line (FILE,
+/// `--stdout`) replace the config's `[base] file` / `[base] stdout`.
+fn resolve_outputs(
+    cli: &Cli,
     base: Option<&BaseConfig>,
     file_section: Option<&FileSection>,
     file_name_format: &str,
     encoding: EncodingFormat,
-    stdout_print: &mut bool,
-) -> Result<Option<PathBuf>, UsageError> {
-    if let Some(path) = cli_file {
-        if path.to_string_lossy() == "-" {
-            *stdout_print = true;
-            return Ok(None);
-        }
-        return get_full_file_name(path, file_name_format, encoding).map(Some);
+    default_stdout: bool,
+) -> Result<(Option<PathBuf>, bool), UsageError> {
+    if let Some(path) = cli.file.as_deref()
+        && path.as_os_str() == "-"
+    {
+        return Err(UsageError::DashFile);
     }
+    if cli.file.is_some() || cli.stdout {
+        let file = cli
+            .file
+            .as_deref()
+            .map(|path| get_full_file_name(path, file_name_format, encoding))
+            .transpose()?;
+        return Ok((file, cli.stdout));
+    }
+    let stdout = base.and_then(|b| b.stdout).unwrap_or(default_stdout);
     // Saving is on unless the config explicitly turns it off.
     if base.and_then(|b| b.file).unwrap_or(true) {
         let dir = file_section
             .and_then(|f| f.path.clone())
             .unwrap_or_else(|| env::current_dir().unwrap_or_default());
-        return get_full_file_name(&dir, file_name_format, encoding).map(Some);
+        return Ok((
+            Some(get_full_file_name(&dir, file_name_format, encoding)?),
+            stdout,
+        ));
     }
-    Ok(None)
+    Ok((None, stdout))
 }
 
 /// Converts a relative path to an absolute path rooted at the current working directory.

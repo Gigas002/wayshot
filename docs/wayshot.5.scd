@@ -52,23 +52,23 @@ This section documents the *[base]* table of the configuration file
 
 *file* = _true_ | _false_
 
-	Controls if screenshot file should be written on disk.
-	CLI _FILE_ takes precedence over it.
-	If it's not used, then _[file]_ section's _path_ and *name_format* are used as path to save file on disk
+	Controls if screenshot file should be written on disk, when the command line names no
+	output. Outputs on the command line (_FILE_, *--stdout*) replace *file* and *stdout*.
+	The file goes to _[file]_ section's _path_ with *name_format*.
 
 	Examples:
 		- _file_ is _true_, CLI without args: _wayshot_ -> screenshot file saved in *path/name_format.encoding*
-		- _file_ is _true_, CLI with _FILE_ argument: _wayshot foo.png_ -> screenshot file saved in current directory as *foo.png*
-		- _file_ is _true_, CLI with _FILE_ argument as _-_ (stdout): _wayshot "-"_ -> screenshot is written to stdout (no file is saved)
+		- CLI with _FILE_ argument: _wayshot foo.png_ -> saved in current directory as *foo.png*, nothing on stdout
+		- CLI with *--stdout*: _wayshot --stdout_ -> written to stdout, no file is saved
+		- CLI with both: _wayshot foo.png --stdout_ -> both
 		- _file_ is _false_, CLI without args: _wayshot_ -> screenshot file is not saved anywhere
 
 	Default: _true_
 
 *stdout* = _true_ | _false_
 
-	Controls if screenshot file should be sent to stdout
-
-	CLI's _FILE_ takes precedence: _wayshot "-"_
+	Controls if the screenshot should be sent to stdout, when the command line names no
+	output. Outputs on the command line (_FILE_, *--stdout*) replace it.
 
 	Default: _false_
 

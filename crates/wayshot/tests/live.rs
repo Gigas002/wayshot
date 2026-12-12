@@ -55,7 +55,7 @@ fn capture_output_region_and_unknown_targets() {
 
     let out = sway
         .command(env!("CARGO_BIN_EXE_wayshot"), &home)
-        .args(["--encoding", "png", "-o", "HEADLESS-1", "-"])
+        .args(["--encoding", "png", "-o", "HEADLESS-1", "--stdout"])
         .output()
         .expect("run wayshot");
     assert!(
@@ -70,7 +70,7 @@ fn capture_output_region_and_unknown_targets() {
 
     let out = sway
         .command(env!("CARGO_BIN_EXE_wayshot"), &home)
-        .args(["--encoding", "png", "-G", "100,100 400x300", "-"])
+        .args(["--encoding", "png", "-G", "100,100 400x300", "--stdout"])
         .output()
         .expect("run wayshot");
     assert!(
@@ -85,14 +85,14 @@ fn capture_output_region_and_unknown_targets() {
 
     let out = sway
         .command(env!("CARGO_BIN_EXE_wayshot"), &home)
-        .args(["-o", "definitely-not-a-real-output", "-"])
+        .args(["-o", "definitely-not-a-real-output", "--stdout"])
         .output()
         .expect("run wayshot");
     assert!(!out.status.success());
 
     let out = sway
         .command(env!("CARGO_BIN_EXE_wayshot"), &home)
-        .args(["--toplevel", "no-such-toplevel", "-"])
+        .args(["--toplevel", "no-such-toplevel", "--stdout"])
         .output()
         .expect("run wayshot");
     assert!(!out.status.success());

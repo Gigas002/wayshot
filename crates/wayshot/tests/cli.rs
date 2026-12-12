@@ -82,8 +82,14 @@ fn bad_usage_and_config_exit_2() {
     assert_eq!(out.status.code(), Some(1));
 
     // Invalid `-G` geometry exits 2 before connecting to Wayland.
-    let out = wayshot(&["-G", "not-a-geometry", "-"]);
+    let out = wayshot(&["-G", "not-a-geometry", "--stdout"]);
     assert_eq!(out.status.code(), Some(2));
+
+    // `-` is not stdout: the error names `--stdout`, before Wayland.
+    let out = wayshot(&["-"]);
+    assert_eq!(out.status.code(), Some(2));
+    let err = String::from_utf8_lossy(&out.stderr);
+    assert!(err.contains("--stdout"), "{err}");
 
     // Invalid `--file-name-format` exits 2 before connecting to Wayland.
     let out = wayshot(&["--file-name-format", "shot-%K"]);

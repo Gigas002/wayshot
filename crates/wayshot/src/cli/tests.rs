@@ -47,8 +47,18 @@ fn positional_file_is_captured() {
 
 #[test]
 fn dash_positional_is_captured_verbatim() {
+    // Settings reject it, naming `--stdout`.
     let cli = parse(&["-"]).unwrap();
     assert_eq!(cli.file, Some(PathBuf::from("-")));
+}
+
+#[test]
+fn stdout_flag() {
+    assert!(parse(&["--stdout"]).unwrap().stdout);
+    assert!(!parse(&[]).unwrap().stdout);
+    let cli = parse(&["out.png", "--stdout"]).unwrap();
+    assert!(cli.stdout);
+    assert_eq!(cli.file, Some(PathBuf::from("out.png")));
 }
 
 #[test]
@@ -276,7 +286,7 @@ fn color_flag_is_unknown() {
 
 #[test]
 fn clipboard_flag_is_unknown() {
-    // The clipboard is `wl-copy`'s job: `wayshot - | wl-copy`.
+    // The clipboard is `wl-copy`'s job: `wayshot --stdout | wl-copy`.
     assert!(parse(&["--clipboard"]).is_err());
 }
 

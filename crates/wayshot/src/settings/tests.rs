@@ -129,15 +129,22 @@ fn encoding_flag_overrides_extension_and_config() {
 // ─── file / stdout resolution ──────────────────────────────────────────────
 
 #[test]
-fn file_and_stdout_resolution() {
-    let settings = Settings::resolve(&cli(&["-"]), &FileConfig::default()).unwrap();
-    assert!(settings.stdout_print);
-    assert!(settings.file.is_none());
+fn dash_file_is_rejected_naming_stdout() {
+    let err = Settings::resolve(&cli(&["-"]), &FileConfig::default()).unwrap_err();
+    assert!(err.to_string().contains("--stdout"), "{err}");
+}
 
-    let settings = Settings::resolve(&cli(&["/tmp"]), &FileConfig::default()).unwrap();
-    assert!(settings.file.is_some());
-    assert!(!settings.stdout_print);
-    assert!(settings.file.unwrap().starts_with("/tmp"));
+#[test]
+fn command_line_outputs_replace_the_configs() {
+    // Without outputs on the command line, the config decides.
+    let config = config_with_base(BaseConfig {
+        file: Some(false),
+        stdout: Some(true),
+        ..BaseConfig::default()
+    });
+    let settings = Settings::resolve(&cli(&[]), &config).unwrap();
+    assert!(settings.file.is_none());
+    assert!(settings.stdout_print);
 
     let config = config_with_base(BaseConfig {
         file: Some(false),
@@ -148,11 +155,32 @@ fn file_and_stdout_resolution() {
     assert!(settings.file.is_none());
     assert!(!settings.stdout_print);
 
+    let settings = Settings::resolve(&cli(&[]), &FileConfig::default()).unwrap();
+    assert!(settings.file.is_some());
+    assert!(!settings.stdout_print);
+
+    // `--stdout` alone saves no file, whatever the config says.
+    let config = config_with_base(BaseConfig {
+        file: Some(true),
+        ..BaseConfig::default()
+    });
+    let settings = Settings::resolve(&cli(&["--stdout"]), &config).unwrap();
+    assert!(settings.file.is_none());
+    assert!(settings.stdout_print);
+
+    // FILE alone writes no stdout, whatever the config says.
     let config = config_with_base(BaseConfig {
         stdout: Some(true),
         ..BaseConfig::default()
     });
-    assert!(Settings::resolve(&cli(&[]), &config).unwrap().stdout_print);
+    let settings = Settings::resolve(&cli(&["/tmp"]), &config).unwrap();
+    assert!(settings.file.unwrap().starts_with("/tmp"));
+    assert!(!settings.stdout_print);
+
+    // Both on the command line: both.
+    let settings = Settings::resolve(&cli(&["/tmp", "--stdout"]), &config).unwrap();
+    assert!(settings.file.unwrap().starts_with("/tmp"));
+    assert!(settings.stdout_print);
 }
 
 #[test]

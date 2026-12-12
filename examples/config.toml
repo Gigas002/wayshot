@@ -5,7 +5,7 @@
 cursor = false
 # delay in milliseconds before taking the screenshot; omit or leave unset for no delay
 # delay = 0
-# should write screenshot as file in filesystem?
+# should write screenshot as file in filesystem? (FILE or --stdout on the command line replace file and stdout)
 file = true
 # should write screenshot in stdout?
 stdout = false

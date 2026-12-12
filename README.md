@@ -47,7 +47,7 @@ wayshot
 Screenshot and copy to clipboard (with `wl-copy` from wl-clipboard):
 
 ```bash
-wayshot - | wl-copy
+wayshot --stdout | wl-copy
 ```
 
 Capture a specific output:
@@ -66,7 +66,7 @@ wayshot --choose-toplevel
 Pick a hex color code, using ImageMagick:
 
 ```bash
-wayshot -G "$(waysip -p)" - | convert - -format '%[pixel:p{0,0}]' txt:-|grep -E "#([A-Fa-f0-9]{6}|[A-Fa-f0-9]{3})" -o
+wayshot -G "$(waysip -p)" --stdout | convert - -format '%[pixel:p{0,0}]' txt:-|grep -E "#([A-Fa-f0-9]{6}|[A-Fa-f0-9]{3})" -o
 ```
 
 Shell completions:
@@ -106,7 +106,7 @@ cargo build --no-default-features --features logger
 wayshot doesn't touch the clipboard; pipe stdout to `wl-copy`:
 
 ```bash
-wayshot - | wl-copy
+wayshot --stdout | wl-copy
 ```
 
 Alternatively, set `stdout = true` in your config file to always write to stdout, then pipe as usual.

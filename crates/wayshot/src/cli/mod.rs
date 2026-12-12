@@ -53,7 +53,8 @@ pub(crate) struct Cli {
     /// Custom screenshot file path. Accepts:
     ///   1. A directory — default naming scheme is applied.
     ///   2. A file path — encoding is inferred from the extension.
-    ///   3. `-` — write raw image bytes to stdout (no file is saved).
+    ///
+    /// To write the image to stdout, use --stdout.
     #[arg(value_name = "FILE", verbatim_doc_comment)]
     pub(crate) file: Option<PathBuf>,
 
@@ -127,6 +128,11 @@ pub(crate) struct Cli {
         value_name = "FILE_EXTENSION"
     )]
     pub(crate) encoding: Option<EncodingFormat>,
+
+    /// Write the encoded image to stdout. With FILE, both are written; without it, no file
+    /// is saved. Outputs given on the command line replace the config's.
+    #[arg(long, verbatim_doc_comment)]
+    pub(crate) stdout: bool,
 
     /// `strftime`-style format for the output file name.
     /// Defaults to `wayshot-%Y_%m_%d-%H_%M_%S`.

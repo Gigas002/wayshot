@@ -87,10 +87,15 @@ fn example_config_matches_settings_defaults() {
     let path = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../examples/config.toml");
     let config = FileConfig::load_required(&path).expect("examples/config.toml must load");
 
-    // Resolve with `-` so the timestamped filename does not cause a second-boundary flake.
-    let from_example = Settings::resolve(&Cli::parse_from(["wayshot", "-"]), &config).unwrap();
-    let from_empty =
-        Settings::resolve(&Cli::parse_from(["wayshot", "-"]), &FileConfig::default()).unwrap();
+    // Resolve with `--stdout` so the timestamped filename does not cause a second-boundary
+    // flake.
+    let from_example =
+        Settings::resolve(&Cli::parse_from(["wayshot", "--stdout"]), &config).unwrap();
+    let from_empty = Settings::resolve(
+        &Cli::parse_from(["wayshot", "--stdout"]),
+        &FileConfig::default(),
+    )
+    .unwrap();
 
     assert_eq!(from_example.cursor, from_empty.cursor);
     assert_eq!(from_example.delay, from_empty.delay);

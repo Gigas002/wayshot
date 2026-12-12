@@ -16,7 +16,8 @@ Wayshot - Screenshot tool for compositors implementing zwlr_screencopy_v1 such a
 
 		2. A path (Encoding is automatically inferred from the extension).
 
-		3. '-' which sends the screenshot to stdout.
+	_FILE_ is a path only: '-' is an error naming *--stdout*. Outputs given on the command
+	line (_FILE_, *--stdout*) replace the config's *[base] file* and *[base] stdout*.
 
 # OPTIONS
 
@@ -91,6 +92,10 @@ Wayshot - Screenshot tool for compositors implementing zwlr_screencopy_v1 such a
 		- webp _(requires_ *webp* _feature, enabled by default)_
 		- avif _(requires_ *avif* _feature)_
 		- jxl  _(requires_ *jxl* _feature, enabled by default)_
+
+*--stdout*
+	Write the encoded image to stdout. Without _FILE_ no file is saved; with _FILE_ both are
+	written (*wayshot out.png --stdout*).
 
 *--file-name-format <FORMAT>*
 	Format string for the output file name (strftime). Refer to jiff's strftime rules:
