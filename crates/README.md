@@ -272,12 +272,19 @@ and what comes next. Each step is one commit with its tests, docs (README, `docs
 10. **Licenses**: each crate keeps its license in its own `Cargo.toml` and gets a `LICENSE`
    file in its folder (BSD text from `LICENSE-BSD`, GPL from `LICENSE-GPL`, MIT from
    waysip's `LICENSE`); the rules are in [Licenses](#licenses).
+11. **smithay-client-toolkit** (was Next 1; sctk 0.21, `default-features = false`):
+   `waycapture-wayland` first, then `waysip-wayland`; breaking API changes allowed. On sctk:
+   the registry, outputs (xdg-output), shm pools, foreign toplevels, dmabuf feedback;
+   waysip's surfaces, layer shell, seat, pointer and cursor shape. Hand-written still: the
+   capture protocols (sctk has none), waysip's keyboard (sctk's needs `xkbcommon`) and the
+   freeze code (Next 2 moves it to `wayfreeze-wayland`). Live tests added for output
+   hot-plug and unplug, windows, and dmabuf on a headless sway on the GPU's render node
+   (skipped without one). Bugs fixed on the way: toplevels lost on refresh, a `wl_shm`
+   bound per shm screencast, dmabuf allocation ignoring the compositor's modifiers.
+   Why each choice was made: [DECISIONS.md](../docs/DECISIONS.md), 2026-12-12.
 
 ### Next
 
-1. **smithay-client-toolkit** (sctk 0.21, `default-features = false`): move the existing
-   Wayland code onto it, replacing code only, adding no sctk features. Settle first: the order of crates, the freeze code, public
-   API changes, live tests.
 2. **Split to this spec**, one family per step, until `EXCEPTIONS.toml` is empty: shared
    code out of `waysip-*` into `waycapture-*` (geometry and output info into
    `waycapture-core`; connection, outputs, shm pools and the headless sway harness into
