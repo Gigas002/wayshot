@@ -9,8 +9,6 @@ mod cli;
 #[cfg(feature = "completions")]
 mod completions;
 mod format;
-#[cfg(feature = "freeze")]
-mod freeze;
 #[cfg(feature = "logger")]
 mod logger;
 mod settings;

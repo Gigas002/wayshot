@@ -12,7 +12,7 @@ fn settings(args: &[&str]) -> Settings {
 /// Returns `result` and keeps what it was asked.
 struct FakeCompositor {
     result: Option<AreaInfo>,
-    asked: Vec<(String, bool)>,
+    asked: Vec<String>,
 }
 
 impl FakeCompositor {
@@ -25,8 +25,8 @@ impl FakeCompositor {
 }
 
 impl Compositor for FakeCompositor {
-    fn select(&mut self, sip: WaySip, freeze: bool) -> Result<Option<AreaInfo>, WaySipError> {
-        self.asked.push((format!("{sip:?}"), freeze));
+    fn select(&mut self, sip: WaySip) -> Result<Option<AreaInfo>, WaySipError> {
+        self.asked.push(format!("{sip:?}"));
         Ok(self.result.clone())
     }
 }
@@ -129,8 +129,7 @@ fn the_request_carries_the_flags() {
         no_stdin(),
         &mut fake,
     );
-    let (asked, freeze) = &fake.asked[0];
-    assert!(!freeze);
+    let asked = &fake.asked[0];
     assert!(asked.contains("selection_type: Point"), "{asked}");
     assert!(
         asked.contains("border_text_color: Color { r: 0.0, g: 1.0, b: 0.0, a: 1.0 }"),
@@ -143,7 +142,7 @@ fn the_request_carries_the_flags() {
         no_stdin(),
         &mut fake,
     );
-    let (asked, _) = &fake.asked[1];
+    let asked = &fake.asked[1];
     assert!(asked.contains("aspect_ratio: Some((4.0, 3.0))"), "{asked}");
     assert!(asked.contains("edit_selection: true"), "{asked}");
     assert!(asked.contains("confirm_key: Some(57)"), "{asked}");
@@ -158,7 +157,7 @@ fn boxes_come_from_stdin() {
     };
     let (result, _) = run_with(&["-r"], stdin, &mut fake);
     result.unwrap();
-    let (asked, _) = &fake.asked[0];
+    let asked = &fake.asked[0];
     assert!(asked.contains("selection_type: PredefinedBoxes"), "{asked}");
     assert!(asked.contains("end_y: 170.0"), "{asked}");
 }
@@ -233,12 +232,4 @@ fn completions_print_without_selecting() {
     result.unwrap();
     assert!(out.contains("waysip"));
     assert!(fake.asked.is_empty());
-}
-
-#[cfg(feature = "freeze")]
-#[test]
-fn freeze_is_passed_on() {
-    let mut fake = FakeCompositor::selecting(Some(area(None)));
-    let _ = run_with(&["--freeze"], no_stdin(), &mut fake);
-    assert!(fake.asked[0].1);
 }

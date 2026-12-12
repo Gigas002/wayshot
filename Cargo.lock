@@ -1373,23 +1373,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "libwayshot"
-version = "0.10.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "f970abf8d42b2b2d66b7f2ac5522199bebdbc74592ab9dd4ddacf731a3c48cb3"
-dependencies = [
- "image",
- "memmap2",
- "rustix 1.1.6",
- "thiserror",
- "tracing",
- "wayland-backend",
- "wayland-client",
- "wayland-protocols",
- "wayland-protocols-wlr",
-]
-
-[[package]]
 name = "linebender_resource_handle"
 version = "0.1.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2976,8 +2959,6 @@ dependencies = [
  "clap",
  "clap_complete",
  "clap_complete_nushell",
- "image",
- "libwayshot",
  "thiserror",
  "tracing",
  "tracing-subscriber",

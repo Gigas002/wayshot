@@ -63,16 +63,3 @@ fn screen_info_describes_the_output_clicked() {
         "Screen : HEADLESS-1 Headless output 1\nlogic_width: 1280, logic_height: 720\nwidth: 1280, height: 720\n"
     );
 }
-
-#[cfg(feature = "freeze")]
-#[test]
-fn freeze_captures_every_output_before_selecting() {
-    let sway = sway_or_skip!(ONE);
-    let out = waysip(&sway, &["--freeze"], |input| {
-        input.drag((100, 100), (400, 300))
-    });
-    assert!(out.status.success(), "{}", text(&out.stderr));
-    // A failed capture falls back to the live overlay with a warning.
-    assert_eq!(text(&out.stderr), "");
-    assert_eq!(text(&out.stdout), "100,100 300x200\n");
-}

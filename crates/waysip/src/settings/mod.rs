@@ -60,8 +60,6 @@ pub(crate) struct Selection {
     pub edit: Option<Option<u32>>,
     /// The output format.
     pub format: String,
-    /// `--freeze`.
-    pub freeze: bool,
 }
 
 /// Everything waysip needs from its flags.
@@ -196,10 +194,6 @@ pub(crate) fn resolve(cli: &Cli) -> Result<Settings, UsageError> {
             aspect_ratio,
             edit: cli.edit_selection.then_some(cli.edit_selection_key),
             format,
-            #[cfg(feature = "freeze")]
-            freeze: cli.freeze,
-            #[cfg(not(feature = "freeze"))]
-            freeze: false,
         })),
         #[cfg(feature = "logger")]
         log_level,

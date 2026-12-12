@@ -155,6 +155,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Removed
 
+- `waysip --freeze` and waysip's `freeze` feature, with its crates.io `libwayshot` 0.10 and
+  `image` dependencies: freeze with `wayfreeze -- waysip` instead.
+
 - waycapture-wayland's freeze: `screenshot_freeze`, `RegionCapturer::Freeze`,
   `FreezeCallback`, `Error::FreezeCallbackError` and its layer-shell, `wl_compositor` and
   viewporter bindings, with the `wayland-protocols-wlr` dependency. Freezing is

@@ -7,6 +7,3 @@ missing = ["waycapture-kwin",
 
 [waycapture-wayland]
 restricted = ["gl", "r-egl-wayland"]
-
-[waysip]
-restricted = ["image"]

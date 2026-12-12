@@ -49,20 +49,15 @@ pub(crate) struct Stdin<R> {
 
 /// What the program needs of the compositor.
 pub(crate) trait Compositor {
-    /// Runs `sip`, with each output's screen frozen behind it when `freeze`.
-    fn select(&mut self, sip: WaySip, freeze: bool) -> Result<Option<AreaInfo>, WaySipError>;
+    /// Runs `sip`.
+    fn select(&mut self, sip: WaySip) -> Result<Option<AreaInfo>, WaySipError>;
 }
 
 /// The compositor `WAYLAND_DISPLAY` names.
 pub(crate) struct Wayland;
 
 impl Compositor for Wayland {
-    fn select(&mut self, sip: WaySip, freeze: bool) -> Result<Option<AreaInfo>, WaySipError> {
-        #[cfg(feature = "freeze")]
-        if freeze && let Some(provider) = crate::freeze::capture_backgrounds() {
-            return sip.with_background_provider(provider).get();
-        }
-        let _ = freeze;
+    fn select(&mut self, sip: WaySip) -> Result<Option<AreaInfo>, WaySipError> {
         sip.get()
     }
 }
@@ -123,7 +118,7 @@ pub(crate) fn run<R: Read>(
         _ => None,
     };
     let info = compositor
-        .select(request(selection, boxes), selection.freeze)?
+        .select(request(selection, boxes))?
         .ok_or(AppError::Canceled)?;
 
     let screen = match selection.mode {

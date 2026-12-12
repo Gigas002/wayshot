@@ -123,11 +123,7 @@ fn without_a_compositor_it_exits_1_saying_so() {
 /// The flags that reach furthest before connecting fail as cleanly.
 #[test]
 fn every_mode_fails_cleanly_without_a_compositor() {
-    let mut cases: Vec<&[&str]> =
-        vec![&["-p"], &["-o"], &["-d", "-e", "--edit-selection-key", "5"]];
-    if cfg!(feature = "freeze") {
-        cases.push(&["-p", "--freeze"]);
-    }
+    let cases: [&[&str]; 3] = [&["-p"], &["-o"], &["-d", "-e", "--edit-selection-key", "5"]];
     for args in cases {
         let out = waysip(args, b"");
         assert_eq!(out.status.code(), Some(1), "{args:?}");

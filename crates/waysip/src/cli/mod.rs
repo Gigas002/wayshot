@@ -116,9 +116,4 @@ pub struct Cli {
     #[cfg(feature = "logger")]
     #[arg(long)]
     pub log_level: Option<Level>,
-
-    /// Freeze the screen (via a screenshot) while selecting.
-    #[cfg(feature = "freeze")]
-    #[arg(long)]
-    pub freeze: bool,
 }
