@@ -3,6 +3,7 @@
 
 use smithay_client_toolkit::shm::{CreatePoolError, Shm, raw::RawPool};
 use thiserror::Error;
+pub use waycapture_core::PixelFormat;
 use wayland_client::protocol::{wl_buffer::WlBuffer, wl_shm, wl_shm_pool::WlShmPool};
 use wayland_client::{Dispatch, QueueHandle};
 
@@ -115,5 +116,45 @@ impl Pool {
 impl std::os::fd::AsFd for Pool {
     fn as_fd(&self) -> std::os::fd::BorrowedFd<'_> {
         self.0.as_fd()
+    }
+}
+
+/// Pixels the CPU has, to be shown from shared memory: `height` rows of `stride` bytes.
+#[derive(Debug, Clone, Copy)]
+pub struct Image<'a> {
+    /// Their format.
+    pub format: PixelFormat,
+    /// Pixels across.
+    pub width: u32,
+    /// Rows.
+    pub height: u32,
+    /// Bytes a row.
+    pub stride: usize,
+    /// The rows.
+    pub data: &'a [u8],
+}
+
+impl Image<'_> {
+    /// The image's layout in a pool, when its size fits a `wl_buffer` and its bytes fill it.
+    pub fn layout(&self) -> Option<Layout> {
+        let layout = Layout::with_stride(
+            i32::try_from(self.width).ok()?,
+            i32::try_from(self.height).ok()?,
+            i32::try_from(self.stride).ok()?,
+        )?;
+        (self.data.len() >= layout.len).then_some(layout)
+    }
+}
+
+/// The `wl_shm` format of the same bytes as `format`.
+pub fn shm_format(format: PixelFormat) -> wl_shm::Format {
+    match format {
+        PixelFormat::Xbgr8888 => wl_shm::Format::Xbgr8888,
+        PixelFormat::Abgr8888 => wl_shm::Format::Abgr8888,
+        PixelFormat::Xrgb8888 => wl_shm::Format::Xrgb8888,
+        PixelFormat::Argb8888 => wl_shm::Format::Argb8888,
+        PixelFormat::Xbgr2101010 => wl_shm::Format::Xbgr2101010,
+        PixelFormat::Abgr2101010 => wl_shm::Format::Abgr2101010,
+        PixelFormat::Bgr888 => wl_shm::Format::Bgr888,
     }
 }

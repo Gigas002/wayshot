@@ -9,8 +9,11 @@ use smithay_client_toolkit::{
         wlr_layer::{Anchor, KeyboardInteractivity, Layer, LayerShell, LayerSurface},
     },
 };
+use waycapture_wayland::shm::{Image, Pool, shm_format};
 use waycapture_wayland::{CapturedBuffer, Output, WayshotConnection, output::core_transform_to_wl};
-use wayland_client::EventQueue;
+use wayland_client::globals::GlobalList;
+use wayland_client::protocol::{wl_buffer::WlBuffer, wl_output};
+use wayland_client::{Connection, EventQueue};
 use wayland_protocols::wp::viewporter::client::{
     wp_viewport::WpViewport, wp_viewporter::WpViewporter,
 };
@@ -24,6 +27,15 @@ pub struct Freeze {
     queue: EventQueue<State>,
     state: State,
     surfaces: Vec<(LayerSurface, Option<WpViewport>)>,
+    /// Images uploaded for [`freeze_images`]: their buffers go after the overlays.
+    uploads: Vec<(Pool, WlBuffer)>,
+}
+
+/// What one overlay shows.
+struct Shown<'a> {
+    output: &'a Output,
+    buffer: &'a WlBuffer,
+    transform: wl_output::Transform,
 }
 
 /// Shows each output's buffer over it, on the overlay layer, and waits until every one is
@@ -32,9 +44,74 @@ pub fn freeze(
     capture: &WayshotConnection,
     buffers: &[(Output, CapturedBuffer)],
 ) -> Result<Freeze, Error> {
+    let shown = buffers
+        .iter()
+        .map(|(output, buffer)| Shown {
+            output,
+            buffer: buffer.wl_buffer(),
+            transform: core_transform_to_wl(buffer.transform()),
+        })
+        .collect::<Vec<_>>();
     let queue = capture.conn.new_event_queue();
+    show(queue, &capture.globals, &shown)
+}
+
+/// Shows each output's image over it, upright, as [`freeze`] does buffers: the images are
+/// uploaded into shared memory first (for a compositor that captures into images, KWin).
+/// `globals` are `conn`'s.
+///
+/// # Errors
+///
+/// [`Error::Image`] for an image whose bytes don't fill its size; [`Error::Shm`]; as
+/// [`freeze`].
+pub fn freeze_images(
+    conn: &Connection,
+    globals: &GlobalList,
+    images: &[(Output, Image<'_>)],
+) -> Result<Freeze, Error> {
+    let queue = conn.new_event_queue::<State>();
     let qh = queue.handle();
-    let globals = &capture.globals;
+    let formats = conn.new_event_queue::<crate::state::Formats>();
+    let shm = smithay_client_toolkit::shm::Shm::bind(globals, &formats.handle())
+        .map_err(|_| Error::MissingProtocol("wl_shm".to_string()))?;
+    let mut uploads = Vec::with_capacity(images.len());
+    for (output, image) in images {
+        let layout = image
+            .layout()
+            .ok_or_else(|| Error::Image(output.info.name.clone()))?;
+        let mut pool = Pool::new(&shm, &layout)?;
+        pool.bytes()[..layout.len].copy_from_slice(&image.data[..layout.len]);
+        let buffer = pool.buffer(&layout, shm_format(image.format), (), &qh);
+        uploads.push((pool, buffer));
+    }
+    let shown = images
+        .iter()
+        .zip(&uploads)
+        .map(|((output, _), (_, buffer))| Shown {
+            output,
+            buffer,
+            transform: wl_output::Transform::Normal,
+        })
+        .collect::<Vec<_>>();
+    match show(queue, globals, &shown) {
+        Ok(mut freeze) => {
+            freeze.uploads = uploads;
+            Ok(freeze)
+        }
+        Err(e) => {
+            uploads.iter().for_each(|(_, buffer)| buffer.destroy());
+            Err(e)
+        }
+    }
+}
+
+/// Shows `shown` on overlays made on `queue`.
+fn show(
+    queue: EventQueue<State>,
+    globals: &GlobalList,
+    shown: &[Shown<'_>],
+) -> Result<Freeze, Error> {
+    let qh = queue.handle();
     let compositor = CompositorState::bind(globals, &qh)
         .map_err(|_| Error::MissingProtocol("wl_compositor".to_string()))?;
     let layer_shell = LayerShell::bind(globals, &qh)
@@ -49,10 +126,11 @@ pub fn freeze(
             configured: Vec::new(),
             closed: Vec::new(),
         },
-        surfaces: Vec::with_capacity(buffers.len()),
+        surfaces: Vec::with_capacity(shown.len()),
+        uploads: Vec::new(),
     };
 
-    for (output, _) in buffers {
+    for Shown { output, .. } in shown {
         let layer = layer_shell.create_layer_surface(
             &qh,
             compositor.create_surface(&qh),
@@ -71,15 +149,16 @@ pub fn freeze(
     while let Some(index) = freeze.unconfigured() {
         let surface = freeze.surfaces[index].0.wl_surface().clone();
         if freeze.state.closed.contains(&surface) {
-            return Err(Error::Closed(buffers[index].0.info.name.clone()));
+            return Err(Error::Closed(shown[index].output.info.name.clone()));
         }
         freeze.queue.blocking_dispatch(&mut freeze.state)?;
     }
 
-    for ((layer, viewport), (output, buffer)) in freeze.surfaces.iter_mut().zip(buffers) {
+    for ((layer, viewport), shown) in freeze.surfaces.iter_mut().zip(shown) {
+        let output = shown.output;
         let surface = layer.wl_surface();
-        surface.set_buffer_transform(core_transform_to_wl(buffer.transform()));
-        surface.attach(Some(buffer.wl_buffer()), 0, 0);
+        surface.set_buffer_transform(shown.transform);
+        surface.attach(Some(shown.buffer), 0, 0);
         if let Some(viewporter) = &viewporter {
             let size = output.info.logical_size();
             let shown = viewporter.get_viewport(surface, &qh, ());
@@ -106,7 +185,9 @@ impl Freeze {
     /// Removes the overlays and waits until the compositor has taken them away.
     pub fn unfreeze(mut self) -> Result<(), Error> {
         self.remove();
-        self.queue.roundtrip(&mut self.state)?;
+        let done = self.queue.roundtrip(&mut self.state);
+        self.release();
+        done?;
         Ok(())
     }
 
@@ -120,11 +201,19 @@ impl Freeze {
             layer.commit();
         }
     }
+
+    /// Destroys the uploaded buffers, once nothing shows them.
+    fn release(&mut self) {
+        for (_, buffer) in self.uploads.drain(..) {
+            buffer.destroy();
+        }
+    }
 }
 
 impl Drop for Freeze {
     fn drop(&mut self) {
         self.remove();
         let _ = self.queue.roundtrip(&mut self.state);
+        self.release();
     }
 }

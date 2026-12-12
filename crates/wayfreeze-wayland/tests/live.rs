@@ -1,9 +1,10 @@
 //! Live tests of `wayfreeze-wayland` against a private headless sway
 //! (`waycapture_wayland::testing`). Never touches the desktop session.
 
+use waycapture_wayland::shm::{Image, PixelFormat};
 use waycapture_wayland::testing::{ONE, Sway, TWO};
 use waycapture_wayland::{CapturedBuffer, Output, sway_or_skip};
-use wayfreeze_wayland::freeze;
+use wayfreeze_wayland::{freeze, freeze_images};
 
 /// The color at the middle of `output`, as a fresh capture sees it.
 fn middle(sway: &Sway, output: usize) -> Vec<u8> {
@@ -162,4 +163,62 @@ fn freeze_child() {
     drop(buffers);
     // Flush the outgoing destroy requests before exiting.
     let _ = conn.conn.flush();
+}
+
+#[test]
+fn an_uploaded_image_shows_until_unfrozen() {
+    let sway = sway_or_skip!(TWO);
+    let before = [middle(&sway, 0), middle(&sway, 1)];
+    let conn = sway.wayshot();
+    // Red, in Xrgb8888's bytes (B, G, R, X), at each output's size in pixels.
+    let images: Vec<_> = conn
+        .get_all_outputs()
+        .iter()
+        .map(|output| {
+            let size = output.info.physical_size;
+            let data = [0, 0, 0xff, 0xff].repeat((size.width * size.height) as usize);
+            (output.clone(), size, data)
+        })
+        .collect();
+    let shown: Vec<_> = images
+        .iter()
+        .map(|(output, size, data)| {
+            (
+                output.clone(),
+                Image {
+                    format: PixelFormat::Xrgb8888,
+                    width: size.width,
+                    height: size.height,
+                    stride: size.width as usize * 4,
+                    data,
+                },
+            )
+        })
+        .collect();
+    let frozen = freeze_images(&conn.conn, &conn.globals, &shown).expect("freeze");
+    assert_eq!(
+        [middle(&sway, 0), middle(&sway, 1)],
+        [[0xff, 0, 0], [0xff, 0, 0]]
+    );
+    frozen.unfreeze().expect("unfreeze");
+    assert_eq!([middle(&sway, 0), middle(&sway, 1)], before);
+}
+
+#[test]
+fn an_image_short_of_its_size_is_refused() {
+    let sway = sway_or_skip!(ONE);
+    let conn = sway.wayshot();
+    let output = conn.get_all_outputs()[0].clone();
+    let image = Image {
+        format: PixelFormat::Xrgb8888,
+        width: 10,
+        height: 10,
+        stride: 40,
+        data: &[0; 399],
+    };
+    let err = freeze_images(&conn.conn, &conn.globals, &[(output, image)]).unwrap_err();
+    assert!(
+        matches!(&err, wayfreeze_wayland::Error::Image(name) if name == "HEADLESS-1"),
+        "{err}"
+    );
 }

@@ -31,6 +31,8 @@ pub(crate) struct State {
 
 delegate_noop!(State: ignore WpViewporter);
 delegate_noop!(State: ignore WpViewport);
+// Uploaded images' buffers: freed on unfreeze, so their release doesn't matter.
+delegate_noop!(State: ignore wayland_client::protocol::wl_buffer::WlBuffer);
 
 impl ProvidesRegistryState for State {
     fn registry(&mut self) -> &mut RegistryState {
@@ -111,3 +113,15 @@ impl LayerShellHandler for State {
         self.configured.push(layer.wl_surface().clone());
     }
 }
+
+/// What binds `wl_shm` for uploads: its format events are never dispatched (only the
+/// formats every compositor has are uploaded).
+pub(crate) struct Formats(pub(crate) smithay_client_toolkit::shm::Shm);
+
+impl smithay_client_toolkit::shm::ShmHandler for Formats {
+    fn shm_state(&mut self) -> &mut smithay_client_toolkit::shm::Shm {
+        &mut self.0
+    }
+}
+
+delegate_dispatch2!(Formats);
