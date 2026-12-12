@@ -54,6 +54,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- waycapture-core's `Frame::into_pixels` crops and turns a frame before converting it, so
+  only the pixels kept are converted (`wayshot -G` on a small region: about 5x faster to
+  read), and leaves the frame's memory as it is. New: `converted_color`.
 - waycapture-wayland captures in a shm format already in the image's byte order
   (XBGR/ABGR8888, BGR888) when the compositor offers one, skipping the conversion (about
   1 ms a 1080p output); otherwise the first convertible one, as before.

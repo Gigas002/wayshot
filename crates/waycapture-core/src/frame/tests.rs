@@ -63,3 +63,40 @@ fn a_frame_shorter_than_its_size_is_an_error() {
     short.data.truncate(6);
     assert_eq!(short.into_pixels(), Err(CoreError::BufferTooSmall));
 }
+
+#[test]
+fn reading_a_frame_leaves_its_memory_as_it_is() {
+    let mut memory = frame(Transform::Normal, None).data;
+    let before = memory.clone();
+    let frame = Frame {
+        format: PixelFormat::Xrgb8888,
+        size: Size {
+            width: 2,
+            height: 1,
+        },
+        stride: 12,
+        transform: Transform::Normal,
+        logical_region: LogicalRegion::default(),
+        crop: None,
+        data: memory.as_mut_slice(),
+    };
+    let pixels = frame.into_pixels().unwrap();
+    assert_eq!(pixels.data, [0, 0, 255, 255, 255, 0, 0, 255]);
+    assert_eq!(memory, before);
+}
+
+#[test]
+fn each_format_converts_to_its_color() {
+    for format in [
+        PixelFormat::Xrgb8888,
+        PixelFormat::Argb8888,
+        PixelFormat::Xbgr8888,
+        PixelFormat::Abgr8888,
+        PixelFormat::Xbgr2101010,
+        PixelFormat::Abgr2101010,
+        PixelFormat::Bgr888,
+    ] {
+        let mut data = vec![0; 12];
+        assert_eq!(converted_color(format), convert_inplace(format, &mut data));
+    }
+}

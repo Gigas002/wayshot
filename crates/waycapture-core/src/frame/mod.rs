@@ -2,7 +2,9 @@
 //! they go in the layout. Turning frames into an image is the `image` feature's.
 
 use crate::error::CoreError;
-use crate::pixel::{ColorFormat, PixelFormat, convert_inplace, extract_frame_pixels};
+use crate::pixel::{
+    ColorFormat, PixelFormat, convert_inplace, converted_color, extract_frame_pixels,
+};
 use crate::region::{LogicalRegion, Region, Size};
 use crate::transform::Transform;
 
@@ -41,16 +43,16 @@ pub struct Pixels {
 }
 
 impl<D: AsRef<[u8]> + AsMut<[u8]>> Frame<D> {
-    /// The pixels upright and cropped, converted in place to RGB or RGBA first (the frame's
-    /// memory is changed, so a frame is read once).
+    /// The pixels upright and cropped, then converted to RGB or RGBA: only the pixels kept
+    /// are converted, and the frame's memory is left as it is.
     ///
     /// # Errors
     ///
     /// [`CoreError::BufferTooSmall`] when the memory, the stride or the crop don't fit the
     /// size.
-    pub fn into_pixels(mut self) -> Result<Pixels, CoreError> {
-        let color = convert_inplace(self.format, self.data.as_mut());
-        let (size, data) = extract_frame_pixels(
+    pub fn into_pixels(self) -> Result<Pixels, CoreError> {
+        let color = converted_color(self.format);
+        let (size, mut data) = extract_frame_pixels(
             self.data.as_ref(),
             self.size,
             self.stride,
@@ -58,6 +60,7 @@ impl<D: AsRef<[u8]> + AsMut<[u8]>> Frame<D> {
             self.transform,
             self.crop,
         )?;
+        convert_inplace(self.format, &mut data);
         Ok(Pixels { color, size, data })
     }
 }

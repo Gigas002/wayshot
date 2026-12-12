@@ -65,6 +65,15 @@ fn convert10_to_8(color: u32) -> u8 {
     ((color >> 2) & 255) as u8
 }
 
+/// What `format`'s pixels become when converted: every format keeps its bytes per pixel,
+/// so pixels can be cropped and turned before or after the conversion alike.
+pub fn converted_color(format: PixelFormat) -> ColorFormat {
+    match format {
+        PixelFormat::Bgr888 => ColorFormat::Rgb8,
+        _ => ColorFormat::Rgba8,
+    }
+}
+
 /// Converts raw compositor pixel bytes in place into tightly laid-out RGB8 or RGBA8 pixels
 /// (preserving row stride).
 pub fn convert_inplace(format: PixelFormat, data: &mut [u8]) -> ColorFormat {

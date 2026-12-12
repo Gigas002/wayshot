@@ -20,8 +20,8 @@ pub use error::CoreError;
 pub use frame::{Frame, Pixels};
 pub use output::OutputInfo;
 pub use pixel::{
-    ColorFormat, PixelFormat, ResizeFilter, convert_inplace, extract_frame_pixels, resize_plan,
-    strip_opaque_alpha,
+    ColorFormat, PixelFormat, ResizeFilter, convert_inplace, converted_color, extract_frame_pixels,
+    resize_plan, strip_opaque_alpha,
 };
 pub use region::{
     EmbeddedRegion, LogicalRegion, Position, Region, Size, SlurpParts, bounding_box,
