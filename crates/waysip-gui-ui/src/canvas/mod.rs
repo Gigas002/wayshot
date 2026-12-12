@@ -3,7 +3,9 @@
 
 use std::borrow::Cow;
 use std::cell::RefCell;
-use std::sync::{Mutex, OnceLock};
+use std::collections::HashMap;
+use std::path::{Path, PathBuf};
+use std::sync::{Arc, Mutex, OnceLock};
 
 use parley::{
     FontContext, FontFamily, FontWeight, GenericFamily, Layout, LayoutContext, StyleProperty,
@@ -77,11 +79,45 @@ impl std::fmt::Debug for Canvas {
     }
 }
 
-/// Process-wide font database, initialized lazily on first text layout so canvases that
-/// never draw text skip font discovery and multi-monitor overlays share one lookup.
-fn font_context() -> &'static Mutex<FontContext> {
-    static FONTS: OnceLock<Mutex<FontContext>> = OnceLock::new();
-    FONTS.get_or_init(|| Mutex::new(FontContext::new()))
+/// The fonts the labels are shaped with, process-wide so outputs share them, each found
+/// only when a label first needs it: the system's fonts, and font files by path.
+#[derive(Default)]
+struct Fonts {
+    system: Option<FontContext>,
+    /// Each file's fonts and the family they are, or `None` when it couldn't be read.
+    files: HashMap<PathBuf, Option<(FontContext, String)>>,
+}
+
+fn fonts() -> &'static Mutex<Fonts> {
+    static FONTS: OnceLock<Mutex<Fonts>> = OnceLock::new();
+    FONTS.get_or_init(Mutex::default)
+}
+
+/// A style's font name as a font file: a name with a `/` in it is a path.
+pub(crate) fn font_file(name: &str) -> Option<&Path> {
+    name.contains('/').then(|| Path::new(name))
+}
+
+/// The fonts of the file at `path` alone (no system fonts), and their family's name.
+fn load_font_file(path: &Path) -> Option<(FontContext, String)> {
+    use parley::fontique::{Blob, Collection, CollectionOptions, SourceCache};
+    let data = std::fs::read(path).ok()?;
+    let mut collection = Collection::new(CollectionOptions {
+        shared: false,
+        system_fonts: false,
+    });
+    let family = collection
+        .register_fonts(Blob::new(Arc::new(data)), None)
+        .first()?
+        .0;
+    let name = collection.family_name(family)?.to_string();
+    Some((
+        FontContext {
+            collection,
+            source_cache: SourceCache::default(),
+        },
+        name,
+    ))
 }
 
 /// Converts a style's point size to logical pixels (at 96 DPI), clamped to a sane range.
@@ -209,15 +245,30 @@ impl Canvas {
     /// Shapes `text` into a single-style `parley` layout in logical pixels.
     pub(crate) fn layout_text(&self, text: &str, bold: bool) -> Layout<()> {
         let mut state = self.state.borrow_mut();
-        let mut font_cx = font_context()
-            .lock()
-            .unwrap_or_else(|poison| poison.into_inner());
-        let mut builder = state
-            .layout_cx
-            .ranged_builder(&mut font_cx, text, 1.0, true);
-        builder.push_default(StyleProperty::FontFamily(font_family(
-            self.style.font_name.as_str(),
-        )));
+        let mut fonts = fonts().lock().unwrap_or_else(|poison| poison.into_inner());
+        let Fonts { system, files } = &mut *fonts;
+        // A font file that can't be read falls back to the system's sans-serif.
+        let (font_cx, family) = match font_file(&self.style.font_name).and_then(|path| {
+            files
+                .entry(path.to_path_buf())
+                .or_insert_with(|| load_font_file(path))
+                .as_mut()
+        }) {
+            Some((font_cx, family)) => (font_cx, FontFamily::Source(Cow::Owned(family.clone()))),
+            None => {
+                let name = if font_file(&self.style.font_name).is_some() {
+                    "sans"
+                } else {
+                    self.style.font_name.as_str()
+                };
+                (
+                    system.get_or_insert_with(FontContext::new),
+                    font_family(name).into_owned(),
+                )
+            }
+        };
+        let mut builder = state.layout_cx.ranged_builder(font_cx, text, 1.0, true);
+        builder.push_default(StyleProperty::FontFamily(family));
         builder.push_default(StyleProperty::FontSize(font_size_px(self.style.font_size)));
         builder.push_default(StyleProperty::FontWeight(if bold {
             FontWeight::BOLD

@@ -83,6 +83,9 @@ pub(crate) enum UsageError {
     /// `-S` that isn't a positive font size within a valid range.
     #[error("Invalid font size, use -S <n> with a positive integer")]
     FontSize,
+    /// `-F` naming a font file (a path) that isn't there.
+    #[error("No font file at {0}, use -F <family> or -F <path to a font file>")]
+    FontFile(String),
     /// `-a` without one `:`.
     #[error("Invalid aspect ratio format, use -a <width:height>")]
     AspectFormat,
@@ -162,6 +165,9 @@ pub(crate) fn resolve(cli: &Cli) -> Result<Settings, UsageError> {
         style.font_size = size;
     }
     if let Some(name) = &cli.font_name {
+        if name.contains('/') && !std::path::Path::new(name).is_file() {
+            return Err(UsageError::FontFile(name.clone()));
+        }
         style.font_name.clone_from(name);
     }
     let aspect_ratio = cli

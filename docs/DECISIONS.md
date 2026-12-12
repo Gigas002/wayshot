@@ -444,3 +444,18 @@ and was scaled down blurry. **Alternatives**: wait for the old buffer's release 
 making a new one (the compositor keeps an attached buffer, so that never came: the
 resize case had that bug). **Cost**: a selection edge sits on a logical pixel, so at
 scale 1.5 it moves in steps of 1.5 output pixels.
+
+## 2026-12-13 waysip's "font config key" is `-F`, which takes a path
+
+**Decision** (mine, applying the user's QA answer "config font + lazy default"): waysip
+has no config file, so the font key is its existing `-F` option (and
+`WaySip::with_font_name`): a family name as before, or a font file's path, told apart by
+a `/`. A path loads that file alone into its own font collection (no system font
+discovery); a path that isn't a file is a usage error naming it, and a file that can't
+be parsed falls back to the system's sans-serif. Without a path the system's fonts are
+found when the first label is drawn (as before: they were already lazy). **Why**: the
+plan's Next 3 item; finding the system's fonts is the slowest part of waysip's start
+(31.7 ms for the first label here, 1494 fonts; 4.9 ms from one file). **Alternatives**:
+add a config file to waysip for one key (a new file format to document and load);
+a separate `--font-file` flag (two flags for one setting). **Cost**: a family name with a
+`/` in it can't be named (none is known).

@@ -3255,6 +3255,7 @@ dependencies = [
  "clap",
  "clap_complete",
  "clap_complete_nushell",
+ "tempfile",
  "thiserror",
  "tracing",
  "tracing-subscriber",

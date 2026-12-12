@@ -55,8 +55,9 @@ pub struct Cli {
     pub box_color: Option<String>,
 
     // ─── Typography & border ─────────────────────────────────────────────────
-    /// Set the font family for the dimensions.
-    #[arg(short = 'F', value_name = "string")]
+    /// Set the font for the dimensions: a family name, or the path of a font file (a
+    /// name with a `/`), which is then the only font loaded.
+    #[arg(short = 'F', value_name = "family|path")]
     pub font_name: Option<String>,
 
     /// Set font size.

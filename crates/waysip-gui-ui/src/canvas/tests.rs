@@ -60,3 +60,69 @@ fn extreme_font_size_is_clamped() {
     let (w, h) = canvas.measure_label("10x10");
     assert!(w > 0 && h > 0);
 }
+
+/// A file of the system's default sans-serif font, if there is one.
+fn a_system_font_file() -> Option<PathBuf> {
+    use parley::fontique::SourceKind;
+    let mut cx = FontContext::new();
+    let family = cx
+        .collection
+        .generic_families(GenericFamily::SansSerif)
+        .next()?;
+    let info = cx.collection.family(family)?;
+    info.fonts()
+        .iter()
+        .find_map(|font| match font.source().kind() {
+            SourceKind::Path(path) => Some(path.to_path_buf()),
+            SourceKind::Memory(_) => None,
+        })
+}
+
+#[test]
+fn a_font_name_with_a_slash_is_a_file() {
+    assert_eq!(
+        font_file("/usr/share/fonts/a.ttf"),
+        Some(Path::new("/usr/share/fonts/a.ttf"))
+    );
+    assert_eq!(font_file("fonts/a.ttf"), Some(Path::new("fonts/a.ttf")));
+    assert_eq!(font_file("DejaVu Sans"), None);
+}
+
+#[test]
+fn a_font_file_alone_shapes_the_label() {
+    let Some(path) = a_system_font_file() else {
+        eprintln!("skipped: no sans-serif font file");
+        return;
+    };
+    let (cx, family) = load_font_file(&path).expect("the system's own font loads");
+    assert!(!family.is_empty());
+    let mut cx = cx;
+    assert_eq!(
+        cx.collection.family_names().count(),
+        1,
+        "that file's family alone"
+    );
+    let style = Style {
+        font_name: path.to_string_lossy().into_owned(),
+        ..Style::default()
+    };
+    let (w, h) = test_canvas((1, 1), 1.0, style).measure_label("10,20, 300x200");
+    assert!(w > 0 && h > 0, "{w}x{h}");
+}
+
+/// A font file that can't be read falls back to the system's sans-serif.
+#[test]
+fn a_missing_font_file_falls_back_to_sans() {
+    let missing = Style {
+        font_name: "/nonexistent/font.ttf".to_string(),
+        ..Style::default()
+    };
+    let sans = Style {
+        font_name: "sans".to_string(),
+        ..Style::default()
+    };
+    assert_eq!(
+        test_canvas((1, 1), 1.0, missing).measure_label("10,20, 300x200"),
+        test_canvas((1, 1), 1.0, sans).measure_label("10,20, 300x200")
+    );
+}

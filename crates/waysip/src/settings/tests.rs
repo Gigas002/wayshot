@@ -187,3 +187,23 @@ fn the_log_level_defaults_to_info() {
         tracing::Level::DEBUG
     );
 }
+
+#[test]
+fn a_font_path_must_be_a_file() {
+    let dir = tempfile::tempdir().unwrap();
+    let font = dir.path().join("label.ttf");
+    std::fs::write(&font, b"not checked here").unwrap();
+    let path = font.to_str().unwrap();
+    assert_eq!(selection(&["-F", path]).style.font_name, path);
+    let missing = dir.path().join("missing.ttf");
+    let missing = missing.to_str().unwrap();
+    assert_eq!(
+        resolve_args(&["-F", missing]).unwrap_err(),
+        UsageError::FontFile(missing.to_string())
+    );
+    assert_eq!(
+        resolve_args(&["-F", dir.path().to_str().unwrap()]).unwrap_err(),
+        UsageError::FontFile(dir.path().to_str().unwrap().to_string()),
+        "a directory isn't a font file"
+    );
+}

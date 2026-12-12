@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- waysip `-F` takes a font file's path (a name with a `/`) as well as a family: that file is
+  the only font loaded, instead of finding every system font (first label 31.7 to 4.9 ms).
+  A path that isn't a file is an error naming it. Without `-F` path, the system's fonts
+  are still found only when the first label is drawn.
 - waysip draws at the compositor's preferred fractional scale (`wp_fractional_scale_v1`,
   when there): a 1.5 output gets a buffer of its own pixels instead of one at scale 2
   scaled down. `Overlay::show`'s canvas maker and `Canvas` take the scale as `f64`, and
