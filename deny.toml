@@ -22,8 +22,10 @@ allow = [
 ]
 confidence-threshold = 0.8
 exceptions = [
-    # wayshot is GPL-3.0-or-later; optional jxl-encoder is AGPL-3.0-or-later (docs/DECISIONS.md).
+    # wayshot and wayshot-core are GPL-3.0-or-later (crates/README.md, Licenses); optional
+    # jxl-encoder is AGPL-3.0-or-later (docs/DECISIONS.md).
     { allow = ["GPL-3.0-only", "GPL-3.0-or-later"], crate = "wayshot" },
+    { allow = ["GPL-3.0-only", "GPL-3.0-or-later"], crate = "wayshot-core" },
     { allow = ["AGPL-3.0-only", "AGPL-3.0-or-later"], crate = "jxl-encoder" },
     { allow = ["AGPL-3.0-only", "AGPL-3.0-or-later"], crate = "jxl-encoder-simd" },
     # Optional jxl-libjxl backend: jpegxl-rs and jpegxl-sys are GPL-3.0-or-later.

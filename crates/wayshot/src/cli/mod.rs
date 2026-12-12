@@ -14,7 +14,7 @@ use clap::{
 #[cfg(feature = "logger")]
 use tracing::Level;
 
-use crate::encoding::EncodingFormat;
+use wayshot_core::encoding::EncodingFormat;
 
 #[cfg(test)]
 mod tests;
@@ -125,7 +125,8 @@ pub(crate) struct Cli {
         long,
         verbatim_doc_comment,
         visible_aliases = ["extension", "format", "file-format"],
-        value_name = "FILE_EXTENSION"
+        value_name = "FILE_EXTENSION",
+        value_parser = encoding_parser()
     )]
     pub(crate) encoding: Option<EncodingFormat>,
 
@@ -163,4 +164,36 @@ pub(crate) struct Cli {
     #[cfg(feature = "logger")]
     #[arg(long)]
     pub(crate) log_level: Option<Level>,
+}
+
+/// `--encoding`'s values: the formats this build encodes, described in `--help`.
+fn encoding_parser() -> impl clap::builder::TypedValueParser<Value = EncodingFormat> {
+    use clap::builder::{PossibleValue, PossibleValuesParser, TypedValueParser};
+    PossibleValuesParser::new(
+        EncodingFormat::ALL
+            .iter()
+            .map(|&format| PossibleValue::new(format.as_str()).help(encoding_help(format))),
+    )
+    .try_map(|name| name.parse::<EncodingFormat>())
+}
+
+/// One line on `format` for `--help`.
+fn encoding_help(format: EncodingFormat) -> &'static str {
+    match format {
+        #[cfg(feature = "jpeg")]
+        EncodingFormat::Jpg => "JPG/JPEG encoder",
+        EncodingFormat::Png => "PNG encoder (default)",
+        #[cfg(feature = "pnm")]
+        EncodingFormat::Ppm => "PPM encoder",
+        #[cfg(feature = "qoi")]
+        EncodingFormat::Qoi => "QOI encoder",
+        #[cfg(feature = "webp")]
+        EncodingFormat::Webp => "WebP encoder",
+        #[cfg(feature = "avif")]
+        EncodingFormat::Avif => "AVIF encoder. Requires the `avif` Cargo feature",
+        #[cfg(any(feature = "jxl", feature = "jxl-libjxl"))]
+        EncodingFormat::Jxl => {
+            "JPEG-XL encoder. Requires the `jxl` (jxl-encoder) or `jxl-libjxl` (libjxl) Cargo feature"
+        }
+    }
 }

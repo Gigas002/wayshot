@@ -7,10 +7,10 @@ use image::{DynamicImage, Rgba, RgbaImage};
 use super::{Backend, CaptureMode, ShotResult, run};
 #[cfg(feature = "notifications")]
 use crate::config::NotificationConfig;
-use crate::encoding::EncodingFormat;
 use crate::error::AppError;
 use crate::listing::{DisplayInfo, PositionInfo, SizeInfo, ToplevelInfo};
 use crate::settings::{Command, Settings};
+use wayshot_core::encoding::EncodingFormat;
 
 struct FakeBackend {
     outputs: Vec<DisplayInfo>,

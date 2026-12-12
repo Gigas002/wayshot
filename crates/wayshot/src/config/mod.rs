@@ -8,8 +8,8 @@ use std::path::{Path, PathBuf};
 
 use serde::{Deserialize, Serialize};
 
-use crate::encoding::EncodingFormat;
 use crate::error::ConfigError;
+use wayshot_core::encoding::EncodingFormat;
 
 #[cfg(test)]
 mod tests;

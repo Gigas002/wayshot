@@ -313,3 +313,14 @@ without changing the variables CI and each crate's docs already use. **Alternati
 new family-neutral variable (CI, docs and habits change for no gain). **Cost**: a family
 added later appends its variable to `live_tests_required`.
 
+
+## 2026-12-13 `--encoding` lists wayshot-core's formats through a clap value parser
+
+**Decision** (mine, within Next 2): `EncodingFormat` lives in `wayshot-core`, which may not
+use `clap`, so it no longer derives `ValueEnum`. It gains `EncodingFormat::ALL` and
+`as_str`, and wayshot's CLI builds `--encoding`'s values from them with a
+`PossibleValuesParser`, keeping each format's help line itself. **Why**: the crate rules
+keep `clap` in the binary; `--help` and the completions stay byte for byte the same
+(checked against the previous build). **Alternatives**: a mirror enum in the CLI (two
+lists to keep in step); a `clap` feature in wayshot-core (breaks the rule). **Cost**: a new
+format adds its help line in `cli`.

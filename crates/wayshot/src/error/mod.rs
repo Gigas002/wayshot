@@ -50,8 +50,8 @@ pub(crate) enum AppError {
     #[error(transparent)]
     Wayland(#[from] waycapture_wayland::Error),
     /// Image encoding failed.
-    #[error("failed to encode image: {0}")]
-    Encode(String),
+    #[error(transparent)]
+    Encode(#[from] wayshot_core::EncodeError),
     /// Writing the encoded image to disk failed.
     #[error("failed to write screenshot to {}: {source}", path.display())]
     WriteFile {

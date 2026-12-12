@@ -2875,8 +2875,6 @@ dependencies = [
  "flate2",
  "image",
  "jiff",
- "jpegxl-rs",
- "jxl-encoder",
  "libc",
  "notify-rust",
  "serde",
@@ -2889,6 +2887,19 @@ dependencies = [
  "tracing-subscriber",
  "waycapture-core",
  "waycapture-wayland",
+ "wayshot-core",
+]
+
+[[package]]
+name = "wayshot-core"
+version = "1.9.0"
+dependencies = [
+ "image",
+ "jpegxl-rs",
+ "jxl-encoder",
+ "serde",
+ "thiserror",
+ "waycapture-core",
 ]
 
 [[package]]

@@ -10,7 +10,6 @@ mod cli;
 #[cfg(feature = "completions")]
 mod completions;
 mod config;
-mod encoding;
 mod error;
 mod listing;
 #[cfg(feature = "logger")]

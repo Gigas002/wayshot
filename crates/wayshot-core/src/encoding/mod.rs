@@ -6,7 +6,6 @@ use std::io::Cursor;
 use std::path::PathBuf;
 use std::str::FromStr;
 
-use clap::ValueEnum;
 use image::{
     DynamicImage, RgbImage,
     codecs::png::{CompressionType, FilterType, PngEncoder},
@@ -19,7 +18,10 @@ use jpegxl_rs as _;
 use serde::{Deserialize, Serialize};
 use waycapture_core::strip_opaque_alpha;
 
-use crate::error::AppError;
+/// Encoding an image failed; the codec's message.
+#[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
+#[error("failed to encode image: {0}")]
+pub struct EncodeError(pub String);
 
 #[cfg(test)]
 mod tests;
@@ -28,13 +30,15 @@ mod tests;
 /// zlib 6) on a photo, for files about 3 % larger; screens of text are
 /// about as large too. Level 1 and "fast" are faster still, but make text
 /// screenshots 30-130 % larger.
-pub(crate) const DEFAULT_PNG_LEVEL: u8 = 3;
+pub const DEFAULT_PNG_LEVEL: u8 = 3;
 
 /// Resolved PNG encoder settings.
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub(crate) struct PngSettings {
-    pub(crate) compression: CompressionType,
-    pub(crate) filter: FilterType,
+pub struct PngSettings {
+    /// zlib compression level.
+    pub compression: CompressionType,
+    /// Row filter.
+    pub filter: FilterType,
 }
 
 impl Default for PngSettings {
@@ -48,10 +52,13 @@ impl Default for PngSettings {
 
 /// Resolved JPEG-XL encoder settings.
 #[derive(Clone, Debug, PartialEq)]
-pub(crate) struct JxlSettings {
-    pub(crate) lossless: bool,
-    pub(crate) distance: f32,
-    pub(crate) effort: u8,
+pub struct JxlSettings {
+    /// Lossless (`distance` unused) or lossy.
+    pub lossless: bool,
+    /// Butteraugli distance of a lossy encoding: 0.0 (best) to 25.0.
+    pub distance: f32,
+    /// 1 (fastest) to 10 (smallest file).
+    pub effort: u8,
 }
 
 impl Default for JxlSettings {
@@ -65,9 +72,9 @@ impl Default for JxlSettings {
 }
 
 /// Supported image encoding formats.
-#[derive(Debug, Copy, Clone, PartialEq, Eq, ValueEnum, Serialize, Deserialize, Default)]
+#[derive(Debug, Copy, Clone, PartialEq, Eq, Serialize, Deserialize, Default)]
 #[serde(rename_all = "snake_case")]
-pub(crate) enum EncodingFormat {
+pub enum EncodingFormat {
     /// JPG/JPEG encoder.
     #[cfg(feature = "jpeg")]
     Jpg,
@@ -89,6 +96,30 @@ pub(crate) enum EncodingFormat {
     /// JPEG-XL encoder. Requires the `jxl` (jxl-encoder) or `jxl-libjxl` (libjxl) Cargo feature.
     #[cfg(any(feature = "jxl", feature = "jxl-libjxl"))]
     Jxl,
+}
+
+impl EncodingFormat {
+    /// Every format this build encodes, by its name.
+    pub const ALL: &'static [Self] = &[
+        #[cfg(feature = "jpeg")]
+        Self::Jpg,
+        Self::Png,
+        #[cfg(feature = "pnm")]
+        Self::Ppm,
+        #[cfg(feature = "qoi")]
+        Self::Qoi,
+        #[cfg(feature = "webp")]
+        Self::Webp,
+        #[cfg(feature = "avif")]
+        Self::Avif,
+        #[cfg(any(feature = "jxl", feature = "jxl-libjxl"))]
+        Self::Jxl,
+    ];
+
+    /// The format's name, also its file extension.
+    pub fn as_str(self) -> &'static str {
+        self.into()
+    }
 }
 
 impl From<EncodingFormat> for image::ImageFormat {
@@ -181,12 +212,12 @@ impl FromStr for EncodingFormat {
 /// Encode `image` to raw bytes using the given format and per-format settings.
 ///
 /// This is the single encoding path used for file output and stdout.
-pub(crate) fn encode_image(
+pub fn encode_image(
     image: &DynamicImage,
     encoding: EncodingFormat,
     jxl: &JxlSettings,
     png: &PngSettings,
-) -> Result<Vec<u8>, AppError> {
+) -> Result<Vec<u8>, EncodeError> {
     #[cfg(not(any(feature = "jxl", feature = "jxl-libjxl")))]
     let _ = jxl;
 
@@ -201,7 +232,7 @@ pub(crate) fn encode_image(
             let mut buf = Cursor::new(Vec::new());
             image
                 .write_to(&mut buf, encoding.into())
-                .map_err(|e| AppError::Encode(e.to_string()))?;
+                .map_err(|e| EncodeError(e.to_string()))?;
             Ok(buf.into_inner())
         }
     }
@@ -213,7 +244,7 @@ fn encode_to_jxl_bytes(
     lossless: bool,
     distance: f32,
     effort: u8,
-) -> Result<Vec<u8>, AppError> {
+) -> Result<Vec<u8>, EncodeError> {
     let pixels_rgb8 = image.to_rgb8();
     let pixels = pixels_rgb8.as_raw();
     let w = image.width();
@@ -227,7 +258,7 @@ fn encode_to_jxl_bytes(
             .with_effort(effort)
             .encode(pixels, w, h, PixelLayout::Rgb8)
     };
-    encoded.map_err(|e| AppError::Encode(e.to_string()))
+    encoded.map_err(|e| EncodeError(e.to_string()))
 }
 
 /// The libjxl speed tier for an effort of 1 (fastest) to 10 (slowest).
@@ -255,10 +286,10 @@ fn encode_to_jxl_bytes(
     lossless: bool,
     distance: f32,
     effort: u8,
-) -> Result<Vec<u8>, AppError> {
-    let encode_error = |e: jpegxl_rs::EncodeError| AppError::Encode(e.to_string());
+) -> Result<Vec<u8>, EncodeError> {
+    let encode_error = |e: jpegxl_rs::EncodeError| EncodeError(e.to_string());
     let runner = jpegxl_rs::ThreadsRunner::new(None, None)
-        .ok_or_else(|| AppError::Encode("libjxl could not start its threads".to_string()))?;
+        .ok_or_else(|| EncodeError("libjxl could not start its threads".to_string()))?;
     let mut encoder = jpegxl_rs::encoder_builder()
         .lossless(lossless)
         .uses_original_profile(lossless)
@@ -277,7 +308,7 @@ fn encode_to_jxl_bytes(
 /// PPM readers (PIL, many viewers) reject; PPM has no alpha, so it is
 /// dropped (transparent gaps between outputs come out black).
 #[cfg(feature = "pnm")]
-fn encode_to_ppm_bytes(image: &DynamicImage) -> Result<Vec<u8>, AppError> {
+fn encode_to_ppm_bytes(image: &DynamicImage) -> Result<Vec<u8>, EncodeError> {
     use image::codecs::pnm::{PnmEncoder, PnmSubtype, SampleEncoding};
     let mut buf = Vec::new();
     let encoder =
@@ -287,7 +318,7 @@ fn encode_to_ppm_bytes(image: &DynamicImage) -> Result<Vec<u8>, AppError> {
         _ => Cow::Owned(image.to_rgb8()),
     };
     rgb.write_with_encoder(encoder)
-        .map_err(|e| AppError::Encode(e.to_string()))?;
+        .map_err(|e| EncodeError(e.to_string()))?;
     Ok(buf)
 }
 
@@ -295,12 +326,12 @@ fn encode_to_png_bytes(
     image: &DynamicImage,
     compression: CompressionType,
     filter: FilterType,
-) -> Result<Vec<u8>, AppError> {
+) -> Result<Vec<u8>, EncodeError> {
     let mut buf = Cursor::new(Vec::new());
     let image = without_opaque_alpha(image);
     image
         .write_with_encoder(PngEncoder::new_with_quality(&mut buf, compression, filter))
-        .map_err(|e| AppError::Encode(e.to_string()))?;
+        .map_err(|e| EncodeError(e.to_string()))?;
     Ok(buf.into_inner())
 }
 
@@ -308,7 +339,7 @@ fn encode_to_png_bytes(
 /// the alpha channel carries nothing, and dropping it makes PNG encoding
 /// about 30 % faster and the file 13 % smaller. A capture with transparent
 /// parts (the gaps of a layout that isn't a rectangle) keeps it.
-pub(crate) fn without_opaque_alpha(image: &DynamicImage) -> Cow<'_, DynamicImage> {
+pub fn without_opaque_alpha(image: &DynamicImage) -> Cow<'_, DynamicImage> {
     match image {
         DynamicImage::ImageRgba8(rgba) => match strip_opaque_alpha(rgba.as_raw()) {
             Some(rgb_bytes) => {

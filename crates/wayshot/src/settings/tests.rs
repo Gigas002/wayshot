@@ -12,7 +12,7 @@ use crate::cli::Cli;
 #[cfg(any(feature = "jxl", feature = "jxl-libjxl"))]
 use crate::config::FileSection;
 use crate::config::{BaseConfig, FileConfig, JxlConfig, PngCompression, PngConfig};
-use crate::encoding::EncodingFormat;
+use wayshot_core::encoding::EncodingFormat;
 
 fn cli(args: &[&str]) -> Cli {
     let mut full = vec!["wayshot"];

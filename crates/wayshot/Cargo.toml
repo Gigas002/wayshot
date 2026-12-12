@@ -21,25 +21,17 @@ repository.workspace = true
 #
 default = ["jpeg", "webp", "jxl", "logger"]
 
-jpeg = ["image/jpeg"]
-pnm = ["image/pnm"]
-qoi = ["image/qoi"]
-webp = ["image/webp"]
-
-# AVIF encoding support via the image crate's `avif` feature (pulls in rav1e, a large AV1 encoder).
-# Disable to significantly reduce compile time on platforms where AVIF output is not needed.
-avif = ["image/avif"]
-
-# JPEG-XL encoding support via jxl-encoder.
-# Adds the `jxl` variant to --encoding and the [encoding.jxl] config section.
-# Disable to drop the jxl-encoder dependency if JPEG XL output is not needed.
-# Pulls in: jxl-encoder
-jxl = ["dep:jxl-encoder"]
-
-# JPEG-XL encoding through the system libjxl via jpegxl-rs (GPL-3.0-or-later).
-# Same `jxl` encoding and [encoding.jxl] settings; when `jxl` is on too, `jxl` is used.
-# Pulls in: jpegxl-rs (links libjxl)
-jxl-libjxl = ["dep:jpegxl-rs"]
+# Encoding formats, from wayshot-core (PNG is always on). AVIF pulls in rav1e, a large AV1
+# encoder. JPEG XL comes from jxl-encoder (`jxl`) or the system libjxl via jpegxl-rs
+# (`jxl-libjxl`, GPL-3.0-or-later); with both on, `jxl` is used. Each adds its name to
+# --encoding; either JPEG XL feature adds the [encoding.jxl] config section.
+jpeg = ["wayshot-core/jpeg"]
+pnm = ["wayshot-core/pnm"]
+qoi = ["wayshot-core/qoi"]
+webp = ["wayshot-core/webp"]
+avif = ["wayshot-core/avif"]
+jxl = ["wayshot-core/jxl"]
+jxl-libjxl = ["wayshot-core/jxl-libjxl"]
 
 # Initialises the tracing subscriber and exposes the --log-level CLI flag.
 # Disable to suppress all stderr log output entirely.
@@ -63,15 +55,14 @@ tracing.workspace = true
 tracing-subscriber = { workspace = true, optional = true }
 
 waycapture-core = { workspace = true, features = ["image"] }
+wayshot-core.workspace = true
 waycapture-wayland = { workspace = true, features = ["capture"] }
 
 clap.workspace = true
 clap_complete = { workspace = true, optional = true }
 clap_complete_nushell = { workspace = true, optional = true }
 
-image = { workspace = true, features = ["png"] }
-jxl-encoder = { workspace = true, optional = true }
-jpegxl-rs = { workspace = true, optional = true }
+image.workspace = true
 
 dialoguer.workspace = true
 jiff.workspace = true

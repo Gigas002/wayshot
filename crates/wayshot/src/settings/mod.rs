@@ -14,8 +14,8 @@ use waycapture_core::parse_slurp_geometry;
 use crate::app::CaptureMode;
 use crate::cli::Cli;
 use crate::config::{self, BaseConfig, FileConfig, FileSection, PngCompression};
-use crate::encoding::{DEFAULT_PNG_LEVEL, EncodingFormat, JxlSettings, PngSettings};
 use crate::error::UsageError;
+use wayshot_core::encoding::{DEFAULT_PNG_LEVEL, EncodingFormat, JxlSettings, PngSettings};
 
 #[cfg(test)]
 mod tests;

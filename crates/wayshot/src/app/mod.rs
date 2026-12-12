@@ -13,7 +13,6 @@ use waycapture_wayland::{LogicalRegion, WayshotConnection};
 
 #[cfg(feature = "notifications")]
 use crate::config::NotificationConfig;
-use crate::encoding;
 use crate::error::{AppError, map_io};
 use crate::listing::{
     DisplayInfo, PositionInfo, SizeInfo, ToplevelInfo, write_outputs, write_outputs_info,
@@ -22,6 +21,7 @@ use crate::listing::{
 #[cfg(feature = "notifications")]
 use crate::notification;
 use crate::settings::{Command, Settings};
+use wayshot_core::encoding;
 
 #[cfg(test)]
 mod tests;

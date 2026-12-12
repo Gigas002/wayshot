@@ -1,0 +1,36 @@
+[package]
+name = "wayshot-core"
+description = "wayshot's encoding: image formats and their codecs, without IO"
+version.workspace = true
+authors.workspace = true
+edition.workspace = true
+license = "GPL-3.0-or-later"
+repository.workspace = true
+homepage.workspace = true
+keywords.workspace = true
+readme = "README.md"
+
+[features]
+# PNG is always on; each feature adds one encoding format.
+default = ["jpeg", "webp", "jxl"]
+jpeg = ["image/jpeg"]
+pnm = ["image/pnm"]
+qoi = ["image/qoi"]
+webp = ["image/webp"]
+# AVIF through the image crate (pulls in rav1e, a large AV1 encoder).
+avif = ["image/avif"]
+# JPEG XL through jxl-encoder.
+jxl = ["dep:jxl-encoder"]
+# JPEG XL through the system libjxl via jpegxl-rs (GPL-3.0-or-later); `jxl` wins if both are on.
+jxl-libjxl = ["dep:jpegxl-rs"]
+
+[dependencies]
+waycapture-core.workspace = true
+image = { workspace = true, features = ["png"] }
+jxl-encoder = { workspace = true, optional = true }
+jpegxl-rs = { workspace = true, optional = true }
+serde.workspace = true
+thiserror.workspace = true
+
+[lints]
+workspace = true
