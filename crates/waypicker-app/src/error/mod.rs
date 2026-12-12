@@ -10,6 +10,9 @@ pub enum Error {
     #[cfg(feature = "kwin")]
     #[error(transparent)]
     KWin(#[from] waycapture_kwin::Error),
+    /// No output has the point.
+    #[error("no output has the point {0}")]
+    NoOutputAt(waycapture_core::Position),
     /// The capture held no pixel.
     #[error("the capture at {0} held no pixel")]
     Empty(waycapture_core::Position),

@@ -978,7 +978,7 @@ impl WayshotConnection {
         let frames = self.capture_frames(&outputs_capture_regions, cursor_overlay)?;
 
         let capture_region: LogicalRegion = match region_capturer {
-            RegionCapturer::Outputs(outputs) => region::outputs_bounding_box(&outputs)?,
+            RegionCapturer::Outputs(ref outputs) => region::outputs_bounding_box(outputs)?,
             RegionCapturer::Region(region) => region,
         };
 
@@ -990,8 +990,10 @@ impl WayshotConnection {
             })
             .collect();
         if frames.is_empty() {
-            tracing::error!("Provided capture region doesn't intersect with any outputs!");
-            return Err(Error::NoOutputs);
+            return Err(match region_capturer {
+                RegionCapturer::Region(region) => Error::RegionOnNoOutput(region),
+                RegionCapturer::Outputs(_) => Error::NoOutputs,
+            });
         }
         let max_scale = frames
             .iter()

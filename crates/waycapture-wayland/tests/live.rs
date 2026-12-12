@@ -546,3 +546,27 @@ fn outputs_are_listed_in_place_without_capture_protocols() {
         ]
     );
 }
+
+#[test]
+fn a_region_on_no_output_is_named() {
+    let sway = sway_or_skip!(ONE);
+    let region = LogicalRegion {
+        inner: Region {
+            position: Position { x: 5000, y: 5000 },
+            size: Size {
+                width: 10,
+                height: 10,
+            },
+        },
+    };
+    // It was `Error::NoOutputs`, "no outputs supplied".
+    let err = sway.wayshot().screenshot(region, false).unwrap_err();
+    assert!(
+        matches!(err, Error::RegionOnNoOutput(r) if r == region),
+        "{err}"
+    );
+    assert_eq!(
+        Error::RegionOnNoOutput(region).to_string(),
+        "the region (5000, 5000) (10x10) is on no output"
+    );
+}

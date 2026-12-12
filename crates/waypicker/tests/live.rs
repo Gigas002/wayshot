@@ -61,5 +61,9 @@ fn a_point_off_every_output_fails_with_exit_code_1() {
         .output()
         .expect("run waypicker");
     assert_eq!(out.status.code(), Some(1));
-    assert!(!out.stderr.is_empty());
+    // It said "no outputs supplied", naming neither the point nor what was wrong.
+    assert_eq!(
+        String::from_utf8_lossy(&out.stderr),
+        "no output has the point (5000, 5000)\n"
+    );
 }

@@ -58,7 +58,10 @@ impl PixelSource for WaylandSource {
                 },
             },
         };
-        let shot = self.conn.screenshot(region, false)?;
+        let shot = self.conn.screenshot(region, false).map_err(|e| match e {
+            waycapture_wayland::Error::RegionOnNoOutput(_) => Error::NoOutputAt(point),
+            e => e.into(),
+        })?;
         let frame = shot.frames.into_iter().next().ok_or(Error::Empty(point))?;
         let pixels = frame
             .into_pixels()

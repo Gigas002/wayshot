@@ -283,6 +283,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- A region or point on no output was "no outputs supplied" (and wayshot logged an ERROR
+  line first): waycapture-wayland's `Error::RegionOnNoOutput` names the region, waypicker
+  says "no output has the point (X, Y)".
 - waycapture-kwin's test KWin takes the slots sway's test harness takes, so the live tests
   never run twice as many compositors as there are slots.
 - wayfreeze-wayland: `freeze_images` uploads as ARGB or XRGB8888 (`upload_format`), the

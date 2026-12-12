@@ -26,6 +26,9 @@ pub enum Error {
     /// No outputs were supplied or matched the capture region.
     #[error("no outputs supplied")]
     NoOutputs,
+    /// The region asked for touches no output.
+    #[error("the region {0} is on no output")]
+    RegionOnNoOutput(waycapture_core::LogicalRegion),
     /// The frame pixel buffer is smaller than the declared dimensions and stride require.
     #[error("image buffer is not big enough")]
     BufferTooSmall,
