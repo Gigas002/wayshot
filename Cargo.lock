@@ -2728,6 +2728,24 @@ dependencies = [
 ]
 
 [[package]]
+name = "wayfreeze"
+version = "1.9.0"
+dependencies = [
+ "clap",
+ "waycapture-wayland",
+ "wayfreeze-app",
+]
+
+[[package]]
+name = "wayfreeze-app"
+version = "1.9.0"
+dependencies = [
+ "thiserror",
+ "waycapture-wayland",
+ "wayfreeze-wayland",
+]
+
+[[package]]
 name = "wayfreeze-wayland"
 version = "1.9.0"
 dependencies = [

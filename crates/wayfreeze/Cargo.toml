@@ -1,0 +1,30 @@
+[package]
+name = "wayfreeze"
+description = "Freeze the screen of a Wayland desktop while a command runs"
+version.workspace = true
+authors.workspace = true
+edition.workspace = true
+license = "BSD-2-Clause AND MIT"
+repository.workspace = true
+homepage.workspace = true
+keywords.workspace = true
+readme = "README.md"
+
+[features]
+default = ["dmabuf"]
+# Freeze on GPU buffers when the compositor names its device (else shm).
+dmabuf = ["wayfreeze-app/dmabuf"]
+
+[dependencies]
+wayfreeze-app.workspace = true
+clap.workspace = true
+
+[dev-dependencies]
+waycapture-wayland = { workspace = true, features = ["capture", "testing"] }
+
+[[bin]]
+name = "wayfreeze"
+path = "src/main.rs"
+
+[lints]
+workspace = true

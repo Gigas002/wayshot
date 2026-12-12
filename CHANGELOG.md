@@ -9,6 +9,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- `wayfreeze`, a new binary, and `wayfreeze-app`: `wayfreeze -- cmd` freezes every output on
+  its own capture (dmabuf on the compositor's GPU, else shm, never converted), runs `cmd`
+  and exits with its status; plain `wayfreeze` prints `ready` once frozen and holds the
+  freeze until it is killed or its stdin closes.
+
 - New crate `wayfreeze-wayland` (BSD-2-Clause AND MIT): `freeze` shows each output's
   `CapturedBuffer` (dmabuf or shm) as it is on a layer-shell overlay, sized by
   `wp_viewporter`; dropping the `Freeze` or `unfreeze` takes them away.
