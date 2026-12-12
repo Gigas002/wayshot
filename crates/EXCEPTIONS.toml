@@ -2,8 +2,12 @@
 # exactly these violations and fails on any entry that matches none.
 
 missing = ["waycapture-kwin",
-    "waycast-egl", "waycast-vulkan",
+    "waycast-vulkan",
     "waycast-app", "waycast"]
 
 [waycapture-wayland]
 restricted = ["gl", "r-egl-wayland"]
+
+# Next 4 (GPU dependencies): GL entry points loaded through EGL instead of the `gl` crate.
+[waycast-egl]
+restricted = ["gl"]

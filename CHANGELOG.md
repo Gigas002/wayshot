@@ -71,6 +71,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   session's own: dmabufs go through untouched with their DRM modifier, shm goes out as
   memfd buffers, each with a timestamp and the region's crop meta. With `testing`, a
   private PipeWire daemon and a test consumer.
+- New crate `waycast-egl` (BSD-2-Clause): `EglBackend`, the `GpuBackend` on EGL and
+  OpenGL ES 2. It reads back a dmabuf the CPU can't read as it is into RGBA rows, on an EGL
+  display on the GPU itself (no Wayland display).
 
 - New crate `wayshot-core`: wayshot's encoding formats, their codecs and encoder settings
   move there from the binary (its `jpeg`, `pnm`, `qoi`, `webp`, `avif`, `jxl` and

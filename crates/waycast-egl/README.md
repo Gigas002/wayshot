@@ -1,0 +1,10 @@
+# waycast-egl
+
+waycast's GPU backend on EGL/GL (`waycast_core::GpuBackend`), used only for a frame that
+needs a GPU: `EglBackend` reads back a dmabuf the CPU can't read as it is (tiled or
+compressed) into tightly packed RGBA rows. The EGL display is on the GPU itself (the
+`EGL_EXT_platform_device` platform, else Mesa's surfaceless one): no Wayland display.
+
+Needs `libEGL` at build and run time.
+
+License: BSD-2-Clause ([LICENSE](LICENSE)), libwayshot's EGL.

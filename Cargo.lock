@@ -2965,6 +2965,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "waycast-egl"
+version = "1.9.0"
+dependencies = [
+ "gl",
+ "r-egl",
+ "thiserror",
+ "waycast-core",
+]
+
+[[package]]
 name = "waycast-pipewire"
 version = "1.9.0"
 dependencies = [
