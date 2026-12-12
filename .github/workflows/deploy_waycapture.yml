@@ -1,9 +1,9 @@
-name: Deploy waycapture-wayland
+name: Deploy waycapture
 
 on:
     push:
         tags:
-            - "v*-waycapture-wayland"
+            - "v*-waycapture"
 
 permissions:
     contents: read
