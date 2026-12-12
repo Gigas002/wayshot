@@ -337,7 +337,6 @@ and what comes next. Each step is one commit with its tests, docs (README, `docs
    into shm (`freeze_images`, as ARGB/XRGB8888); waycast `--pipewire` passes on KWin's
    `zkde_screencast` node. Each binary ships `data/*.desktop` granting the interface. No
    window list on KDE. `EXCEPTIONS.toml` is empty.
-
 17. **Audit** (was Next 7): a full audit of the workspace from b89a8de, its findings fixed
    one commit each; the results in [docs/AUDIT.md](../docs/AUDIT.md).
 
