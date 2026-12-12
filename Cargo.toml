@@ -9,6 +9,7 @@ members = [
 	"crates/waypicker-core",
 	"crates/waypicker-app",
 	"crates/waypicker",
+	"crates/waycast-core",
 	"crates/wayfreeze-wayland",
 	"crates/wayfreeze-app",
 	"crates/wayfreeze",

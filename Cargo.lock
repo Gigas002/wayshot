@@ -2710,6 +2710,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "waycast-core"
+version = "1.9.0"
+dependencies = [
+ "waycapture-core",
+]
+
+[[package]]
 name = "wayfreeze"
 version = "1.9.0"
 dependencies = [
