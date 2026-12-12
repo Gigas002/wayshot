@@ -84,12 +84,12 @@ Wayshot - Screenshot tool for compositors implementing zwlr_screencopy_v1 such a
 	Set the image encoder. Without this option, encoding is either inferred from the *output*
 	filename or defaults to png.
 	Valid arguments:
-		- jpg
 		- png (default)
-		- ppm
-		- qoi
-		- webp
-		- avif _(requires_ *avif* _feature, enabled by default)_
+		- jpg _(requires_ *jpeg* _feature, enabled by default)_
+		- ppm _(requires_ *pnm* _feature)_
+		- qoi _(requires_ *qoi* _feature)_
+		- webp _(requires_ *webp* _feature, enabled by default)_
+		- avif _(requires_ *avif* _feature)_
 		- jxl  _(requires_ *jxl* _feature, enabled by default)_
 
 *--file-name-format <FORMAT>*
@@ -106,7 +106,7 @@ Wayshot - Screenshot tool for compositors implementing zwlr_screencopy_v1 such a
 *--silent*, *--no-notifications*
 	Suppress the desktop notification after a screenshot.
 
-	_Requires the_ *notifications* _feature (enabled by default)._
+	_Requires the_ *notifications* _feature._
 
 ## Global options
 
@@ -134,8 +134,8 @@ Wayshot - Screenshot tool for compositors implementing zwlr_screencopy_v1 such a
 
 # FEATURES
 
-Wayshot supports optional Cargo features. All features are enabled by default in the official binary.
-To build with a reduced set, use *--no-default-features* together with *--features*:
+Wayshot supports optional Cargo features. On by default: *jpeg*, *webp*, *jxl* and *logger*;
+add others with *--features*, or build a reduced set with *--no-default-features*:
 
 	cargo build --no-default-features --features logger
 

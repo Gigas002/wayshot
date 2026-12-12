@@ -82,11 +82,11 @@ wayshot --completions nushell | save -f ~/.config/nushell/completions/wayshot.nu
 
 # Optional features
 
-All features are enabled in the default build. To reduce binary size or compile-time dependencies,
-features can be selectively disabled:
+The default build has `jpeg`, `webp`, `jxl` and `logger`. Add others, or build a smaller set:
 
 ```bash
-cargo build --no-default-features --features logger,notifications
+cargo build --features avif,notifications,completions
+cargo build --no-default-features --features logger
 ```
 
 | Feature         | What it adds                                                        | Extra dependency          |

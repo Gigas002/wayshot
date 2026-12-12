@@ -11,25 +11,15 @@ license = "GPL-3.0-or-later"
 repository.workspace = true
 
 [features]
-# All features are on by default. To build a slimmer binary, opt out selectively:
+# On by default: JPEG, WebP and JPEG XL encoding and the logger. Opt in to the rest, e.g.:
 #
-#   cargo build --no-default-features
+#   cargo build --features avif,notifications
 #
-# Or keep most features but drop one, e.g.:
+# Or build only what you need:
 #
 #   cargo build --no-default-features --features logger
 #
-default = [
-	"jpeg",
-	"pnm",
-	"qoi",
-	"webp",
-	"avif",
-	"jxl",
-	"completions",
-	"logger",
-	"notifications",
-]
+default = ["jpeg", "webp", "jxl", "logger"]
 
 jpeg = ["image/jpeg"]
 pnm = ["image/pnm"]

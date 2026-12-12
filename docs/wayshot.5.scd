@@ -90,7 +90,7 @@ This section documents the *[base]* table of the configuration file
 	Controls if desktop notifications should be shown.
 	When enabled, wayshot will show notifications for screenshot events (e.g., successful capture, errors).
 
-	_Requires the_ *notifications* _feature (enabled by default)._
+	_Requires the_ *notifications* _feature._
 
 	Default: _true_
 
@@ -211,7 +211,7 @@ This section documents the *[file]* table of the configuration file
 
 This section documents the *[notification]* table of the configuration file.
 
-_Requires the_ *notifications* _feature (enabled by default)._
+_Requires the_ *notifications* _feature._
 
 *action* = _"<string>"_
 

@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- wayshot's default features are `jpeg`, `webp`, `jxl` and `logger`; `pnm`, `qoi`, `avif`,
+  `completions` and `notifications` are opt-in.
+
 ### Removed
 
 - wayshot: `--color` and the `color_picker` feature; colour picking leaves wayshot.
