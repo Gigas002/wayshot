@@ -10,7 +10,7 @@ the links it gives for the task at hand.
 | Build something from a request ("I want X") | [docs/agents/WORKFLOW.md](docs/agents/WORKFLOW.md) |
 | Write or update the plan | [docs/agents/PLANNING.md](docs/agents/PLANNING.md), [docs/templates/PLAN.md](docs/templates/PLAN.md) |
 | Know how code must be structured (always), and this repository's crates (§0) | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) |
-| Know the crates and what may depend on what (a rule, checked by a gate) | [docs/CRATES.md](docs/CRATES.md), each crate's `README.md` |
+| Know the crates and what may depend on what (a rule, checked by a gate) | [crates/README.md](crates/README.md), each crate's `README.md` |
 | Build or change a UI (screens, widgets, the design system) | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) §4.1, §7.8 |
 | Know why something is the way it is | [docs/DECISIONS.md](docs/DECISIONS.md) |
 | Resume work in progress | `docs/PLAN.md` (Progress section), `git log` |
@@ -42,7 +42,7 @@ These hold for every change. Details and reasons are in the linked docs.
    Conventional Commits style. Stage files by name; never `git add -A`; check for stray
    files (`*.profraw`, `lcov.info`, probes) before committing.
 3. **Architecture is not optional.** Layers kept apart (domain without IO, platform
-   capture library, slim CLI frontend), the crate rules of [docs/CRATES.md](docs/CRATES.md),
+   capture library, slim CLI frontend), the crate rules of [crates/README.md](crates/README.md),
    module folders with sibling `tests.rs`, slim `main`, `Settings` only below the resolver,
    errors that name their input, no panics on input, optional capabilities behind Cargo
    features passing at all three levels ([ARCHITECTURE.md](docs/ARCHITECTURE.md)).

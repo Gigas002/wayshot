@@ -5,7 +5,7 @@ It knows nothing of Wayland or of the selection's rules; the view model in waysi
 what goes where, and this draws it.
 
 May depend on: `waysip-core`; restricted: `vello_cpu`, `parley`
-([docs/CRATES.md](../../docs/CRATES.md)).
+([crates/README.md](../README.md)).
 
 | Module | What |
 | ------ | ---- |

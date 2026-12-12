@@ -4,7 +4,7 @@ Every crate of wayshot and waysip, what it may depend on and what it owns. **Thi
 rule**: a change to it needs a reason, the user's agreement, and lands here first. The
 template's `scripts/check_crates.py` (the `crates` gate) checks every manifest against the
 table and the diagram below. The layers and why they exist are in
-[ARCHITECTURE.md](ARCHITECTURE.md) §1 and §14; how they map onto this repository, its §0.
+[ARCHITECTURE.md](../docs/ARCHITECTURE.md) §1 and §14; how they map onto this repository, its §0.
 
 Each crate sits in `crates/<name>/`.
 
@@ -84,7 +84,7 @@ flowchart TD
 | `waysip-app` | Frontend (library) | The selection overlay as a library (`WaySip`): the loop over the compositor (a port), the selector screen (state, view model, view) | Wayland protocol code, vello_cpu/parley, the selection's rules |
 | `waysip` | Frontend (binary) | The command line: flags, output formatting, completions, logging, `--freeze` | Wayland protocol code, drawing |
 
-How these crates map onto the template's layers: [ARCHITECTURE.md](ARCHITECTURE.md) §0.
+How these crates map onto the template's layers: [ARCHITECTURE.md](../docs/ARCHITECTURE.md) §0.
 
 **Headless first**: everything wayshot and waysip do runs without a desktop session in unit tests,
 through pure domain logic and ports with hand-written fakes.

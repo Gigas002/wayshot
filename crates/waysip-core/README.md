@@ -6,7 +6,7 @@ selection's state machine (`Selection`), which turns pointer and key events into
 point or an output (`AreaInfo`). Positions are logical pixels of the output layout; times
 are the compositor's event times.
 
-May depend on: no workspace crate, no restricted library ([docs/CRATES.md](../../docs/CRATES.md)).
+May depend on: no workspace crate, no restricted library ([crates/README.md](../README.md)).
 
 | Module | What |
 | ------ | ---- |

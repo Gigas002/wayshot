@@ -59,7 +59,7 @@ token from crates.io's trusted publishing (`rust-lang/crates-io-auth-action`), a
 the tag into a GitHub release with that version's CHANGELOG section:
 
 - `v*-waycapture-wayland` (`deploy_waycapture-wayland.yml`): `waycapture-core`, then `waycapture-wayland`
-  (dependencies first: [`docs/CRATES.md`](../CRATES.md)'s graph from the bottom up).
+  (dependencies first: [`crates/README.md`](../../crates/README.md)'s graph from the bottom up).
 - `v*-wayshot` (`deploy_wayshot.yml`): `wayshot`, which needs that `waycapture-wayland` on crates.io.
 
 ## Repository settings

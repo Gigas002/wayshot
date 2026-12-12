@@ -12,7 +12,7 @@ Requests that follow from an event are made when the caller takes it
 
 May depend on: `waysip-core`; restricted: `wayland-client`,
 `wayland-protocols`, `wayland-protocols-wlr`, and with the `testing` feature
-`wayland-protocols-misc` ([docs/CRATES.md](../../docs/CRATES.md)).
+`wayland-protocols-misc` ([crates/README.md](../README.md)).
 
 | Module | What |
 | ------ | ---- |
