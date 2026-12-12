@@ -26,7 +26,12 @@ they come as the output's buffer lies. A change of the output's size ends the st
 an error. The compositor must support `ext-image-copy-capture-v1`.
 
 Features: `pipewire` (default); `egl` or `vulkan` reads back frames the compositor offers
-only as GPU buffers (EGL when both are on).
+only as GPU buffers (EGL when both are on); `kwin` (with `pipewire`) streams KDE, which has
+no ext-image-copy-capture: `--pipewire` has KWin make the stream (`zkde_screencast`) of the
+output or the `-G` region and prints KWin's node id, until stopped or KWin closes it (KWin
+paces it: `--fps` is unused; raw frames and `--print-format` need ext-image-copy-capture).
+KWin may offer its screencast only to programs whose `.desktop` file grants it: install
+`data/waycast.desktop` to `/usr/share/applications`.
 
 Exit codes: 0 when the reader closed stdout or `--print-format` printed; 1 when the stream
 failed; 2 bad usage.

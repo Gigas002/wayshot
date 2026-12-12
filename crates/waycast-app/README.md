@@ -8,6 +8,8 @@ reads back frames the compositor only offers as dmabufs. With `pipewire` (defaul
 stream, dmabufs passed through untouched. `raw_stream_format` is what raw frames look like
 (`waycast --print-format`).
 
-Features: `dmabuf` and `pipewire` on by default, `egl` and `vulkan` off.
+With `kwin`, `KWinStream` and `KWinTarget` (waycast-wayland's): KWin's own PipeWire stream.
+
+Features: `dmabuf` and `pipewire` on by default, `egl`, `vulkan` and `kwin` off.
 
 License: BSD-2-Clause ([LICENSE](LICENSE)).

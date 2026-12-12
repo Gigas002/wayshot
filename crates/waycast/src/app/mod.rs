@@ -42,7 +42,15 @@ fn request(cli: &Cli) -> Result<Request, RunError> {
 /// Runs `cli`, writing the format line, the node id or raw frames to `out`.
 pub(crate) fn run(cli: &Cli, out: &mut impl Write) -> Result<(), RunError> {
     let request = request(cli)?;
-    let mut capture = connect()?;
+    let mut capture = match connect() {
+        Ok(capture) => capture,
+        // KDE: no ext-image-copy-capture, but KWin streams to PipeWire itself.
+        #[cfg(feature = "kwin")]
+        Err(waycast_app::ConnectError::Bind(_)) if cli.pipewire && !cli.print_format => {
+            return kwin(&request, out);
+        }
+        Err(e) => return Err(e.into()),
+    };
     if cli.print_format {
         let format = raw_stream_format::<std::io::Error>(&capture, &request).map_err(boxed)?;
         let line = format.line().map_err(|e| RunError::Stream(Box::new(e)))?;
@@ -68,6 +76,21 @@ pub(crate) fn run(cli: &Cli, out: &mut impl Write) -> Result<(), RunError> {
         Err(waycast_app::Error::Sink(e)) if e.kind() == std::io::ErrorKind::BrokenPipe => Ok(()),
         ended => ended.map_err(boxed),
     }
+}
+
+/// Has KWin stream `request`, prints the PipeWire node it names on `out` and waits until
+/// KWin closes the stream (or waycast is stopped). KWin paces the stream: `--fps` is unused.
+#[cfg(feature = "kwin")]
+fn kwin(request: &Request, out: &mut impl Write) -> Result<(), RunError> {
+    let target = match request.params.region {
+        Some(region) => waycast_app::KWinTarget::Region(region.inner),
+        None => waycast_app::KWinTarget::Output(request.output.clone()),
+    };
+    let mut stream =
+        waycast_app::KWinStream::connect(&target, request.params.cursor).map_err(boxed)?;
+    writeln!(out, "{}", stream.node())?;
+    out.flush()?;
+    stream.wait().map_err(boxed)
 }
 
 fn boxed<E: std::error::Error + Send + Sync + 'static>(e: E) -> RunError {

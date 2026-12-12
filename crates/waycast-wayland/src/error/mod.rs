@@ -19,6 +19,10 @@ pub enum Error {
     /// Waiting for the connection failed.
     #[error("waiting for the Wayland connection failed: {0}")]
     Wait(#[from] std::io::Error),
+    /// No output has this name (empty: there is no output).
+    #[cfg(feature = "kwin")]
+    #[error("no output named {0:?}")]
+    NoOutput(String),
     /// The compositor stopped the session (the output went away).
     #[error("the compositor stopped the capture session")]
     Stopped,

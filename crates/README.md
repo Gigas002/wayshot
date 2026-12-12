@@ -170,7 +170,7 @@ workspace) and shipped as `LICENSE` in its folder, so it can move to its own rep
 | `waycast-vulkan` | `waycast-core` |  | `ash` |
 | `waycast-pipewire` | `waycast-core` |  | `pipewire` |
 | `waycast-app` | `waycast-core`, `waycast-wayland`, `waycast-egl`, `waycast-vulkan`, `waycast-pipewire` |  |  |
-| `waycast` | `waycast-app` | `waycapture-wayland` | `clap`, `clap_complete`, `clap_complete_nushell`, `tracing-subscriber` |
+| `waycast` | `waycast-app` | `waycapture-wayland`, `waycapture-kwin` | `clap`, `clap_complete`, `clap_complete_nushell`, `tracing-subscriber` |
 | `wayfreeze-wayland` | `waycapture-wayland` | `waycapture-wayland` | `smithay-client-toolkit`, `wayland-client`, `wayland-protocols`, `wayland-protocols-wlr` |
 | `wayfreeze-app` | `wayfreeze-wayland`, `waycapture-wayland`, `waycapture-kwin` |  |  |
 | `wayfreeze` | `wayfreeze-app` | `waycapture-wayland`, `waycapture-kwin` | `clap`, `clap_complete`, `clap_complete_nushell`, `tracing-subscriber` |

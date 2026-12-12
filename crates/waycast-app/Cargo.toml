@@ -20,6 +20,8 @@ pipewire = ["dep:waycast-pipewire"]
 egl = ["dep:waycast-egl", "dmabuf"]
 # Read back GPU buffers with Vulkan when the compositor offers no shared memory.
 vulkan = ["dep:waycast-vulkan", "dmabuf"]
+# On KDE, KWin's own screencast (zkde_screencast_unstable_v1): its PipeWire node passed on.
+kwin = ["waycast-wayland/kwin"]
 
 [dependencies]
 waycast-core.workspace = true

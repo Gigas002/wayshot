@@ -594,3 +594,19 @@ its own screenshots' XBGR8888. **Verified**: on sway, a red image uploaded as XB
 red on both outputs (scales 1 and 2) until unfrozen; on a headless KWin, the `wayfreeze`
 binary freezes, runs a command and holds a freeze until stdin closes. Not verified: that
 KWin shows the uploaded image (its headless screen and screenshot are both black).
+
+## 2026-12-13 waycast on KDE: KWin's screencast node, passed on
+
+**Decision** (the plan's pass-through; the rest mine, Next 6): with `kwin`, when binding
+ext-image-copy-capture fails and `--pipewire` is given, waycast binds
+`zkde_screencast_unstable_v1` (versions 1 to 4; `wayland-protocols-plasma` 0.3.12, client
+only), asks for `stream_output` (`-o`, else the first output) or, from version 3,
+`stream_region` (`-G`, at the highest output scale), the pointer embedded with `-c`, else
+hidden; prints the node KWin names and waits until KWin closes the stream. `--fps` is
+unused (KWin paces its stream); raw frames and `--print-format` still need
+ext-image-copy-capture. `data/waycast.desktop` has
+`X-KDE-Wayland-Interfaces=zkde_screencast_unstable_v1`, KWin's grant for restricted Wayland
+interfaces. **Verified**: on a headless KWin 6.8.4 with a private PipeWire daemon, the
+node waycast prints for an output and for a region is one of the daemon's nodes. Not
+verified: frames from it (the waycast-pipewire consumer test needs a format GStreamer
+negotiates; see the GStreamer finding of Next 2).

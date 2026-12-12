@@ -96,6 +96,8 @@ wayland-client = "0.31"
 wayland-protocols = "0.32"
 wayland-protocols-misc = { version = "0.3", features = ["client"] }
 wayland-protocols-wlr = { version = "0.3", features = ["client"] }
+# KWin's zkde_screencast_unstable_v1 (waycast-wayland's `kwin`).
+wayland-protocols-plasma = { version = "0.3.12", default-features = false, features = ["client"] }
 
 [workspace.lints.rust]
 missing_docs = "warn"

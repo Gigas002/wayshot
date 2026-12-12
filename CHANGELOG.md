@@ -9,6 +9,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- waycast: `kwin` feature, `--pipewire` on KDE passes on KWin's own screencast
+  (`zkde_screencast_unstable_v1`, of an output or a region): its PipeWire node id;
+  waycast-wayland's `KWinStream`; `data/waycast.desktop` grants the interface.
 - wayfreeze: `kwin` feature, freezing on KDE on KWin's ScreenShot2 images, uploaded into
   shared memory, when the compositor lacks ext-image-copy-capture; `data/wayfreeze.desktop`
   grants it.
