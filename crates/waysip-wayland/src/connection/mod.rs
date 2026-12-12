@@ -12,16 +12,13 @@ use smithay_client_toolkit::{
 };
 
 use wayland_client::protocol::{
-    wl_buffer::WlBuffer, wl_compositor::WlCompositor, wl_keyboard::WlKeyboard,
-    wl_pointer::WlPointer, wl_shm::WlShm, wl_surface::WlSurface,
+    wl_buffer::WlBuffer, wl_keyboard::WlKeyboard, wl_pointer::WlPointer, wl_shm::WlShm,
+    wl_surface::WlSurface,
 };
 use wayland_client::{WEnum, delegate_noop};
 use wayland_protocols::wp::cursor_shape::v1::client::{
     wp_cursor_shape_device_v1::WpCursorShapeDeviceV1,
     wp_cursor_shape_manager_v1::WpCursorShapeManagerV1,
-};
-use wayland_protocols_wlr::layer_shell::v1::client::{
-    zwlr_layer_shell_v1::ZwlrLayerShellV1, zwlr_layer_surface_v1::ZwlrLayerSurfaceV1,
 };
 
 use crate::outputs::Output;
@@ -29,9 +26,9 @@ use crate::outputs::Output;
 /// An event as Wayland delivered it, waiting to be acted on.
 #[derive(Debug)]
 pub(crate) enum Raw {
+    /// A layer surface's configure, already acked.
     Configure {
-        layer: ZwlrLayerSurfaceV1,
-        serial: u32,
+        surface: WlSurface,
         size: (u32, u32),
     },
     Release(WlBuffer),
@@ -69,10 +66,7 @@ pub(crate) struct State {
     pub raw: VecDeque<Raw>,
 }
 
-delegate_noop!(State: ignore WlCompositor);
-delegate_noop!(State: ignore WlSurface);
 delegate_noop!(State: ignore WlShm);
-delegate_noop!(State: ignore ZwlrLayerShellV1);
 delegate_noop!(State: ignore WpCursorShapeManagerV1);
 delegate_noop!(State: ignore WpCursorShapeDeviceV1);
 

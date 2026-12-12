@@ -5,7 +5,8 @@
 //! It draws nothing: each surface's buffer goes to a caller-made canvas `C`, and the caller
 //! presents what it drew. Every request an event leads to is made when the caller takes
 //! the event ([`Overlay::next_event`]), so the requests go out in the order the caller
-//! handles events.
+//! handles events; the one exception is a layer surface's configure, which
+//! smithay-client-toolkit acks as it arrives.
 
 pub mod buffer;
 pub mod error;

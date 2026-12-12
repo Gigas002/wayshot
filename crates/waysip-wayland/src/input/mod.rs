@@ -1,9 +1,15 @@
 //! Input as plain events: the seat's pointer and keyboard, and the compositor's frame
 //! callbacks.
 
-use wayland_client::protocol::{wl_buffer, wl_callback, wl_keyboard, wl_pointer, wl_seat};
+use smithay_client_toolkit::compositor::CompositorHandler;
+use smithay_client_toolkit::shell::WaylandSurface;
+use smithay_client_toolkit::shell::wlr_layer::{
+    LayerShellHandler, LayerSurface, LayerSurfaceConfigure,
+};
+use wayland_client::protocol::{
+    wl_buffer, wl_keyboard, wl_output, wl_pointer, wl_seat, wl_surface,
+};
 use wayland_client::{Connection, Dispatch, Proxy, QueueHandle, WEnum};
-use wayland_protocols_wlr::layer_shell::v1::client::zwlr_layer_surface_v1;
 
 use crate::connection::{Raw, State};
 use crate::outputs::OutputInfo;
@@ -153,20 +159,51 @@ impl Dispatch<wl_pointer::WlPointer, ()> for State {
     }
 }
 
-impl Dispatch<wl_callback::WlCallback, usize> for State {
-    fn event(
-        state: &mut Self,
-        _: &wl_callback::WlCallback,
-        event: wl_callback::Event,
-        _: &usize,
+impl CompositorHandler for State {
+    fn frame(
+        &mut self,
         _: &Connection,
         _: &QueueHandle<Self>,
+        _: &wl_surface::WlSurface,
+        time: u32,
     ) {
-        if let wl_callback::Event::Done { callback_data } = event {
-            state.raw.push_back(Raw::Done {
-                time: callback_data,
-            });
-        }
+        self.raw.push_back(Raw::Done { time });
+    }
+
+    fn scale_factor_changed(
+        &mut self,
+        _: &Connection,
+        _: &QueueHandle<Self>,
+        _: &wl_surface::WlSurface,
+        _: i32,
+    ) {
+    }
+
+    fn transform_changed(
+        &mut self,
+        _: &Connection,
+        _: &QueueHandle<Self>,
+        _: &wl_surface::WlSurface,
+        _: wl_output::Transform,
+    ) {
+    }
+
+    fn surface_enter(
+        &mut self,
+        _: &Connection,
+        _: &QueueHandle<Self>,
+        _: &wl_surface::WlSurface,
+        _: &wl_output::WlOutput,
+    ) {
+    }
+
+    fn surface_leave(
+        &mut self,
+        _: &Connection,
+        _: &QueueHandle<Self>,
+        _: &wl_surface::WlSurface,
+        _: &wl_output::WlOutput,
+    ) {
     }
 }
 
@@ -185,26 +222,21 @@ impl Dispatch<wl_buffer::WlBuffer, ()> for State {
     }
 }
 
-impl Dispatch<zwlr_layer_surface_v1::ZwlrLayerSurfaceV1, ()> for State {
-    fn event(
-        state: &mut Self,
-        layer: &zwlr_layer_surface_v1::ZwlrLayerSurfaceV1,
-        event: zwlr_layer_surface_v1::Event,
-        _: &(),
+impl LayerShellHandler for State {
+    // A closed surface (its output unplugged) stays in the list: indices stay put.
+    fn closed(&mut self, _: &Connection, _: &QueueHandle<Self>, _: &LayerSurface) {}
+
+    fn configure(
+        &mut self,
         _: &Connection,
         _: &QueueHandle<Self>,
+        layer: &LayerSurface,
+        configure: LayerSurfaceConfigure,
+        _: u32,
     ) {
-        if let zwlr_layer_surface_v1::Event::Configure {
-            serial,
-            width,
-            height,
-        } = event
-        {
-            state.raw.push_back(Raw::Configure {
-                layer: layer.clone(),
-                serial,
-                size: (width, height),
-            });
-        }
+        self.raw.push_back(Raw::Configure {
+            surface: layer.wl_surface().clone(),
+            size: configure.new_size,
+        });
     }
 }

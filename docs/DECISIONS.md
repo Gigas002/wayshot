@@ -268,3 +268,15 @@ description are deprecated since v3 and equal `wl_output`'s, and sctk keeps one 
 **Alternatives**: keep the hand-written registry and xdg-output code (more code to test).
 **Cost**: two xdg-output objects per output outlive the overlay on a kept connection.
 
+## 2026-12-12 waysip-wayland's layer surfaces on sctk: configures acked on arrival
+
+**Decision** (mine, within Next 1): `waysip-wayland`'s surfaces and layer surfaces are
+sctk's, and sctk acks a layer surface's configure when it dispatches it, before the caller
+takes the event. waysip made every request when the caller took the event; acks are now the
+one exception, documented in the crate. **Why**: the ack only promises that the next commit
+applies that configure; waysip already committed its old buffer after an ack while the
+compositor held the new one, so the window where an older-size buffer can follow an ack
+merely starts earlier. The live tests (configure, resize, hot-plug, unplug) pass unchanged.
+**Alternatives**: keep the hand-written layer-shell code to keep the strict order.
+**Cost**: the order guarantee has an exception.
+

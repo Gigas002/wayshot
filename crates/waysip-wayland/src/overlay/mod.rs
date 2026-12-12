@@ -1,17 +1,17 @@
 //! The overlay: one layer-shell surface per output, above everything, taking the keyboard,
 //! each over a buffer the caller draws on.
 
-use wayland_client::globals::{GlobalList, registry_queue_init};
-use wayland_client::protocol::{
-    wl_buffer::WlBuffer, wl_compositor::WlCompositor, wl_output, wl_seat::WlSeat, wl_shm::WlShm,
-    wl_surface::WlSurface,
+use smithay_client_toolkit::compositor::CompositorState;
+use smithay_client_toolkit::globals::ProvidesBoundGlobal;
+use smithay_client_toolkit::shell::WaylandSurface;
+use smithay_client_toolkit::shell::wlr_layer::{
+    Anchor, KeyboardInteractivity, Layer, LayerShell, LayerSurface,
 };
+use wayland_client::globals::{BindError, GlobalList, registry_queue_init};
+use wayland_client::protocol::{wl_buffer::WlBuffer, wl_output, wl_seat::WlSeat, wl_shm::WlShm};
 use wayland_client::{Connection, EventQueue, Proxy, WEnum};
 use wayland_protocols::wp::cursor_shape::v1::client::wp_cursor_shape_manager_v1::WpCursorShapeManagerV1;
-use wayland_protocols_wlr::layer_shell::v1::client::{
-    zwlr_layer_shell_v1::{Layer, ZwlrLayerShellV1},
-    zwlr_layer_surface_v1::{Anchor, KeyboardInteractivity, ZwlrLayerSurfaceV1},
-};
+use wayland_protocols_wlr::layer_shell::v1::client::zwlr_layer_shell_v1::ZwlrLayerShellV1;
 
 use crate::buffer::Buffer;
 use crate::connection::{Raw, State};
@@ -20,13 +20,18 @@ use crate::outputs::OutputInfo;
 use crate::{Event, WaylandError};
 use wayland_client::protocol::wl_pointer;
 
+/// The `zwlr_layer_shell_v1` smithay-client-toolkit bound (at version 4 at most).
+fn layer_shell_proxy(layer_shell: &LayerShell) -> Option<ZwlrLayerShellV1> {
+    <LayerShell as ProvidesBoundGlobal<ZwlrLayerShellV1, 4>>::bound_global(layer_shell).ok()
+}
+
 /// Makes the canvas for output `index` over `buffer`, `(width, height)` pixels at `scale`.
 type MakeCanvas<C> = Box<dyn FnMut(usize, Buffer, (i32, i32), i32) -> Result<C, String>>;
 
 /// One output's surface.
 struct Surface<C> {
-    layer: ZwlrLayerSurfaceV1,
-    surface: WlSurface,
+    /// Its layer surface, with its `wl_surface`: both destroyed when it drops.
+    layer: LayerSurface,
     buffer: WlBuffer,
     canvas: C,
     /// Whether its first buffer is attached (after its first configure).
@@ -42,9 +47,9 @@ pub struct Overlay<C> {
     _globals: GlobalList,
     queue: EventQueue<State>,
     state: State,
-    compositor: WlCompositor,
+    compositor: CompositorState,
     shm: smithay_client_toolkit::shm::Shm,
-    layer_shell: ZwlrLayerShellV1,
+    layer_shell: LayerShell,
     cursor: Cursor,
     surfaces: Vec<Surface<C>>,
     make: Option<MakeCanvas<C>>,
@@ -95,7 +100,7 @@ impl<C> Overlay<C> {
             .map_err(|e| WaylandError::Connect(e.to_string()))?;
         let qh = queue.handle();
 
-        let compositor = globals.bind::<WlCompositor, _, _>(&qh, 1..=5, ())?;
+        let compositor = CompositorState::bind(&globals, &qh)?;
         let cursor = Cursor::new(globals.bind::<WpCursorShapeManagerV1, _, _>(&qh, 1..=1, ())?);
         let shm =
             smithay_client_toolkit::shm::Shm::from(globals.bind::<WlShm, _, _>(&qh, 1..=1, ())?);
@@ -106,11 +111,13 @@ impl<C> Overlay<C> {
             .contents()
             .with_list(|list| list.iter().any(|g| g.interface == "zxdg_output_manager_v1"));
         if !has_xdg_output {
-            return Err(WaylandError::Protocol(
-                wayland_client::globals::BindError::NotPresent,
-            ));
+            return Err(WaylandError::Protocol(BindError::NotPresent));
         }
-        let layer_shell = globals.bind::<ZwlrLayerShellV1, _, _>(&qh, 3..=4, ())?;
+        let layer_shell = LayerShell::bind(&globals, &qh)?;
+        // Version 3 is needed for exclusive keyboard interactivity.
+        if layer_shell_proxy(&layer_shell).is_some_and(|global| global.version() < 3) {
+            return Err(WaylandError::Protocol(BindError::UnsupportedVersion));
+        }
         let mut state = State {
             registry: smithay_client_toolkit::registry::RegistryState::new(&globals),
             output_state: smithay_client_toolkit::output::OutputState::new(&globals, &qh),
@@ -184,31 +191,29 @@ impl<C> Overlay<C> {
     ) -> Result<(), WaylandError> {
         let index = self.surfaces.len();
         let qh = self.queue.handle();
-        let surface = self.compositor.create_surface(&qh, ());
+        let surface = self.compositor.create_surface(&qh);
         let size = info.screen.screen_size;
-        let layer = self.layer_shell.get_layer_surface(
-            &surface,
-            Some(wl),
-            Layer::Overlay,
-            "osk".to_owned(),
+        let layer = self.layer_shell.create_layer_surface(
             &qh,
-            (),
+            surface,
+            Layer::Overlay,
+            Some("osk"),
+            Some(wl),
         );
         layer.set_anchor(Anchor::all());
         layer.set_exclusive_zone(-1);
         layer.set_keyboard_interactivity(KeyboardInteractivity::Exclusive);
         layer.set_size(size.width as u32, size.height as u32);
         // Draw at the output's resolution (HiDPI) instead of being scaled up.
-        if self.compositor.version() >= 3 {
-            surface.set_buffer_scale(info.scale);
+        if self.compositor.wl_compositor().version() >= 3 {
+            layer.wl_surface().set_buffer_scale(info.scale);
         }
         // The first configure comes after a commit without a buffer.
-        surface.commit();
+        layer.commit();
         let (buffer, canvas) =
             self.new_buffer(make, index, (size.width, size.height), info.scale)?;
         self.surfaces.push(Surface {
             layer,
-            surface,
             buffer,
             canvas,
             inited: false,
@@ -289,13 +294,13 @@ impl<C> Overlay<C> {
 
     fn apply(&mut self, raw: Raw) -> Result<Option<Event>, WaylandError> {
         Ok(match raw {
-            Raw::Configure {
-                layer,
-                serial,
-                size,
-            } => {
-                layer.ack_configure(serial);
-                if let Some(index) = self.surfaces.iter().position(|s| s.layer == layer) {
+            // smithay-client-toolkit acked it as it came.
+            Raw::Configure { surface, size } => {
+                if let Some(index) = self
+                    .surfaces
+                    .iter()
+                    .position(|s| s.layer.wl_surface() == &surface)
+                {
                     self.reconfigure(index, size)?;
                 }
                 None
@@ -311,7 +316,10 @@ impl<C> Overlay<C> {
                 serial,
                 at: (x, y),
             } => {
-                let output = self.surfaces.iter().position(|s| s.surface == surface);
+                let output = self
+                    .surfaces
+                    .iter()
+                    .position(|s| s.layer.wl_surface() == &surface);
                 output.map(|output| {
                     self.current = output;
                     self.serial = Some(serial);
@@ -390,8 +398,9 @@ impl<C> Overlay<C> {
         }
         let surface = &mut self.surfaces[index];
         if !surface.inited {
-            surface.surface.attach(Some(&surface.buffer), 0, 0);
-            surface.surface.commit();
+            let wl_surface = surface.layer.wl_surface();
+            wl_surface.attach(Some(&surface.buffer), 0, 0);
+            wl_surface.commit();
             surface.inited = true;
         }
         Ok(())
@@ -421,9 +430,10 @@ impl<C> Overlay<C> {
     /// (logical pixels).
     pub fn present(&self, index: usize, [x, y, width, height]: [i32; 4]) {
         if let Some(s) = self.surfaces.get(index) {
-            s.surface.attach(Some(&s.buffer), 0, 0);
-            s.surface.damage(x, y, width, height);
-            s.surface.commit();
+            let wl_surface = s.layer.wl_surface();
+            wl_surface.attach(Some(&s.buffer), 0, 0);
+            wl_surface.damage(x, y, width, height);
+            wl_surface.commit();
         }
     }
 
@@ -437,8 +447,12 @@ impl<C> Overlay<C> {
         let Some(s) = self.surfaces.get(self.current) else {
             return false;
         };
-        s.surface.frame(&self.queue.handle(), self.current);
-        s.surface.commit();
+        let wl_surface = s.layer.wl_surface();
+        wl_surface.frame(
+            &self.queue.handle(),
+            smithay_client_toolkit::compositor::FrameCallbackData(wl_surface.clone()),
+        );
+        wl_surface.commit();
         self.frame_pending = true;
         true
     }
@@ -462,9 +476,9 @@ impl<C> Overlay<C> {
             return;
         }
         self.closed = true;
+        // Dropping a layer surface destroys it, then its wl_surface.
         for s in self.surfaces.drain(..) {
-            s.layer.destroy();
-            s.surface.destroy();
+            drop(s.layer);
             s.buffer.destroy();
         }
         if let Some(pointer) = self.state.pointer.take()
@@ -478,7 +492,9 @@ impl<C> Overlay<C> {
             keyboard.release();
         }
         self.cursor.destroy();
-        self.layer_shell.destroy();
+        if let Some(layer_shell) = layer_shell_proxy(&self.layer_shell) {
+            layer_shell.destroy();
+        }
         // Without this the destroys could sit unsent on a connection the caller keeps,
         // and the overlay stay on screen.
         let _ = self.queue.roundtrip(&mut self.state);
