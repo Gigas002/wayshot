@@ -109,3 +109,40 @@ fn frames_come_into_gpu_buffers_on_a_gpu_sway() {
     let _window = sway.window("waycast-test", "waycast");
     assert_eq!(session.next_frame(None).unwrap().unwrap().index, 1);
 }
+
+/// Regression test: each session bound a new `wl_shm` (version 1 has no destructor, so it
+/// stayed until the connection closed) instead of the connection's. A child under
+/// `WAYLAND_DEBUG=1` starts two sessions with shm buffers; the binds are counted.
+#[test]
+fn sessions_use_the_connection_s_wl_shm() {
+    let sway = sway_or_skip!(ONE);
+    let exe = std::env::current_exe().expect("test executable path");
+    let out = std::process::Command::new(exe)
+        .args(["--exact", "two_shm_sessions", "--ignored", "--nocapture"])
+        .env("WAYLAND_DEBUG", "1")
+        .env("XDG_RUNTIME_DIR", sway.runtime_dir())
+        .env("WAYLAND_DISPLAY", &sway.display)
+        .output()
+        .expect("spawn the child");
+    let stderr = String::from_utf8_lossy(&out.stderr);
+    assert!(out.status.success(), "child failed:\n{stderr}");
+    let binds = stderr
+        .lines()
+        .filter(|l| {
+            l.contains(" -> wl_registry#") && l.contains(".bind(") && l.contains("\"wl_shm\"")
+        })
+        .count();
+    assert_eq!(binds, 1, "wl_shm bound {binds} times");
+}
+
+#[test]
+#[ignore = "helper run by sessions_use_the_connection_s_wl_shm"]
+fn two_shm_sessions() {
+    let capture = WayshotConnection::new().expect("connect to the private sway");
+    for _ in 0..2 {
+        let mut session = session(&capture);
+        let format = shm_format(&session);
+        session.allocate_shm(format, 1).expect("shm buffers");
+        frame(&mut session, 0);
+    }
+}

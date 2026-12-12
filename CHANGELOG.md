@@ -83,6 +83,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   last one repeated while nothing changes); `raw_stream_format` describes them. Features:
   `dmabuf` and `pipewire` (default), `egl`.
 - waycast-wayland: `Session::capturing`, and re-exports of the connection and outputs.
+- waycapture-wayland: `WayshotConnection::wl_shm`, the connection's `wl_shm`; capture
+  sessions use it instead of binding their own.
 
 - New crate `wayshot-core`: wayshot's encoding formats, their codecs and encoder settings
   move there from the binary (its `jpeg`, `pnm`, `qoi`, `webp`, `avif`, `jxl` and

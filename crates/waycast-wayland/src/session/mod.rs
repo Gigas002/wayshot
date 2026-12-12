@@ -87,14 +87,7 @@ impl Session {
                     ));
                 }
             };
-        let shm: WlShm = match capture.globals.bind(&qh, 1..=1, ()) {
-            Ok(shm) => shm,
-            Err(_) => {
-                sources.destroy();
-                manager.destroy();
-                return Err(Error::MissingProtocol("wl_shm"));
-            }
-        };
+        let shm = capture.wl_shm().clone();
         let source = sources.create_source(&output.wl_output, &qh, ());
         let options = if cursor {
             Options::PaintCursors

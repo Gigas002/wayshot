@@ -383,6 +383,12 @@ impl WayshotConnection {
         self.toplevel_capture_support
     }
 
+    /// The connection's `wl_shm`, for shared-memory buffers made elsewhere (a version 1
+    /// `wl_shm` can't be released, so each bind would stay until the connection closes).
+    pub fn wl_shm(&self) -> &WlShm {
+        self.registers.shm.wl_shm()
+    }
+
     /// Fetch all accessible Wayland outputs.
     pub fn get_all_outputs(&self) -> &[Output] {
         self.output_infos.as_slice()
