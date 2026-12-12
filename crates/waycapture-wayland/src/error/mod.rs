@@ -6,8 +6,6 @@ use std::{io, result};
 use drm::buffer::UnrecognizedFourcc;
 #[cfg(feature = "dmabuf")]
 use gbm::InvalidFdError;
-#[cfg(feature = "egl")]
-use r_egl_wayland::r_egl as egl;
 use thiserror::Error;
 use waycapture_core::CoreError;
 use wayland_client::{
@@ -22,7 +20,7 @@ mod tests;
 /// Convenience `Result` alias using [`enum@Error`].
 pub type Result<T, E = Error> = result::Result<T, E>;
 
-/// Errors that can occur during Wayland screen capture or screencast operations.
+/// Errors that can occur during Wayland screen capture.
 #[derive(Error, Debug)]
 pub enum Error {
     /// No outputs were supplied or matched the capture region.
@@ -70,14 +68,6 @@ pub enum Error {
     #[cfg(feature = "dmabuf")]
     #[error("dmabuf color format provided by compositor is invalid")]
     UnrecognizedColorCode(#[from] UnrecognizedFourcc),
-    /// An EGL API call failed.
-    #[cfg(feature = "egl")]
-    #[error("EGL error: {0}")]
-    EGLError(#[from] egl::Error),
-    /// `glEGLImageTargetTexture2DOES` could not be resolved.
-    #[cfg(feature = "egl")]
-    #[error("No EGLImageTargetTexture2DOES function located, this extension may not be supported")]
-    EGLImageToTexProcNotFoundError,
     /// Capture failed with a descriptive message.
     #[error("Capture failed: {0}")]
     CaptureFailed(String),

@@ -9,15 +9,13 @@ repository.workspace = true
 edition.workspace = true
 
 [features]
-default = ["capture", "egl", "screencast"]
+default = ["capture"]
 # Screenshots over ext-image-copy-capture: the connection, toplevels, shm frames, the
 # cursor. Without it the crate holds only what every family shares (outputs, shm pools).
 # Frames come back as `waycapture_core::Frame`s: making an image of them is
 # `waycapture-core`'s `image` feature, encoding it the caller's.
 capture = ["dep:memmap2", "dep:tracing"]
 dmabuf = ["capture", "dep:gbm", "dep:drm"]
-egl = ["dep:gl", "dep:r-egl-wayland", "dmabuf"]
-screencast = ["dmabuf"]
 # Private headless sway harness for live integration tests.
 testing = ["dep:tempfile"]
 
@@ -39,8 +37,6 @@ wayland-backend.workspace = true
 gbm = { workspace = true, optional = true }
 drm = { workspace = true, optional = true }
 
-gl = { workspace = true, optional = true }
-r-egl-wayland = { workspace = true, optional = true }
 tempfile = { workspace = true, optional = true }
 
 [dev-dependencies]

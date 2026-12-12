@@ -184,6 +184,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Removed
 
+- waycapture-wayland's screencast and EGL: the `screencast` and `egl` features
+  (`WayshotScreenCast`, `create_screencast_with_*`, `capture_target_frame_eglimage*`,
+  `bind_target_frame_to_gl_texture`, `EGLImageGuard`, the EGL errors) and its `gl` and
+  `r-egl-wayland` dependencies. Streams are `waycast-wayland`'s, GPU read-back
+  `waycast-egl`'s. Its default features are now `capture` alone (`dmabuf` is opt-in).
+
 - The frozen backdrop under waysip's overlay: waysip-core's `Image`, waysip-app's
   `BackgroundProvider` and `WaySip::with_background_provider`, and the backdrop argument
   of waysip-gui-ui's `Canvas::new` and `atoms::backdrop` (with `atoms::screenshot`).

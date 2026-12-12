@@ -31,8 +31,6 @@ use wayland_protocols::wp::linux_dmabuf::zv1::client::zwp_linux_buffer_params_v1
 
 #[cfg(feature = "dmabuf")]
 use crate::dispatch::{Card, DMABUFState};
-#[cfg(feature = "egl")]
-use crate::egl::EGLImageGuard;
 #[cfg(feature = "dmabuf")]
 use crate::screencopy::{DMAFrameFormat, DMAFrameGuard};
 use waycapture_core::Frame;
@@ -91,7 +89,7 @@ impl WayshotFrame {
     }
 }
 
-/// Target for capture or screencast operations: either a whole output or a single toplevel window.
+/// Target for capture: either a whole output or a single toplevel window.
 #[derive(Debug, Clone)]
 pub enum WayshotTarget {
     /// Capture an entire Wayland output (`wl_output`).
@@ -115,7 +113,7 @@ impl From<TopLevel> for WayshotTarget {
 impl WayshotTarget {
     /// Check if the target is alive or dead.
     ///
-    /// During screencast, this distinguishes a closed target from other capture failures.
+    /// After a failed capture, this tells a closed target from other failures.
     pub fn is_alive(&self) -> bool {
         match self {
             Self::Screen(screen) => screen.is_alive(),
@@ -638,53 +636,6 @@ impl WayshotConnection {
         let frame_guard = self.ext_image_copy_frame_inner(state, frame.0, frame_format, pool)?;
 
         Ok((frame_format, frame_guard))
-    }
-
-    /// Captures `target` as an `EGLImage` and binds it to the currently bound `GL_TEXTURE_2D`
-    /// via `OES_EGL_image`.
-    #[cfg(feature = "egl")]
-    pub fn bind_target_frame_to_gl_texture(
-        &self,
-        target: &WayshotTarget,
-        cursor_overlay: bool,
-        capture_region: Option<EmbeddedRegion>,
-    ) -> Result<()> {
-        let guard = self.capture_target_frame_eglimage(target, cursor_overlay, capture_region)?;
-        crate::egl::bind_egl_image_to_gl_texture(&guard)
-    }
-
-    /// Obtains a capture of `target` as an [`EGLImageGuard`] on the Wayland connection's
-    /// default EGL display.
-    #[cfg(feature = "egl")]
-    pub fn capture_target_frame_eglimage(
-        &self,
-        target: &WayshotTarget,
-        cursor_overlay: bool,
-        capture_region: Option<EmbeddedRegion>,
-    ) -> Result<EGLImageGuard> {
-        let egl_display = crate::egl::get_egl_display_wl(&self.conn.display())?;
-        tracing::trace!("eglDisplay obtained from Wayland connection's display");
-        crate::egl::initialize_egl(egl_display)?;
-        self.capture_target_frame_eglimage_on_display(
-            egl_display,
-            target,
-            cursor_overlay,
-            capture_region,
-        )
-    }
-
-    /// Obtains a capture of `target` as an [`EGLImageGuard`] on the given `egl_display`.
-    #[cfg(feature = "egl")]
-    pub fn capture_target_frame_eglimage_on_display(
-        &self,
-        egl_display: crate::egl::EglDisplay,
-        target: &WayshotTarget,
-        cursor_overlay: bool,
-        capture_region: Option<EmbeddedRegion>,
-    ) -> Result<EGLImageGuard> {
-        let (frame_format, _guard, bo) =
-            self.capture_target_frame_dmabuf(target, cursor_overlay, capture_region)?;
-        crate::egl::create_egl_image_from_dmabuf(egl_display, &bo, &frame_format)
     }
 
     /// Obtains a capture of `target` in a GPU-backed GBM `BufferObject` via DMA-BUF.

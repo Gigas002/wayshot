@@ -4,9 +4,6 @@
 missing = ["waycapture-kwin",
     "waycast-vulkan"]
 
-[waycapture-wayland]
-restricted = ["gl", "r-egl-wayland"]
-
 # Next 4 (GPU dependencies): GL entry points loaded through EGL instead of the `gl` crate.
 [waycast-egl]
 restricted = ["gl"]

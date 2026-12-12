@@ -2123,18 +2123,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "r-egl-wayland"
-version = "0.7.1"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "a9b502a04cf38d8ab73fded506bb3a84999fc6cfea9801d1b459402a79f963d4"
-dependencies = [
- "r-egl",
- "wayland-backend",
- "wayland-client",
- "wayland-protocols",
-]
-
-[[package]]
 name = "rand"
 version = "0.9.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2941,9 +2929,7 @@ version = "1.9.0"
 dependencies = [
  "drm 0.15.0",
  "gbm",
- "gl",
  "memmap2",
- "r-egl-wayland",
  "rustix 1.1.6",
  "smithay-client-toolkit",
  "tempfile",

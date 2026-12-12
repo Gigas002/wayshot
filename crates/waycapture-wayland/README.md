@@ -28,8 +28,9 @@ let image = waycapture_core::compose::compose(shot.frames, shot.region, shot.max
 
 # Optional features
 
-The default features are `capture`, `egl`, and `screencast`. This crate makes no images
-and encodes nothing: captures come back as `waycapture_core::Frame`s.
+The default feature is `capture`. This crate makes no images and encodes nothing:
+captures come back as `waycapture_core::Frame`s. Screencasts are
+[waycast-wayland](../waycast-wayland)'s.
 
 ```toml
 waycapture-wayland = { version = "1.8", default-features = false, features = ["capture"] }
@@ -38,9 +39,7 @@ waycapture-wayland = { version = "1.8", default-features = false, features = ["c
 | Feature      | Default | What it enables                                                            | Extra dependencies      |
 |--------------|---------|----------------------------------------------------------------------------|-------------------------|
 | `capture`    | yes     | Screenshots over ext-image-copy-capture (`WayshotConnection`, `Shot`, `FrameMemory`); without it, only outputs (`output::info`), shm pools (`shm`) and `connect` | `memmap2`, `tracing`, `wayland-protocols-wlr` |
-| `dmabuf`     | via egl | GPU DMA-BUF capture via GBM/DRM                                            | `capture`, `gbm`, `drm` |
-| `egl`        | yes     | EGL/OpenGL GPU capture backend (DMA-BUF → EGLImage → GL texture)           | `gl`, `r-egl-wayland`   |
-| `screencast` | yes     | Continuous screencast sessions (`WayshotScreenCast`)                       | `dmabuf`                |
+| `dmabuf`     | no      | GPU DMA-BUF capture via GBM/DRM                                            | `capture`, `gbm`, `drm` |
 | `testing`    | no      | Private headless `sway` harness (`waycapture_wayland::testing`) for live tests     | `tempfile`              |
 
 ## Buffers to show as they are
@@ -50,14 +49,3 @@ waycapture-wayland = { version = "1.8", default-features = false, features = ["c
 to show it with (what freezing the screen attaches). The dmabuf one needs a device:
 `use_compositor_dmabuf` takes the GPU the compositor names (`Ok(false)` from a software
 renderer), `from_connection_with_dmabuf` a render node you choose.
-
-## EGL capture backend
-
-The `egl` feature enables zero-copy GPU screen capture via the EGL/OpenGL path.
-When enabled, the following APIs are available:
-
-- `WayshotConnection::capture_target_frame_eglimage` — capture to an `EGLImage`
-- `WayshotConnection::capture_target_frame_eglimage_on_display` — capture to an `EGLImage` on a given `EGLDisplay`
-- `WayshotConnection::bind_target_frame_to_gl_texture` — capture and bind directly to the current GL texture
-- `WayshotConnection::create_screencast_with_egl` — set up a screencast session with EGL display binding
-- `EGLImageGuard` — RAII wrapper that owns and destroys the `EGLImage` on drop

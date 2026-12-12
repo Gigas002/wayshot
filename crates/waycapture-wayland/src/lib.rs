@@ -1,6 +1,6 @@
 //! `waycapture-wayland`: what the families share on Wayland. Without features: outputs as
 //! [`waycapture_core::OutputInfo`] ([`output`]) and shared memory for buffers ([`shm`]).
-//! With `capture`: screenshots and screencasts over `ext-image-copy-capture`; start at
+//! With `capture`: screenshots over `ext-image-copy-capture`; start at
 //! `WayshotConnection`.
 
 #[cfg(feature = "capture")]
@@ -9,8 +9,6 @@ mod buffer;
 mod connection;
 #[cfg(feature = "capture")]
 mod dispatch;
-#[cfg(feature = "egl")]
-mod egl;
 mod error;
 pub mod globals;
 pub mod output;
@@ -18,8 +16,6 @@ pub mod output;
 pub mod region;
 #[cfg(feature = "capture")]
 mod registry;
-#[cfg(feature = "screencast")]
-pub mod screencast;
 #[cfg(feature = "capture")]
 mod screencopy;
 pub mod shm;
@@ -41,8 +37,6 @@ pub use crate::{
 
 #[cfg(feature = "dmabuf")]
 pub use crate::buffer::DmabufBuffer;
-#[cfg(feature = "egl")]
-pub use crate::egl::EGLImageGuard;
 
 /// Re-exported Wayland protocol types that appear in `waycapture-wayland`'s public API.
 #[cfg(feature = "capture")]

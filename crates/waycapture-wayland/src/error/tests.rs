@@ -183,18 +183,6 @@ fn test_from_unrecognised_fourcc() {
     }
 }
 
-#[cfg(feature = "egl")]
-#[test]
-fn test_from_egl_error() {
-    use r_egl_wayland::r_egl as egl;
-    let egl_error = egl::Error::ContextLost;
-    let wayshot_error: Error = egl_error.into();
-    match wayshot_error {
-        Error::EGLError(egl::Error::ContextLost) => {}
-        _ => panic!("Expected Error::EGLError(khronos_egl::Error::ContextLost)"),
-    }
-}
-
 #[test]
 fn test_display_framecopy_failed_with_reason() {
     use wayland_client::WEnum;
@@ -214,11 +202,4 @@ fn test_display_capture_failed() {
 fn test_display_unsupported() {
     let err = Error::Unsupported("reason".to_string());
     assert_eq!(err.to_string(), "Unsupported for some reason: reason");
-}
-
-#[cfg(feature = "egl")]
-#[test]
-fn test_display_egl_image_to_tex_proc_not_found() {
-    let err = Error::EGLImageToTexProcNotFoundError;
-    assert!(err.to_string().contains("EGLImageTargetTexture2DOES"));
 }
