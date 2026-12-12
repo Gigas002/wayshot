@@ -258,10 +258,11 @@ impl Dispatch<ExtImageCopyCaptureSessionV1, ()> for CaptureFrameState {
                     let _ = device;
                 }
             }
-            ext_image_copy_capture_session_v1::Event::DmabufFormat { format, .. } => {
+            ext_image_copy_capture_session_v1::Event::DmabufFormat { format, modifiers } => {
                 state.dmabuf_formats.push(DMAFrameFormat {
                     format,
                     size: state.session_size,
+                    modifiers: crate::screencopy::parse_modifiers(&modifiers),
                 });
             }
             ext_image_copy_capture_session_v1::Event::Done => {

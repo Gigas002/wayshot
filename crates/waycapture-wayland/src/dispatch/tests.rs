@@ -199,6 +199,7 @@ fn session_buffer_size_updates_formats_and_dmabuf_formats() {
     state.dmabuf_formats.push(DMAFrameFormat {
         format: 0,
         size: Size::default(),
+        modifiers: Vec::new(),
     });
     <CaptureFrameState as Dispatch<ExtImageCopyCaptureSessionV1, ()>>::event(
         &mut state,

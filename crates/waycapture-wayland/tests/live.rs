@@ -456,3 +456,50 @@ fn a_window_captures_at_its_size() {
         .0;
     assert_eq!(pixel, [0x80, 0x80, 0x80]);
 }
+
+#[cfg(feature = "dmabuf")]
+#[test]
+fn dmabuf_capture_on_a_gpu_sway_has_the_output_size() {
+    let sway = waycapture_wayland::sway_gpu_or_skip!(ONE);
+    let node = waycapture_wayland::testing::render_node().expect("a render node");
+    let conn =
+        waycapture_wayland::WayshotConnection::from_connection_with_dmabuf(sway.connect(), &node)
+            .expect("dmabuf connection");
+    let output = conn.get_all_outputs()[0].clone();
+    let target = WayshotTarget::Screen(output.wl_output);
+    let (format, _guard, bo) = conn
+        .capture_target_frame_dmabuf(&target, false, None)
+        .expect("dmabuf capture");
+    assert_eq!(
+        format.size,
+        Size {
+            width: 1280,
+            height: 720
+        }
+    );
+    assert_eq!((bo.width(), bo.height()), (1280, 720));
+}
+
+#[cfg(feature = "screencast")]
+#[test]
+fn dmabuf_screencast_on_a_gpu_sway_captures_multiple_frames() {
+    let sway = waycapture_wayland::sway_gpu_or_skip!(ONE);
+    let mut conn = sway.wayshot();
+    let output = conn.get_all_outputs()[0].clone();
+    let target = WayshotTarget::Screen(output.wl_output);
+    conn.try_init_dmabuf(target.clone())
+        .expect("dmabuf from the compositor's device");
+    let mut screencast = conn
+        .create_screencast_with_dmabuf(target, false)
+        .expect("create dmabuf screencast");
+    assert!(screencast.dmabuf_bo().is_some());
+    screencast.screencast().expect("first frame");
+    screencast.screencast().expect("second frame");
+    assert_eq!(
+        screencast.current_size(),
+        Size {
+            width: 1280,
+            height: 720
+        }
+    );
+}

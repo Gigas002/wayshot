@@ -5,7 +5,7 @@ use std::path::Path;
 use std::{cell::RefCell, collections::HashSet, os::fd::AsFd, thread};
 
 #[cfg(feature = "dmabuf")]
-use gbm::{BufferObject, BufferObjectFlags, Device as GBMDevice};
+use gbm::{BufferObject, Device as GBMDevice};
 use image::DynamicImage;
 use smithay_client_toolkit::shm::Shm;
 use tracing::debug;
@@ -589,26 +589,13 @@ impl WayshotConnection {
             return Err(Error::NoSupportedBufferFormat);
         }
 
-        let frame_format = state.dmabuf_formats[0];
+        let frame_format = state.dmabuf_formats[0].clone();
         tracing::trace!("Selected frame buffer format: {:#?}", frame_format);
-        let gbm = &dmabuf_state.gbmdev;
-        let gbm_format = match gbm::Format::try_from(frame_format.format) {
-            Ok(fmt) => fmt,
-            Err(e) => {
-                frame.destroy();
-                return Err(e.into());
-            }
-        };
-        let bo = match gbm.create_buffer_object::<()>(
-            frame_format.size.width,
-            frame_format.size.height,
-            gbm_format,
-            BufferObjectFlags::RENDERING | BufferObjectFlags::LINEAR,
-        ) {
+        let bo = match crate::screencopy::allocate_dmabuf(&dmabuf_state.gbmdev, &frame_format) {
             Ok(bo) => bo,
             Err(e) => {
                 frame.destroy();
-                return Err(e.into());
+                return Err(e);
             }
         };
 
@@ -630,7 +617,7 @@ impl WayshotConnection {
         let frame_guard = self.capture_output_frame_inner_dmabuf(
             state,
             frame,
-            frame_format,
+            frame_format.clone(),
             stride,
             modifier,
             fd,

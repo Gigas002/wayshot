@@ -66,6 +66,7 @@ fn dma_frame_format_fields() {
             width: 1920,
             height: 1080,
         },
+        modifiers: Vec::new(),
     };
     assert_eq!(fmt.format, 0x34325241);
     assert_eq!(fmt.size.width, 1920);
@@ -474,4 +475,47 @@ fn caller_fd_frame_guard_maps_nothing() {
         guard.map_owned(),
         Err(crate::Error::Unsupported(_))
     ));
+}
+
+#[test]
+fn modifiers_parse_as_native_endian_u64s() {
+    let advertised = [0x0300_0000_0060_6010_u64, 0, super::DRM_FORMAT_MOD_INVALID];
+    let bytes: Vec<u8> = advertised.iter().flat_map(|m| m.to_ne_bytes()).collect();
+    assert_eq!(super::parse_modifiers(&bytes), advertised);
+    // A truncated trailing modifier from a confused compositor is dropped, not misread.
+    assert_eq!(super::parse_modifiers(&bytes[..12]), [advertised[0]]);
+}
+
+fn dma_format(modifiers: Vec<u64>) -> DMAFrameFormat {
+    DMAFrameFormat {
+        format: 0x34325258, // XR24
+        size: Size {
+            width: 4,
+            height: 4,
+        },
+        modifiers,
+    }
+}
+
+#[test]
+fn explicit_modifiers_drop_the_implicit_one() {
+    // NVIDIA's list: block-linear layouts and INVALID, no linear (0).
+    let format = dma_format(vec![
+        0x0300_0000_0060_6010,
+        0x0300_0000_0e08_0015,
+        super::DRM_FORMAT_MOD_INVALID,
+    ]);
+    assert_eq!(
+        super::explicit_modifiers(&format),
+        Some(vec![0x0300_0000_0060_6010, 0x0300_0000_0e08_0015])
+    );
+}
+
+#[test]
+fn no_explicit_modifiers_means_a_linear_allocation() {
+    assert_eq!(super::explicit_modifiers(&dma_format(Vec::new())), None);
+    assert_eq!(
+        super::explicit_modifiers(&dma_format(vec![super::DRM_FORMAT_MOD_INVALID])),
+        None
+    );
 }

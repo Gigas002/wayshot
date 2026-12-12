@@ -2,7 +2,7 @@
 
 use std::os::fd::AsFd;
 
-use gbm::{BufferObject, BufferObjectFlags};
+use gbm::BufferObject;
 use wayland_client::{
     EventQueue, Proxy,
     globals::registry_queue_init,
@@ -192,8 +192,8 @@ impl WayshotScreenCast {
             if state.dmabuf_formats.is_empty() {
                 return Err(Error::NoDMAStateError);
             }
-            let frame_format = state.dmabuf_formats[0];
-            crate::egl::create_egl_image_and_bind_to_gl_texture(*egl_display, bo, &frame_format)?;
+            let frame_format = &state.dmabuf_formats[0];
+            crate::egl::create_egl_image_and_bind_to_gl_texture(*egl_display, bo, frame_format)?;
         }
 
         Ok(())
@@ -279,15 +279,9 @@ impl WayshotConnection {
         let (event_queue, image_copy_manager, foreign_manager, output_manager) =
             self.screencast_init()?;
 
-        let frame_format = state.dmabuf_formats[0];
+        let frame_format = state.dmabuf_formats[0].clone();
         tracing::trace!("Selected frame buffer format: {:#?}", frame_format);
-        let gbm = &dmabuf_state.gbmdev;
-        let bo = gbm.create_buffer_object::<()>(
-            frame_format.size.width,
-            frame_format.size.height,
-            gbm::Format::try_from(frame_format.format)?,
-            BufferObjectFlags::RENDERING | BufferObjectFlags::LINEAR,
-        )?;
+        let bo = crate::screencopy::allocate_dmabuf(&dmabuf_state.gbmdev, &frame_format)?;
 
         let stride = bo.stride();
         let modifier: u64 = bo.modifier().into();

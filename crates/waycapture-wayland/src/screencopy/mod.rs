@@ -151,12 +151,64 @@ pub struct FrameFormat {
 }
 
 /// DMA-BUF frame format advertised by the compositor.
-#[derive(Debug, Copy, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct DMAFrameFormat {
     /// DRM fourcc pixel format code.
     pub format: u32,
     /// Unrotated pixel dimensions of the frame.
     pub size: Size,
+    /// The DRM format modifiers the compositor accepts for `format`.
+    pub modifiers: Vec<u64>,
+}
+
+/// `DRM_FORMAT_MOD_INVALID`: "the driver's implicit choice", not a layout to allocate with.
+pub(crate) const DRM_FORMAT_MOD_INVALID: u64 = 0x00ff_ffff_ffff_ffff;
+
+/// The modifiers of a `dmabuf_format` event: an array of native-endian `u64`s.
+pub(crate) fn parse_modifiers(bytes: &[u8]) -> Vec<u64> {
+    let (modifiers, _truncated) = bytes.as_chunks::<8>();
+    modifiers.iter().copied().map(u64::from_ne_bytes).collect()
+}
+
+/// The explicit modifiers to allocate `format` with: `None` when the compositor named none
+/// (or only `DRM_FORMAT_MOD_INVALID`), so the buffer is allocated linear as before.
+pub(crate) fn explicit_modifiers(format: &DMAFrameFormat) -> Option<Vec<u64>> {
+    let modifiers: Vec<u64> = format
+        .modifiers
+        .iter()
+        .copied()
+        .filter(|&modifier| modifier != DRM_FORMAT_MOD_INVALID)
+        .collect();
+    (!modifiers.is_empty()).then_some(modifiers)
+}
+
+/// A GBM buffer for `format`, in a layout the compositor accepts: with its explicit
+/// modifiers when it named any (a GPU such as NVIDIA's offers no linear layout), linear
+/// otherwise.
+#[cfg(feature = "dmabuf")]
+pub(crate) fn allocate_dmabuf<T: std::os::fd::AsFd>(
+    gbm: &gbm::Device<T>,
+    format: &DMAFrameFormat,
+) -> Result<BufferObject<()>> {
+    use gbm::BufferObjectFlags;
+
+    let gbm_format = gbm::Format::try_from(format.format)?;
+    let bo = match explicit_modifiers(format) {
+        Some(modifiers) => gbm.create_buffer_object_with_modifiers2::<()>(
+            format.size.width,
+            format.size.height,
+            gbm_format,
+            modifiers.into_iter().map(gbm::Modifier::from),
+            BufferObjectFlags::RENDERING,
+        )?,
+        None => gbm.create_buffer_object::<()>(
+            format.size.width,
+            format.size.height,
+            gbm_format,
+            BufferObjectFlags::RENDERING | BufferObjectFlags::LINEAR,
+        )?,
+    };
+    Ok(bo)
 }
 
 impl FrameFormat {

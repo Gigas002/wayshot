@@ -65,6 +65,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- waycapture-wayland: dmabuf capture and screencasts always allocated a linear GBM buffer and
+  failed with `EINVAL` on GPUs that offer no linear layout (NVIDIA). Buffers are now allocated
+  with the modifiers the compositor advertises, linear only when it names none. Breaking:
+  `DMAFrameFormat` has a `modifiers` field and is no longer `Copy`.
 - waycapture-wayland: `refresh_toplevels` kept only the windows announced during that call,
   so after connecting (or any earlier refresh) it returned an empty list. Toplevels now come
   from smithay-client-toolkit's `ForeignToplevelList` on the registry queue: windows stay
