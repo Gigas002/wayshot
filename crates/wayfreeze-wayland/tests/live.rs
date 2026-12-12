@@ -103,3 +103,63 @@ fn dmabuf_captures_freeze_a_gpu_sway() {
     frozen.unfreeze().expect("unfreeze");
     assert_eq!(middle(&sway, 0), [0x80, 0x80, 0x80]);
 }
+
+/// Regression test (ported from waycapture-wayland's freeze): freezing used to leak
+/// `wp_viewport` and `wl_surface` proxies. Run a child under `WAYLAND_DEBUG=1` that freezes
+/// and unfreezes, and assert every object it created is destroyed.
+#[test]
+fn freezing_destroys_every_protocol_object_it_creates() {
+    use std::process::Command;
+
+    let sway = sway_or_skip!(ONE);
+    let out = Command::new(std::env::current_exe().expect("test executable path"))
+        .args(["--exact", "freeze_child", "--ignored", "--nocapture"])
+        .env("WAYLAND_DEBUG", "1")
+        .env("XDG_RUNTIME_DIR", sway.runtime_dir())
+        .env("WAYLAND_DISPLAY", &sway.display)
+        .output()
+        .expect("spawn the freezing child");
+    let stderr = String::from_utf8_lossy(&out.stderr);
+    assert!(
+        out.status.success(),
+        "child failed ({:?}):\n{stderr}",
+        out.status
+    );
+
+    for iface in [
+        "wl_surface",
+        "zwlr_layer_surface_v1",
+        "wp_viewport",
+        "wl_buffer",
+    ] {
+        let created_pat = format!("new id {iface}#");
+        let destroyed_pat = format!(" -> {iface}#");
+        let created = stderr.lines().filter(|l| l.contains(&created_pat)).count();
+        let destroyed = stderr
+            .lines()
+            .filter(|l| l.contains(&destroyed_pat) && l.contains(".destroy()"))
+            .count();
+        assert!(
+            created > 0,
+            "expected at least one {iface} created in the WAYLAND_DEBUG log"
+        );
+        assert_eq!(
+            created, destroyed,
+            "protocol leak on {iface}: created {created}, destroyed {destroyed}"
+        );
+    }
+}
+
+#[test]
+#[ignore = "helper invoked by freezing_destroys_every_protocol_object_it_creates"]
+fn freeze_child() {
+    let conn = waycapture_wayland::WayshotConnection::new().expect("connect to the private sway");
+    let buffers = buffers(&conn);
+    freeze(&conn, &buffers)
+        .expect("freeze")
+        .unfreeze()
+        .expect("unfreeze");
+    drop(buffers);
+    // Flush the outgoing destroy requests before exiting.
+    let _ = conn.conn.flush();
+}
