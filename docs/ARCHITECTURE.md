@@ -8,25 +8,9 @@ onto this repository.
 
 ## 0. This repository
 
-| Crate | Layer | Owns |
-| ----- | ----- | ---- |
-| `waycapture-core` | Domain | Geometry, regions, crop/scale math, 8 transforms, SHM pixel conversion and stride row extraction, resize filter selection, slurp geometry parsing, color formatting; headless, no IO, `#![forbid(unsafe_code)]` |
-| `waycapture-wayland` | Platform (Wayland) | The Wayland connection, outputs, toplevels, ext-image-copy, dmabuf/GBM, EGL, screencast, layer-shell freeze; with `testing`, a private headless sway for live tests |
-| `wayshot` | Frontend (binary) | The command line: cli, TOML config, settings resolution, logging, encoding, listing, notifications, completions |
-| `waysip-core` | Domain | Geometry, colours and the style, outputs as plain values, the selection's state machine |
-| `waysip-gui-ui` | Design system | The selection overlay's look, drawn with vello_cpu and parley from plain values |
-| `waysip-wayland` | Platform (Wayland) | The connection, outputs, overlay surfaces and their shm buffers, the cursor, input as plain events; with `testing`, a private headless sway for live tests |
-| `waysip-app` | Frontend (library) | The selection overlay as a library (`WaySip`) |
-| `waysip` | Frontend (binary) | The command line: flags, output formatting, completions, logging, `--freeze` |
-
-What each may depend on, and who owns what: [crates/README.md](../crates/README.md). The crates sit in
-`crates/` (§2).
-
-### Migration pending
-
-None. Every workspace crate follows the layered structure, workspace lints and isolated test
-rules below. The waysip crates (imported from waysip) keep their own version (`0.9.0`),
-license, authors and repository.
+The crates, their layers, what each owns and may depend on, and the plan that gets the code
+there: [crates/README.md](../crates/README.md), a rule checked by the `crates` gate. Where
+the code doesn't follow it yet: [crates/EXCEPTIONS.toml](../crates/EXCEPTIONS.toml).
 
 ---
 

@@ -4,8 +4,7 @@ waysip's design system: the selection overlay drawn with `vello_cpu` and `parley
 It knows nothing of Wayland or of the selection's rules; the view model in waysip-app says
 what goes where, and this draws it.
 
-May depend on: `waysip-core`; restricted: `vello_cpu`, `parley`
-([crates/README.md](../README.md)).
+What it may depend on: [crates/README.md](../README.md).
 
 | Module | What |
 | ------ | ---- |

@@ -187,3 +187,18 @@ API surface behind a feature). **Cost**: none for users; `AreaInfo` loses a fiel
 (crates/README.md); `waycapture` is the family every tool shares. **Alternatives**:
 keeping the old names (they say "wayshot" for code waysip and others use). **Cost**: new
 crate names on crates.io; dependents change their `use` lines.
+
+## 2026-12-12 One crate spec, with exceptions
+
+**Decision** (the user): `crates/README.md` is the spec for every family: names,
+dependency rules, the graph, owners, restricted libraries, and the redo guide.
+`crates/EXCEPTIONS.toml` lists where the code doesn't follow it yet (crates still
+missing, dependencies and restricted libraries not yet allowed); `scripts/check_crates.py`
+reads it with `tomllib`, accepts exactly those violations and fails on any entry that
+matches none, so the list only shrinks. ARCHITECTURE.md §0 links there instead of listing
+crates. `waycapture-wayland` also needs `wayland-protocols-wlr` there, for the layer-shell
+freeze that moves to `wayfreeze-wayland`. **Why**: the target structure is written down
+once and the gate measures the distance to it. **Alternatives**: changing the table step by
+step as code moves (the target is then nowhere). **Cost**: an exceptions file to keep
+in step.
+

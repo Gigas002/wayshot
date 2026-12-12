@@ -15,6 +15,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `libwaysip` is renamed `waysip-app` (`use waysip_app::…`).
 - The crate rules moved from `docs/CRATES.md` to `crates/README.md`.
 - `deploy_libwayshot.yml` is `deploy_waycapture.yml`, run by `v*-waycapture` tags.
+- `crates/README.md` is the crate spec for every family (`waycapture`, `wayshot`, `waypicker`,
+  `waycast`, `wayfreeze`, `waysip`); `crates/EXCEPTIONS.toml` lists where the code doesn't
+  follow it yet, and the `crates` gate accepts exactly those.
 - wayshot's default features are `jpeg`, `webp`, `jxl` and `logger`; `pnm`, `qoi`, `avif`,
   `completions` and `notifications` are opt-in.
 - waysip's default features are `logger`; `completions` is opt-in.

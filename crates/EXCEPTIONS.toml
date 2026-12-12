@@ -1,0 +1,16 @@
+# Where the code doesn't follow crates/README.md yet. scripts/check_crates.py accepts
+# exactly these violations and fails on any entry that matches none.
+
+missing = ["waycapture-kwin", "wayshot-core", "wayshot-app", "waypicker-core", "waypicker-app", "waypicker",
+    "waycast-core", "waycast-wayland", "waycast-egl", "waycast-vulkan", "waycast-pipewire",
+    "waycast-app", "waycast", "wayfreeze-wayland", "wayfreeze-app", "wayfreeze"]
+
+[waycapture-wayland]
+restricted = ["gl", "image", "r-egl-wayland", "wayland-protocols-wlr"]
+
+[wayshot]
+deps = ["waycapture-core", "waycapture-wayland"]
+restricted = ["image", "jxl-encoder"]
+
+[waysip]
+restricted = ["image"]
