@@ -13,14 +13,20 @@ onto this repository.
 | `wayshot-core` | Domain | Geometry, regions, crop/scale math, 8 transforms, SHM pixel conversion and stride row extraction, resize filter selection, slurp geometry parsing, color formatting; headless, no IO, `#![forbid(unsafe_code)]` |
 | `libwayshot` | Platform (Wayland) | The Wayland connection, outputs, toplevels, ext-image-copy, dmabuf/GBM, EGL, screencast, layer-shell freeze; with `testing`, a private headless sway for live tests |
 | `wayshot` | Frontend (binary) | The command line: cli, TOML config, settings resolution, logging, encoding, listing, clipboard, notifications, completions, interactive selector/color picker |
+| `waysip-core` | Domain | Geometry, colours and the style, outputs as plain values, the selection's state machine |
+| `waysip-gui-ui` | Design system | The selection overlay's look, drawn with vello_cpu and parley from plain values |
+| `waysip-wayland` | Platform (Wayland) | The connection, outputs, overlay surfaces and their shm buffers, the cursor, input as plain events; with `testing`, a private headless sway for live tests |
+| `libwaysip` | Frontend (library) | The selection overlay as a library (`WaySip`) |
+| `waysip` | Frontend (binary) | The command line: flags, output formatting, completions, logging, `--freeze` |
 
 What each may depend on, and who owns what: [CRATES.md](CRATES.md). The crates sit at the
 repository root, not in `crates/` (§2).
 
 ### Migration pending
 
-None. All three workspace crates (`wayshot-core`, `libwayshot`, `wayshot`) follow the
-layered structure, workspace lints, unified version (`1.8.0`), and isolated test rules below.
+None. Every workspace crate follows the layered structure, workspace lints and isolated test
+rules below. The waysip crates (imported from waysip) keep their own version (`0.9.0`),
+license, authors and repository.
 
 ---
 

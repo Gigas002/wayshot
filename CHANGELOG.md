@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Imported waysip (`waysip`, `libwaysip`, `waysip-core`, `waysip-gui-ui`, `waysip-wayland`)
+  with its history into the workspace; its crates keep their own version, license and authors.
+
 ## [1.9.0] - 2026-12-09
 
 ### Removed

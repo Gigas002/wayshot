@@ -13,6 +13,11 @@
   </p>
 </p>
 
+# Repository
+
+This workspace also holds [waysip](./waysip), the area selector (imported from
+[waysip](https://github.com/waycrate/waysip) with its history), and its library crates.
+
 # Portal integration
 
 [xdg-desktop-portal-luminous](https://github.com/waycrate/xdg-desktop-portal-luminous) is a xdg-desktop-portal backend for wlroots based compositors, providing screenshot and screencast capabilities.

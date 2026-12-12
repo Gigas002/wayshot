@@ -117,3 +117,21 @@ and `libwayshot` owns the compositor port so its test harness lives behind `test
 maintaining Nix packaging, modules, and CI checks in-repo alongside upstream nixpkgs.
 **Alternatives**: keeping `nix/` and `nix.yml` in-repo. **Cost**: Nix users build from
 nixpkgs or Cargo directly.
+
+## 2026-12-12 Import waysip into the wayshot workspace
+
+**Decision** (the user): waysip's crate folders (`waysip`, `libwaysip`, `waysip-core`,
+`waysip-gui-ui`, `waysip-wayland`) come in with their history through an `ours` merge of
+waysip's `experimental/audit` and `git read-tree --prefix`, at the repository root beside
+wayshot's crates. They keep their own version (`0.9.0`), license (MIT), authors, repository
+and keywords, set in each manifest; `edition` and lints come from the workspace. The
+workspace adds `waysip-core`, `waysip-gui-ui`, `waysip-wayland`, `parley`, `vello_cpu` and
+`wayland-protocols-misc`. Dependencies whose waysip spelling differs from the workspace's
+stay in the crate's own manifest: `libwaysip` (wayshot still uses crates.io 0.7),
+`libwayshot` (waysip's `--freeze` uses crates.io 0.10), `tracing` without default features,
+`wayland-protocols` and `wayland-protocols-wlr` without default features. `waysip` and
+`libwaysip` lose `readme` (waysip's root README isn't imported). **Why**: one workspace
+for the shared capture and selection code (crates/README.md, later). **Alternatives**: a
+plain copy without history; git subtree (same result, extra tool). **Cost**: two crates
+named `libwaysip` and two named `libwayshot` in `Cargo.lock` until wayshot and waysip stop
+using the crates.io releases.
