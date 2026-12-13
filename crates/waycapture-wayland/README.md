@@ -48,4 +48,5 @@ waycapture-wayland = { version = "0.1", default-features = false, features = ["c
 `CapturedBuffer`: a `wl_buffer` that is never mapped, read or converted, with the transform
 to show it with (what freezing the screen attaches). The dmabuf one needs a device:
 `use_compositor_dmabuf` takes the GPU the compositor names (`Ok(false)` from a software
-renderer), `from_connection_with_dmabuf` a render node you choose.
+renderer), `from_connection_with_dmabuf` a render node you choose; `dmabuf_render_node`
+then names that GPU's render node, for a GPU backend reading the buffers back.

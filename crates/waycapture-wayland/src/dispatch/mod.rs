@@ -75,7 +75,7 @@ pub struct CaptureFrameState {
     /// Optional buffer transform reported by the capture protocol.
     pub transform: Option<wl_output::Transform>,
     #[cfg(feature = "dmabuf")]
-    pub(crate) gbm: Option<gbm::Device<Card>>,
+    pub(crate) gbm: Option<DMABUFState>,
     #[cfg_attr(not(feature = "dmabuf"), allow(dead_code))]
     find_gbm: bool,
     session_size: Size,
@@ -209,7 +209,10 @@ impl Dispatch<ExtImageCopyCaptureSessionV1, ()> for CaptureFrameState {
                         tracing::warn!("Failed to create GBM device");
                         return;
                     };
-                    state.gbm = Some(gbm);
+                    state.gbm = Some(DMABUFState {
+                        gbmdev: gbm,
+                        render_node: render_node(&node, &pa),
+                    });
                 }
                 #[cfg(not(feature = "dmabuf"))]
                 {
@@ -271,4 +274,14 @@ impl Card {
 #[cfg(feature = "dmabuf")]
 pub(crate) struct DMABUFState {
     pub gbmdev: gbm::Device<Card>,
+    /// The render node of the GPU behind `gbmdev` (`/dev/dri/renderD128`), else the node
+    /// it was opened on.
+    pub render_node: std::path::PathBuf,
+}
+
+/// The render node of `node`'s GPU, else `opened` (a GPU without one).
+#[cfg(feature = "dmabuf")]
+pub(crate) fn render_node(node: &DrmNode, opened: &Path) -> std::path::PathBuf {
+    node.dev_path_with_type(drm::node::NodeType::Render)
+        .unwrap_or_else(|| opened.to_path_buf())
 }

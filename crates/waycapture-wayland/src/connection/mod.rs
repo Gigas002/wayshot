@@ -360,6 +360,11 @@ impl WayshotConnection {
                 "zwp_linux_dmabuf_v1 not found".to_string(),
             ));
         }
+        let device_path = device_path.as_ref();
+        let render_node = drm::node::DrmNode::from_path(device_path).map_or_else(
+            |_| device_path.to_path_buf(),
+            |node| crate::dispatch::render_node(&node, device_path),
+        );
         let gpu = Card::open(device_path)?;
         // init a GBM device
         let gbm = GBMDevice::new(gpu)?;
@@ -368,7 +373,10 @@ impl WayshotConnection {
             globals,
             output_infos: Vec::new(),
             toplevel_infos: vec![],
-            dmabuf_state: Some(DMABUFState { gbmdev: gbm }),
+            dmabuf_state: Some(DMABUFState {
+                gbmdev: gbm,
+                render_node,
+            }),
             toplevel_capture_support: false,
             find_dmabuf: false,
             registers,
@@ -613,12 +621,23 @@ impl WayshotConnection {
             self.capture_output_frame_get_state_ext(CaptureFrameState::new(true), 0, &output)?;
         frame.destroy();
         Ok(match state.gbm.take() {
-            Some(gbmdev) => {
-                self.dmabuf_state = Some(DMABUFState { gbmdev });
+            Some(dmabuf) => {
+                self.dmabuf_state = Some(dmabuf);
                 true
             }
             None => false,
         })
+    }
+
+    /// The render node (`/dev/dri/renderD128`) of the GPU this connection's dmabufs are
+    /// on: the compositor's after [`WayshotConnection::use_compositor_dmabuf`], or the one
+    /// given to [`WayshotConnection::from_connection_with_dmabuf`]. `None` before either.
+    /// A GPU backend reading the buffers back belongs on it.
+    #[cfg(feature = "dmabuf")]
+    pub fn dmabuf_render_node(&self) -> Option<&Path> {
+        self.dmabuf_state
+            .as_ref()
+            .map(|state| state.render_node.as_path())
     }
 
     /// Captures `output` into shared memory this crate creates, read with

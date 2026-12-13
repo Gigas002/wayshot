@@ -604,3 +604,18 @@ fn a_region_off_the_desktop_is_clipped_to_the_outputs_bounding_box() {
     // ...and the gap below the scale-2 output stays transparent, as before.
     assert_eq!(image.get_pixel(1000, 500)[3], 0, "the gap between outputs");
 }
+
+#[cfg(feature = "dmabuf")]
+#[test]
+fn the_compositor_s_render_node_is_known_once_its_dmabufs_are_used() {
+    let sway = waycapture_wayland::sway_gpu_or_skip!(ONE);
+    let mut conn =
+        waycapture_wayland::WayshotConnection::from_connection(sway.connect()).expect("connect");
+    assert_eq!(conn.dmabuf_render_node(), None);
+    assert!(
+        conn.use_compositor_dmabuf().expect("ask"),
+        "a GPU sway names its GPU"
+    );
+    let gpu = waycapture_wayland::testing::render_node().expect("the sway's GPU");
+    assert_eq!(conn.dmabuf_render_node(), Some(gpu.as_path()));
+}

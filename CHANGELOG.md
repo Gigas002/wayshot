@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- waycapture-wayland: `WayshotConnection::dmabuf_render_node`, the render node of the GPU
+  the connection's dmabufs are on (the compositor's, or the one given).
 - waycast: `kwin` feature, `--pipewire` on KDE passes on KWin's own screencast
   (`zkde_screencast_unstable_v1`, of an output or a region): its PipeWire node id;
   waycast-wayland's `KWinStream`; `data/waycast.desktop` grants the interface.
