@@ -143,7 +143,7 @@ pub struct JxlSettings {
     pub lossless: bool,
     /// Butteraugli distance of a lossy encoding: 0.0 (best) to 25.0.
     pub distance: f32,
-    /// 1 (fastest) to 10 (smallest file).
+    /// 1 (fastest) to 10 (smallest file); 3 by default.
     pub effort: u8,
 }
 
@@ -152,7 +152,7 @@ impl Default for JxlSettings {
         Self {
             lossless: false,
             distance: 1.0,
-            effort: 7,
+            effort: 3,
         }
     }
 }

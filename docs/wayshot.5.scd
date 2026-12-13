@@ -199,16 +199,16 @@ system libjxl, where _effort_ picks libjxl's speed tier and _distance_ its quali
 
 	- _1_: Lightning (fastest)
 	- _2_: Thunder
-	- _3_: Falcon
+	- _3_: Falcon (default)
 	- _4_: Cheetah
 	- _5_: Hare
 	- _6_: Wombat
-	- _7_: Squirrel (default, balanced)
+	- _7_: Squirrel
 	- _8_: Kitten
 	- _9_: Tortoise
 	- _10_: Glacier (slowest, best compression)
 
-	Default: _7_
+	Default: _3_
 
 # NOTIFICATION
 

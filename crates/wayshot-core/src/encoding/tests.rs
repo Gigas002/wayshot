@@ -300,3 +300,15 @@ fn png_filter_names_map_to_the_codec() {
     assert_eq!(PngFilterType::from_name("unknown"), None);
     assert_eq!(PngSettings::default().filter, PngFilterType::Adaptive);
 }
+
+#[test]
+fn jpeg_xl_defaults_to_lossy_effort_3_at_distance_1() {
+    assert_eq!(
+        JxlSettings::default(),
+        JxlSettings {
+            lossless: false,
+            distance: 1.0,
+            effort: 3,
+        }
+    );
+}

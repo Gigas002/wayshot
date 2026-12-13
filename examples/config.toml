@@ -69,10 +69,10 @@ lossless = false
 distance = 1
 
 # Encoder effort setting. Range: 1 .. 10.
-# Default: 7. Higher numbers allow more computation at the expense of time.
+# Default: 3. Higher numbers allow more computation at the expense of time.
 # For lossless, generally it will produce smaller files.
 # For lossy, higher effort should more accurately reach the target quality.
-effort = 7
+effort = 3
 
 [notification]
 # Command to run when the notification is clicked.

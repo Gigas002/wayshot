@@ -98,6 +98,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- JPEG XL's default effort is 3 (was 7), still lossy at distance 1.0: three 1080p
+  screenshots take 188 ms instead of 593 ms with libjxl, files 5 % larger.
 - JPEG XL is encoded with the system libjxl (jpegxl-rs) by default: the default features
   list `jxl-libjxl` instead of `jxl`, and with both on, libjxl is used. A default build
   needs libjxl. The `libjxl` gate level is now `jxl-encoder`.

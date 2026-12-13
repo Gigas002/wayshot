@@ -114,15 +114,16 @@ KWin may answer ScreenShot2 only to programs whose `.desktop` file grants it:
 ### JPEG XL: `jxl` or `jxl-libjxl`
 
 Three 1920x1080 terminal screenshots encoded in a row (time, peak memory, the three files'
-size; libjxl uses every core, jxl-encoder one). At the default, lossy effort 7, `jxl` makes
-files 2.7 times smaller; for lossless or low efforts, `jxl-libjxl` is much faster. Details:
+size; libjxl uses every core, jxl-encoder one). At the default, lossy effort 3, both make
+files of the same size and libjxl is twice as fast; at effort 7, `jxl` makes files 2.7
+times smaller. Details:
 [docs/DECISIONS.md](docs/DECISIONS.md).
 
 | Mode, effort | jxl-encoder | libjxl (jpegxl-rs) |
 | ------------ | ----------- | ------------------ |
 | lossy 1 | 303 ms, 114 MB, 852 KiB | 183 ms, 110 MB, 602 KiB |
-| lossy 3 | 388 ms, 114 MB, 521 KiB | 188 ms, 110 MB, 525 KiB |
-| lossy 7 (default) | 2.21 s, 202 MB, 186 KiB | 593 ms, 176 MB, 502 KiB |
+| lossy 3 (default) | 388 ms, 114 MB, 521 KiB | 188 ms, 110 MB, 525 KiB |
+| lossy 7 | 2.21 s, 202 MB, 186 KiB | 593 ms, 176 MB, 502 KiB |
 | lossy 9 | 5.99 s, 659 MB, 167 KiB | 7.91 s, 628 MB, 352 KiB |
 | lossless 1 | 370 ms, 112 MB, 3005 KiB | 40 ms, 22 MB, 931 KiB |
 | lossless 3 | 515 ms, 160 MB, 1307 KiB | 307 ms, 127 MB, 992 KiB |
