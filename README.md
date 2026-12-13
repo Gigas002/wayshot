@@ -72,7 +72,7 @@ cargo build --no-default-features --features logger
 | `jxl-libjxl`    | JPEG-XL encoding (`--encoding` / `.jxl`) through the system libjxl  | jpegxl-rs, libjxl         |
 | `jxl`           | JPEG-XL encoding through jxl-encoder (`jxl-libjxl` wins if both on) | `jxl-encoder`             |
 | `logger`        | `--log-level` flag, tracing output to stderr                        | tracing-subscriber        |
-| `notifications` | Desktop notifications after each capture; configurable click action | notify-rust, libc         |
+| `notifications` | Desktop notifications after each capture                            | notify-rust               |
 | `kwin`          | Capture on KDE through KWin's ScreenShot2 (no window list there)     | zbus                      |
 
 KWin may answer ScreenShot2 only to programs whose `.desktop` file grants it. With a

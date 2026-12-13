@@ -179,8 +179,6 @@ pub(crate) struct PngConfig {
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub(crate) struct NotificationConfig {
-    /// Shell command to run when the notification is clicked.
-    pub(crate) action: Option<String>,
     /// Notification icon name (e.g. `"camera-photo"`).
     pub(crate) icon: Option<String>,
     /// Duration in milliseconds. `-1` = never expire, `0` = server default.

@@ -100,7 +100,7 @@ fn capture_output_region_and_unknown_targets() {
 
 #[cfg(feature = "notifications")]
 #[test]
-fn capturing_to_file_writes_png_and_notification_fork_does_not_hang() {
+fn capturing_to_file_with_notifications_writes_png() {
     let sway = sway_or_skip!(ONE);
     let (_home, home) = testing::temp_home();
     let path = home.join("shot.png");

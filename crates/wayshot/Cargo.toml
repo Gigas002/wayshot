@@ -40,8 +40,8 @@ logger = ["dep:tracing-subscriber"]
 
 # Sends a desktop notification (via D-Bus / libnotify) after each capture.
 # Disable removes the --silent CLI flag.
-# Pulls in: notify-rust, libc
-notifications = ["dep:notify-rust", "dep:libc"]
+# Pulls in: notify-rust
+notifications = ["dep:notify-rust"]
 
 
 # Captures on KDE through KWin's ScreenShot2 when the compositor lacks ext-image-copy-capture.
@@ -62,7 +62,6 @@ dialoguer.workspace = true
 jiff.workspace = true
 thiserror.workspace = true
 
-libc = { workspace = true, optional = true }
 
 shellexpand.workspace = true
 toml.workspace = true

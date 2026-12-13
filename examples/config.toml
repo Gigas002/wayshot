@@ -75,11 +75,6 @@ distance = 1
 effort = 3
 
 [notification]
-# Command to run when the notification is clicked.
-# The command is run exactly as provided with no arguments appended.
-# If not set, opens the screenshot directory with xdg-open.
-# action = "xdg-open PATH"
-
 # Icon name shown in the notification (uses icon theme lookup).
 # icon = "camera-photo"
 

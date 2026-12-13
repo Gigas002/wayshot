@@ -87,6 +87,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Removed
 
+- **Breaking**: the notification's click action ("Open Folder", `[notification] action`):
+  clicking a notification is the notification daemon's job. A config that still sets
+  `action` is rejected by name. The `notifications` feature no longer pulls in `libc`
+  (wayshot forked a child to wait for the click).
 - The `completions` feature (`--completions <SHELL>`) of wayshot and waysip, with
   `clap_complete` and `clap_complete_nushell`; `--completions` is now an unknown flag (exit 2).
 - The READMEs' badges (wayshot's and waycapture-wayland's) and the README's portal integration, installation, support and

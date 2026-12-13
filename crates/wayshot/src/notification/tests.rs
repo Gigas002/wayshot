@@ -1,7 +1,6 @@
-use std::ffi::OsStr;
 use std::path::Path;
 
-use super::{build_base_notification, open_folder_command, success_body};
+use super::{build_base_notification, success_body};
 use crate::app::ShotResult;
 use crate::config::NotificationConfig;
 
@@ -30,7 +29,6 @@ fn custom_fields_and_hints_override_defaults() {
         sound_name: Some("message-new-instant".to_string()),
         transient: Some(true),
         category: Some("transfer.complete".to_string()),
-        action: None,
     };
     let ok = build_base_notification(&config, true);
     assert_eq!(ok.summary, "Custom Success");
@@ -65,22 +63,4 @@ fn success_body_says_where_the_screenshot_went() {
         success_body(&output, None),
         "Screenshot of output 'DP-1' taken"
     );
-}
-
-#[test]
-fn open_folder_runs_xdg_open_without_a_shell() {
-    let dir = Path::new("/tmp/My Shots/$(touch pwned)");
-    let command = open_folder_command(&NotificationConfig::default(), dir);
-    assert_eq!(command.get_program(), "xdg-open");
-    let args: Vec<&OsStr> = command.get_args().collect();
-    assert_eq!(args, [dir.as_os_str()]);
-
-    let config = NotificationConfig {
-        action: Some("thunar ~/Pictures".to_string()),
-        ..NotificationConfig::default()
-    };
-    let command = open_folder_command(&config, dir);
-    assert_eq!(command.get_program(), "sh");
-    let args: Vec<&OsStr> = command.get_args().collect();
-    assert_eq!(args, ["-c", "thunar ~/Pictures"]);
 }

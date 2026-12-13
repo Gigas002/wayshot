@@ -1,7 +1,6 @@
 //! Desktop notifications via `notify-rust` (D-Bus / libnotify).
 
 use std::path::Path;
-use std::process::Command;
 
 use notify_rust::{Hint, Notification, Urgency};
 
@@ -14,8 +13,8 @@ mod tests;
 
 const DEFAULT_TIMEOUT_MS: i32 = 5000;
 
-/// Sends a desktop notification for a completed screenshot, forking a child to listen for
-/// the "Open Folder" click action when a file was saved.
+/// Sends a desktop notification for a completed screenshot. Clicking it does nothing:
+/// acting on a notification is the notification daemon's job.
 pub(crate) fn send_success(
     result: &ShotResult,
     saved_to: Option<&Path>,
@@ -24,41 +23,7 @@ pub(crate) fn send_success(
     let mut notification = build_base_notification(config, true);
     notification.urgency(Urgency::Normal);
     notification.body(&success_body(result, saved_to));
-
-    if let Some(path) = saved_to {
-        let dir = path.parent().unwrap_or(Path::new(".")).to_path_buf();
-
-        notification.action("open_location", "Open Folder");
-        notification.action("default", "Open Folder");
-
-        #[allow(unsafe_code)]
-        // SAFETY: `wayshot` is single-threaded at notification time (capture threads have
-        // joined); the child waits for a D-Bus notification action and exits cleanly.
-        let pid = unsafe { libc::fork() };
-        match pid {
-            0 => {
-                if let Ok(handle) = notification.show() {
-                    handle.wait_for_action(|action| {
-                        if action == "open_location" || action == "default" {
-                            let _ = open_folder_command(config, &dir)
-                                .stdout(std::process::Stdio::null())
-                                .stderr(std::process::Stdio::null())
-                                .spawn();
-                        }
-                    });
-                }
-                std::process::exit(0);
-            }
-            -1 => {
-                let e = std::io::Error::last_os_error();
-                tracing::error!("Fork failed for notification action: {}", e);
-                let _ = notification.show();
-            }
-            _ => {}
-        }
-    } else {
-        let _ = notification.show();
-    }
+    let _ = notification.show();
 }
 
 /// Formats the notification body, reporting "saved" only when a file was actually written.
@@ -78,23 +43,6 @@ pub(crate) fn success_body(result: &ShotResult, saved_to: Option<&Path>) -> Stri
             format!("{what} saved to {name}")
         }
         None => format!("{what} taken"),
-    }
-}
-
-/// Builds the "Open Folder" command. The default invokes `xdg-open` directly without a shell;
-/// an explicit `[notification] action` is executed via `sh -c` as documented.
-pub(crate) fn open_folder_command(config: &NotificationConfig, dir: &Path) -> Command {
-    match &config.action {
-        Some(custom) => {
-            let mut command = Command::new("sh");
-            command.args(["-c", custom]);
-            command
-        }
-        None => {
-            let mut command = Command::new("xdg-open");
-            command.arg(dir);
-            command
-        }
     }
 }
 

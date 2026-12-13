@@ -185,6 +185,14 @@ fn removed_freeze_key_is_rejected_by_name() {
 }
 
 #[test]
+fn removed_notification_action_is_rejected_by_name() {
+    let path = write_temp_toml("action", "[notification]\naction = \"xdg-open ~\"\n");
+    let err = FileConfig::load_required(&path).unwrap_err();
+    let _ = std::fs::remove_file(&path);
+    assert!(err.to_string().contains("action"), "{err}");
+}
+
+#[test]
 fn removed_selection_keys_are_rejected_by_name() {
     for (key, toml) in [
         (

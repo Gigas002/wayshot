@@ -451,3 +451,11 @@ older entries stay as they were written. The deploy workflows moved as they were
 **Decision** (mine): `scripts/check_crates.py` checks the use of crates the rules table
 names but another repository holds (the waycapture crates) like a member's, so the
 dependency rules still hold across repositories.
+
+## 2026-12-13 Notifications without a click action
+
+**Decision** (the user's): wayshot drops the notification's click action ("Open Folder",
+`[notification] action`). Acting on a clicked notification is the notification daemon's
+job, not a screenshot tool's. That removes the `fork()` that waited for the click, and with
+it the `libc` dependency and wayshot's only `unsafe` block. A config that still sets
+`action` fails to load and names the key, like the other removed keys.

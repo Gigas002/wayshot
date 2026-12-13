@@ -66,7 +66,7 @@ pub(crate) struct Settings {
     /// Show desktop notifications after capture.
     #[cfg(feature = "notifications")]
     pub(crate) notifications: bool,
-    /// Notification appearance and click-action settings.
+    /// Notification appearance settings.
     #[cfg(feature = "notifications")]
     pub(crate) notification: config::NotificationConfig,
 }
