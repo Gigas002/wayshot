@@ -255,6 +255,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Removed
 
+- The README's packaging badge and its portal integration, installation, support and
+  thanks sections.
 - CONTRIBUTING.md, CODE_OF_CONDUCT.md and `.envrc` (direnv for a Nix flake that is gone),
   left from the old repository.
 - The Makefile: build with cargo; the README shows how to install the `.desktop` files that

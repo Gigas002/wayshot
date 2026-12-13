@@ -8,8 +8,6 @@
   <img src="https://img.shields.io/github/issues/waycrate/wayshot?style=flat-square&logo=appveyor">
   <img src="https://img.shields.io/github/forks/waycrate/wayshot?style=flat-square&logo=appveyor">
   <img src="https://img.shields.io/github/stars/waycrate/wayshot?style=flat-square&logo=appveyor">
-  <br>
-  <img src="https://repology.org/badge/vertical-allrepos/wayshot.svg">
   </p>
 </p>
 
@@ -21,10 +19,6 @@ the color picker, [wayfreeze](./crates/wayfreeze), which freezes the screen whil
 runs (`wayfreeze -- sh -c 'wayshot -G "$(waysip)"'`), [waycast](./crates/waycast), which
 streams an output as raw frames or a PipeWire stream, and their library crates
 ([crates/README.md](./crates/README.md)).
-
-# Portal integration
-
-[xdg-desktop-portal-luminous](https://github.com/waycrate/xdg-desktop-portal-luminous) is a xdg-desktop-portal backend for wlroots based compositors, providing screenshot and screencast capabilities.
 
 # Some usage examples:
 
@@ -130,31 +124,3 @@ Alternatively, set `stdout = true` in your config file to always write to stdout
 Wayshot reads `$XDG_CONFIG_HOME/wayshot/config.toml` (falling back to `~/.config/wayshot/config.toml`), or the file given with `--config <PATH>`. Pass `--no-config` to ignore the default config file and use built-in defaults. See [`examples/config.toml`](./examples/config.toml).
 
 Exit codes: `0` on success (or `BrokenPipe` on stdout), `1` on runtime/Wayland/I/O errors, `2` on invalid CLI usage or invalid/missing configuration files.
-
-# Installation
-
-## AUR:
-
-`wayshot-git` & `wayshot-bin` have been packaged.
-
-## Compile time dependencies:
-
-- rustup
-- make
-- pkg-config
-
-## Compiling:
-
-- `git clone https://github.com/waycrate/wayshot && cd wayshot`
-- `make setup`
-- `make`
-- `sudo make install`
-
-# Support:
-
-1. https://matrix.to/#/#waycrate-tools:matrix.org
-2. https://discord.gg/KKZRDYrRYW
-
-# Smithay Developers:
-
-Massive thanks to smithay developer <a href="https://github.com/cmeissl">Cmeissl</a> and <a href="https://github.com/vberger">Victor Berger</a>. Without them this project won't be possible as my wayland knowledge is limited.
