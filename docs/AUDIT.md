@@ -62,12 +62,31 @@ Five scenarios on a private 1920x1080 sway, base (b89a8de) / final release binar
 | `wayshot --list-outputs` | 2.59 ms, 6.6 MB | 2.49 ms, 6.6 MB | -3.9 % |
 
 No finding changed a hot path; the differences are noise. Not measured here: waysip's
-start and drawing (measured this week in Next 3's commit messages), the JPEG XL encoders
-(README.md's table) and waycast's frame rate (not measured since the previous audit).
+start and drawing (measured this week in Next 3's commit messages) and waycast's frame rate
+(not measured since the previous audit).
 
 | Area | Finding | Status |
 | ---- | ------- | ------ |
 | Unbounded `--fps` | `waycast --fps 4294967295` is accepted: raw frames then go out as fast as the reader takes them. The user asks for it; a cap is a product decision. | Accepted, low |
+
+### JPEG XL encoders
+
+wayshot's two JPEG XL backends, measured in the plan's Next 3 (method in DECISIONS.md,
+2026-12-13): three 1920x1080 terminal screenshots encoded in a row; time, peak memory, the
+three files' size. libjxl uses every core, jxl-encoder one. At the default, lossy effort 3
+(libjxl, the default backend), both make files of the same size and libjxl is twice as
+fast; at effort 7, jxl-encoder makes files 2.7 times smaller.
+
+| Mode, effort | jxl-encoder | libjxl (jpegxl-rs) |
+| ------------ | ----------- | ------------------ |
+| lossy 1 | 303 ms, 114 MB, 852 KiB | 183 ms, 110 MB, 602 KiB |
+| lossy 3 (default) | 388 ms, 114 MB, 521 KiB | 188 ms, 110 MB, 525 KiB |
+| lossy 7 | 2.21 s, 202 MB, 186 KiB | 593 ms, 176 MB, 502 KiB |
+| lossy 9 | 5.99 s, 659 MB, 167 KiB | 7.91 s, 628 MB, 352 KiB |
+| lossless 1 | 370 ms, 112 MB, 3005 KiB | 40 ms, 22 MB, 931 KiB |
+| lossless 3 | 515 ms, 160 MB, 1307 KiB | 307 ms, 127 MB, 992 KiB |
+| lossless 7 | 9.15 s, 603 MB, 194 KiB | 608 ms, 139 MB, 644 KiB |
+| lossless 9 | 116 s, 682 MB, 176 KiB | 4.57 s, 167 MB, 550 KiB |
 
 ## 4. Security and robustness
 

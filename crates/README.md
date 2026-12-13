@@ -316,8 +316,8 @@ and what comes next. Each step is one commit with its tests, docs (README, `docs
    - waysip: canvases start blank (start 17.2 to 11.6 ms on two outputs); `-F` takes a font
      file's path and loads only it (first label 31.7 to 4.9 ms); without it the system's
      fonts are found at the first label; roundtrips measured, none to cut;
-   - JPEG XL: `jxl-encoder` and `jpegxl-rs` measured; numbers in wayshot's README, the
-     default stays.
+   - JPEG XL: `jxl-encoder` and `jpegxl-rs` measured; numbers in wayshot's README (since
+     moved to docs/AUDIT.md §3), the default stays (since changed: libjxl, effort 3).
 
 14. **GPU dependencies** (was Next 4): `waycast-egl` uses `r-egl` only: its twelve GL
    calls are loaded through EGL (no `gl`). `waycast-vulkan` (`ash` from git master until a
