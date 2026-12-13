@@ -2,10 +2,6 @@
   <img src="https://git.sr.ht/~shinyzenith/wayshot/blob/main/docs/assets/wayshot.png" alt=wayshot width=60%>
   <p align=center>A native, blazing-fast 🚀🚀🚀 screenshot crate for wlroots based compositors such as sway and river.</p>
 
-  <p align="center">
-  <a href="LICENSE"><img src="https://img.shields.io/badge/license-BSD--2--Clause%20AND%20MIT-blue?style=flat-square"></a>
-  <img src="https://img.shields.io/badge/cargo-v1.8.0-green?style=flat-square&logo=appveyor">
-  </p>
 </p>
 
 # `waycapture-wayland`
