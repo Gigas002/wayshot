@@ -8,8 +8,8 @@ No IO: it turns an image into bytes and a time into a name.
 It holds the family's port, `Backend` (the outputs, the open windows, a `Target` captured
 as one image), which `wayshot-app`'s `WaylandBackend` implements.
 
-JPEG XL comes from `jxl-encoder` (`jxl`) or the system libjxl (`jxl-libjxl`); with both on,
-`jxl-encoder` is used.
+JPEG XL comes from the system libjxl (`jxl-libjxl`, the default) or `jxl-encoder` (`jxl`);
+with both on, libjxl is used.
 
 | Feature      | Default | Format                              |
 |--------------|---------|-------------------------------------|
@@ -18,7 +18,7 @@ JPEG XL comes from `jxl-encoder` (`jxl`) or the system libjxl (`jxl-libjxl`); wi
 | `qoi`        | no      | QOI                                 |
 | `webp`       | yes     | WebP (lossless)                     |
 | `avif`       | no      | AVIF (pulls in rav1e)               |
-| `jxl`        | yes     | JPEG XL through jxl-encoder         |
-| `jxl-libjxl` | no      | JPEG XL through libjxl (jpegxl-rs)  |
+| `jxl`        | no      | JPEG XL through jxl-encoder         |
+| `jxl-libjxl` | yes     | JPEG XL through libjxl (jpegxl-rs)  |
 
 License: GPL-3.0-or-later ([LICENSE](LICENSE)); it is wayshot's code, and `jpegxl-rs` is GPL.

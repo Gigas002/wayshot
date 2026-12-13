@@ -12,16 +12,16 @@ readme = "README.md"
 
 [features]
 # PNG is always on; each feature adds one encoding format.
-default = ["jpeg", "webp", "jxl"]
+default = ["jpeg", "webp", "jxl-libjxl"]
 jpeg = ["image/jpeg"]
 pnm = ["image/pnm"]
 qoi = ["image/qoi"]
 webp = ["image/webp"]
 # AVIF through the image crate (pulls in rav1e, a large AV1 encoder).
 avif = ["image/avif"]
-# JPEG XL through jxl-encoder.
+# JPEG XL through jxl-encoder (pure Rust); `jxl-libjxl` wins if both are on.
 jxl = ["dep:jxl-encoder"]
-# JPEG XL through the system libjxl via jpegxl-rs (GPL-3.0-or-later); `jxl` wins if both are on.
+# JPEG XL through the system libjxl via jpegxl-rs (GPL-3.0-or-later), the default.
 jxl-libjxl = ["dep:jpegxl-rs"]
 
 [dependencies]

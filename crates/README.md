@@ -98,7 +98,7 @@ flowchart TD
 | `waycapture-core` | Geometry (positions, sizes, boxes, regions), output info, transforms, scale, slurp geometry parsing; the capture port; with `image`: pixel conversion from shm formats, crop, composite, resize (`image` without codecs) | IO, Wayland, codecs |
 | `waycapture-wayland` | On sctk: the connection, outputs with xdg-output, shm pools; with `capture`: toplevels, ext-image-copy-capture into shm buffers, the cursor; with `dmabuf`: dmabuf (GBM) buffers; with `testing`, a private headless sway for live tests | Encoding, GPU APIs, drawing |
 | `waycapture-kwin` | The capture port on KDE: KWin's `org.kde.KWin.ScreenShot2` over D-Bus (screens, areas, the active window), the image read from its pipe. KWin answers only installed programs whose `.desktop` file has `X-KDE-DBUS-Restricted-Interfaces=org.kde.KWin.ScreenShot2`: binaries built with `kwin` ship one | Wayland, encoding |
-| `wayshot-core` | Encoding formats and their codecs (JPEG XL: jxl-encoder, or libjxl with `jxl-libjxl`; jxl-encoder wins if both are on), the format from a file extension, encoder options, file name formats | IO, Wayland |
+| `wayshot-core` | Encoding formats and their codecs (JPEG XL: libjxl with `jxl-libjxl`, the default, or jxl-encoder with `jxl`; libjxl wins if both are on), the format from a file extension, encoder options, file name formats | IO, Wayland |
 | `wayshot-app` | A capture request → frames → image → encoded bytes → `Write` | CLI, config |
 | `wayshot` | CLI, config, listing, notifications, completions; the region from `-G`; file and stdout (`--stdout`) outputs | Selection, freezing, the clipboard |
 | `waypicker-core` | The color type, its output formats, conversions | IO, Wayland |

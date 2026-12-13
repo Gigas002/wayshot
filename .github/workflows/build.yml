@@ -22,8 +22,8 @@ jobs:
             cargo_args: --workspace --release
           - name: minimal
             cargo_args: --workspace --release --no-default-features
-          - name: libjxl
-            cargo_args: --workspace --release --no-default-features --features wayshot/jxl-libjxl
+          - name: jxl-encoder
+            cargo_args: --workspace --release --no-default-features --features wayshot/jxl
 
     name: ${{ matrix.name }}
     runs-on: ubuntu-latest

@@ -38,7 +38,7 @@ jobs:
           - ""
           - --all-features
           - --no-default-features
-          - --no-default-features --features wayshot/jxl-libjxl
+          - --no-default-features --features wayshot/jxl
 
     runs-on: ubuntu-latest
     container:

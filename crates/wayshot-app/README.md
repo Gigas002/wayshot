@@ -10,6 +10,6 @@ plain output list where neither captures. Tests use a hand-written fake.
 
 It has no command line and no config: the `wayshot` binary resolves those into a
 `Request`. Its features choose the encoding formats (wayshot-core's: `jpeg`, `pnm`, `qoi`,
-`webp`, `avif`, `jxl`, `jxl-libjxl`; `jpeg`, `webp` and `jxl` by default) and `kwin`.
+`webp`, `avif`, `jxl`, `jxl-libjxl`; `jpeg`, `webp` and `jxl-libjxl` by default) and `kwin`.
 
 License: GPL-3.0-or-later ([LICENSE](LICENSE)), wayshot's code.

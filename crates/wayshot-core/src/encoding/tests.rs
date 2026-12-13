@@ -213,7 +213,7 @@ fn assert_jxl(bytes: &[u8]) {
     );
 }
 
-#[cfg(all(feature = "jxl-libjxl", not(feature = "jxl")))]
+#[cfg(feature = "jxl-libjxl")]
 #[test]
 fn libjxl_speed_follows_effort() {
     use jpegxl_rs::encode::EncoderSpeed;

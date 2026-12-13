@@ -98,6 +98,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- JPEG XL is encoded with the system libjxl (jpegxl-rs) by default: the default features
+  list `jxl-libjxl` instead of `jxl`, and with both on, libjxl is used. A default build
+  needs libjxl. The `libjxl` gate level is now `jxl-encoder`.
 - `-G` regions are clipped to the bounding box of all outputs: a part beyond every
   output is left out (`-G '0,0 60000x60000'` allocated ~14 GB); gaps between outputs stay.
 - waycapture-wayland's `gbm` is the fork https://github.com/alterization/g (gbm 0.18 on

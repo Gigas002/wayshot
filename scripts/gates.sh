@@ -7,9 +7,9 @@
 #   scripts/gates.sh STEP [LEVEL]    one gate, e.g. `clippy full` or `test minimal`
 #
 # Steps:  fmt typos crates deny clippy test doc
-# Levels: minimal (--no-default-features), default, full (--all-features), libjxl
-#         (--no-default-features --features wayshot/jxl-libjxl: JPEG XL through the system
-#         libjxl alone); clippy and test run all four when LEVEL is omitted.
+# Levels: minimal (--no-default-features), default, full (--all-features), jxl-encoder
+#         (--no-default-features --features wayshot/jxl: JPEG XL through jxl-encoder, the
+#         non-default backend); clippy and test run all four when LEVEL is omitted.
 set -uo pipefail
 cd "$(dirname "$0")/.."
 
@@ -23,8 +23,8 @@ level_flag() {
         minimal) echo "--no-default-features" ;;
         default) echo "" ;;
         full) echo "--all-features" ;;
-        libjxl) echo "--no-default-features --features wayshot/jxl-libjxl" ;;
-        *) echo "unknown level '$1' (minimal, default, full, libjxl)" >&2; exit 2 ;;
+        jxl-encoder) echo "--no-default-features --features wayshot/jxl" ;;
+        *) echo "unknown level '$1' (minimal, default, full, jxl-encoder)" >&2; exit 2 ;;
     esac
 }
 
@@ -46,7 +46,7 @@ need() {
 
 step() {
     local step="$1" levels=("${@:2}")
-    [ ${#levels[@]} -eq 0 ] && levels=(minimal default full libjxl)
+    [ ${#levels[@]} -eq 0 ] && levels=(minimal default full jxl-encoder)
     case "$step" in
         fmt) run fmt cargo fmt --all -- --check ;;
         typos) need typos "cargo install typos-cli" && run typos typos ;;

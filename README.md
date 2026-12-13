@@ -86,7 +86,7 @@ wayshot --completions nushell | save -f ~/.config/nushell/completions/wayshot.nu
 
 # Optional features
 
-The default build has `jpeg`, `webp`, `jxl` and `logger`. Add others, or build a smaller set:
+The default build has `jpeg`, `webp`, `jxl-libjxl` and `logger`. Add others, or build a smaller set:
 
 ```bash
 cargo build --features avif,notifications,completions
@@ -100,8 +100,8 @@ cargo build --no-default-features --features logger
 | `qoi`           | QOI encoding (`--encoding` / `.qoi`)                                | via `image`               |
 | `webp`          | WebP encoding (`--encoding` / `.webp`)                              | via `image`               |
 | `avif`          | AVIF encoding (`--encoding` / `.avif`)                              | rav1e (via `image`)       |
-| `jxl`           | JPEG-XL encoding (`--encoding` / `.jxl`)                            | `jxl-encoder`             |
-| `jxl-libjxl`    | JPEG-XL encoding through the system libjxl (`jxl` wins if both on)  | jpegxl-rs, libjxl         |
+| `jxl-libjxl`    | JPEG-XL encoding (`--encoding` / `.jxl`) through the system libjxl  | jpegxl-rs, libjxl         |
+| `jxl`           | JPEG-XL encoding through jxl-encoder (`jxl-libjxl` wins if both on) | `jxl-encoder`             |
 | `logger`        | `--log-level` flag, tracing output to stderr                        | tracing-subscriber        |
 | `notifications` | Desktop notifications after each capture; configurable click action | notify-rust, libc         |
 | `completions`   | `--completions <SHELL>` flag, generate shell completion scripts     | clap_complete (+ nushell) |

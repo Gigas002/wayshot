@@ -10,11 +10,11 @@ use image::{
     DynamicImage, RgbImage,
     codecs::png::{CompressionType, FilterType, PngEncoder},
 };
-#[cfg(feature = "jxl")]
+#[cfg(all(feature = "jxl", not(feature = "jxl-libjxl")))]
 use jxl_encoder::{LosslessConfig, LossyConfig, PixelLayout};
-// With both JPEG XL backends on, `jxl` (jxl-encoder) is used and libjxl is linked unused.
+// With both JPEG XL backends on, `jxl-libjxl` (libjxl) is used and jxl-encoder is unused.
 #[cfg(all(feature = "jxl", feature = "jxl-libjxl"))]
-use jpegxl_rs as _;
+use jxl_encoder as _;
 use serde::{Deserialize, Serialize};
 use waycapture_core::strip_opaque_alpha;
 
@@ -326,7 +326,8 @@ pub fn encode_image(
     }
 }
 
-#[cfg(feature = "jxl")]
+/// JPEG XL through jxl-encoder (`jxl`), used when `jxl-libjxl` (libjxl) is off.
+#[cfg(all(feature = "jxl", not(feature = "jxl-libjxl")))]
 fn encode_to_jxl_bytes(
     image: &DynamicImage,
     lossless: bool,
@@ -350,7 +351,7 @@ fn encode_to_jxl_bytes(
 }
 
 /// The libjxl speed tier for an effort of 1 (fastest) to 10 (slowest).
-#[cfg(all(feature = "jxl-libjxl", not(feature = "jxl")))]
+#[cfg(feature = "jxl-libjxl")]
 fn libjxl_speed(effort: u8) -> jpegxl_rs::encode::EncoderSpeed {
     use jpegxl_rs::encode::EncoderSpeed;
     match effort {
@@ -367,8 +368,8 @@ fn libjxl_speed(effort: u8) -> jpegxl_rs::encode::EncoderSpeed {
     }
 }
 
-/// JPEG XL through the system libjxl (`jxl-libjxl`), used when `jxl` (jxl-encoder) is off.
-#[cfg(all(feature = "jxl-libjxl", not(feature = "jxl")))]
+/// JPEG XL through the system libjxl (`jxl-libjxl`), the default; used whenever it is on.
+#[cfg(feature = "jxl-libjxl")]
 fn encode_to_jxl_bytes(
     image: &DynamicImage,
     lossless: bool,
