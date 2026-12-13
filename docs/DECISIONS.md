@@ -166,17 +166,6 @@ a default build needs; AVIF (rav1e), notifications (D-Bus) and completions add b
 and dependencies most users don't need. **Alternatives**: everything on by default (the
 old behaviour: slow builds, large binary). **Cost**: packagers who want the rest enable it.
 
-## 2026-12-12 waysip without `frame-limit` and `benchmark`
-
-**Decision** (the user): remove waysip's `frame-limit` feature (it did nothing: redraws
-follow the compositor's frame callbacks) and the `benchmark` feature with `--bench`,
-`src/bench`, `WaySip::with_bench`, `Selection::with_bench` / `frame_shown`,
-`AreaInfo::timestamps_total` and `app::run`'s diagnostics writer. **Why**: dead or
-developer-only code in the public API; startup and frame times are measured with
-`scripts/measure.py` instead. **Alternatives**: keeping `benchmark` off by default (still
-API surface behind a feature). **Cost**: none for users; `AreaInfo` loses a field.
-
-
 ## 2026-12-12 Crates in `crates/`, renamed for the families
 
 **Decision** (the user): every crate moves into `crates/`; `wayshot-core` becomes
@@ -187,20 +176,6 @@ API surface behind a feature). **Cost**: none for users; `AreaInfo` loses a fiel
 (crates/README.md); `waycapture` is the family every tool shares. **Alternatives**:
 keeping the old names (they say "wayshot" for code waysip and others use). **Cost**: new
 crate names on crates.io; dependents change their `use` lines.
-
-## 2026-12-12 One crate spec, with exceptions
-
-**Decision** (the user): `crates/README.md` is the spec for every family: names,
-dependency rules, the graph, owners, restricted libraries, and the redo guide.
-`crates/EXCEPTIONS.toml` lists where the code doesn't follow it yet (crates still
-missing, dependencies and restricted libraries not yet allowed); `scripts/check_crates.py`
-reads it with `tomllib`, accepts exactly those violations and fails on any entry that
-matches none, so the list only shrinks. ARCHITECTURE.md §0 links there instead of listing
-crates. `waycapture-wayland` also needs `wayland-protocols-wlr` there, for the layer-shell
-freeze that moves to `wayfreeze-wayland`. **Why**: the target structure is written down
-once and the gate measures the distance to it. **Alternatives**: changing the table step by
-step as code moves (the target is then nowhere). **Cost**: an exceptions file to keep
-in step.
 
 ## 2026-12-12 `--stdout`
 
@@ -237,50 +212,6 @@ texts, in the commit that moves waysip's shared code into them. **Why**: each fa
 to its own repository later and must carry its license. **Alternatives**: one license at
 the root (wrong once crates are published or split). **Cost**: a license file per crate.
 
-## 2026-12-12 smithay-client-toolkit for the Wayland crates
-
-**Decision** (the user, crates/README.md Next 1): `smithay-client-toolkit = { version =
-"0.21", default-features = false }` (released 2026-07-23, MIT) under the `*-wayland`
-crates, replacing hand-written registry, output and shm code; no sctk features added.
-Settled with the user: `waycapture-wayland` first (connection → outputs → shm pools →
-capture), then `waysip-wayland`; breaking public API changes are allowed; acceptance is
-the existing live tests plus new output-hotplug live tests. The freeze (layer-shell) code
-was left to my judgment: it stays on raw wayland-client, since Next 2 moves it out of
-`waycapture-wayland` into `wayfreeze-wayland`, where it is rewritten anyway.
-**Why**: sctk keeps outputs current (hotplug), and removes protocol bookkeeping we would
-otherwise keep and test ourselves. **Alternatives**: keep raw wayland-client (more code,
-no hotplug). **Cost**: one dependency tree (with no features, sctk still pulls
-wayland-cursor, wayland-csd-frame, cursor-icon, xkeysym, log and
-wayland-protocols-experimental).
-
-## 2026-12-12 sctk in waysip-wayland: outputs, and what stays hand-written
-
-**Decision** (mine, within the user's Next 1): `waysip-wayland`'s outputs come from sctk's
-`OutputState`. Its xdg-outputs belong to sctk, which has no way to destroy them, so
-`Overlay::close` leaves them bound until the connection closes (as it already left the
-outputs and the seat); the overlay itself still goes off screen at once. An output
-unplugged mid-selection keeps its index and last description, so surface indices stay
-valid. The keyboard stays hand-written: sctk's keyboard module needs its `xkbcommon`
-feature, and Next 1 adds no sctk features; waysip only needs evdev key codes.
-`OutputInfo::logical_name` and `logical_description` are gone: xdg-output's name and
-description are deprecated since v3 and equal `wl_output`'s, and sctk keeps one of each.
-**Why**: the same output bookkeeping as waycapture-wayland, from one library.
-**Alternatives**: keep the hand-written registry and xdg-output code (more code to test).
-**Cost**: two xdg-output objects per output outlive the overlay on a kept connection.
-
-## 2026-12-12 waysip-wayland's layer surfaces on sctk: configures acked on arrival
-
-**Decision** (mine, within Next 1): `waysip-wayland`'s surfaces and layer surfaces are
-sctk's, and sctk acks a layer surface's configure when it dispatches it, before the caller
-takes the event. waysip made every request when the caller took the event; acks are now the
-one exception, documented in the crate. **Why**: the ack only promises that the next commit
-applies that configure; waysip already committed its old buffer after an ack while the
-compositor held the new one, so the window where an older-size buffer can follow an ack
-merely starts earlier. The live tests (configure, resize, hot-plug, unplug) pass unchanged.
-**Alternatives**: keep the hand-written layer-shell code to keep the strict order.
-**Cost**: the order guarantee has an exception.
-
-
 ## 2026-12-12 Next 2 (split to the spec): what the user settled
 
 **Decision** (the user, QA selector, crates/README.md Next 2):
@@ -302,17 +233,6 @@ merely starts earlier. The live tests (configure, resize, hot-plug, unplug) pass
 **Cost**: `cargo install wayshot` / `waysip` keep installing the published 1.7.1 / 0.7.0;
 `deploy_wayshot.yml` can't release until it publishes `wayshot-core` and `wayshot-app`
 first; waycast needs another crates.io name before it is ever published.
-
-## 2026-12-12 One headless sway harness, either family's live-test variable
-
-**Decision** (mine, within Next 2): waysip-wayland's `testing` keeps only what waysip adds
-(output layouts, `grim`, virtual input, as the `SwayExt` trait) over
-`waycapture_wayland::testing::Sway`. The shared harness treats sway as required when
-`WAYSHOT_LIVE_TESTS=1` or `WAYSIP_LIVE_TESTS=1`. **Why**: one harness, as the spec asks,
-without changing the variables CI and each crate's docs already use. **Alternatives**: one
-new family-neutral variable (CI, docs and habits change for no gain). **Cost**: a family
-added later appends its variable to `live_tests_required`.
-
 
 ## 2026-12-13 `--encoding` lists wayshot-core's formats through a clap value parser
 
@@ -352,37 +272,6 @@ on damage (wrong playback speed); DRM fourcc names (mapped by hand); no region.
 **Cost**: scripts run `waycast --print-format` before streaming; an idle screen still
 costs a frame copy per tick.
 
-## 2026-12-13 waycast's PipeWire sink and EGL backend
-
-**Decision** (mine, within step E of Next 2):
-- `waycast-pipewire` uses `pipewire` 0.10 (pipewire-rs, MIT, the maintained bindings) with
-  `v0_3_34` for `pw_stream_trigger_process`. A thread of its own owns the main loop, the
-  stream and the buffers' fds; the sink talks to it over channels, so no `Rc` crosses
-  threads. The stream drives the graph and sends each frame from its process callback
-  (queued before the trigger, a driver's buffer never reached the consumer). Its buffers
-  are the capture session's own (`ALLOC_BUFFERS`); metas: a header (timestamp) and the
-  crop.
-- `waycast-egl` uses `r-egl` directly (its `static` feature), not `r-egl-wayland`: the
-  display is on the GPU (`EGL_EXT_platform_device`, else Mesa's surfaceless platform), so
-  no Wayland display is needed. Its EXCEPTIONS entry is `gl` alone (Next 4), not `gl` and
-  `r-egl-wayland`. With several GPUs it takes the first device; matching the compositor's
-  render node is Next 4's.
-- The waycast crates use `rustix` (unrestricted) for polling the Wayland fd, memfds and
-  timestamps.
-**Why**: no PipeWire object is `Send`; a stream whose buffers are the session's is
-what passes dmabufs through untouched; the read-back needs no window system.
-**Alternatives**: `pw_thread_loop` (unsafe in pipewire-rs 0.10, shares `Rc`s across
-threads); copying frames into PipeWire's own buffers (a copy per frame); keeping
-`r-egl-wayland` (a Wayland display only to reach the GPU).
-**Cost**: one thread per stream; frames wait for the next graph cycle.
-
-## 2026-12-13 waycast streams 30 frames a second by default
-
-**Decision** (mine, within step E of Next 2): `--fps` defaults to 30. **Why**: raw frames
-of a 1920x1080 output at 60 a second are about 500 MB/s through a pipe; 30 is the common
-screen-recording rate. **Alternatives**: 60 (smoother, twice the bandwidth). **Cost**: a
-user who wants 60 says so.
-
 ## 2026-12-13 At most two GPU-rendered sways run at once in live tests
 
 **Decision** (the user's, QA selector): the test harness serializes GPU sways through
@@ -416,50 +305,6 @@ its one thread, which overlapping requests can't shorten. **Alternatives**: keep
 compositors that hold a capture until the output's next vblank (not measurable here).
 **Cost**: none; it can come back with numbers from such a compositor.
 
-## 2026-12-13 waysip's overlay needs viewporter, single-pixel buffers and subsurfaces
-
-**Decision** (mine, Next 3): the overlay binds `wl_subcompositor`, `wp_viewporter` and
-`wp_single_pixel_buffer_manager_v1`, and fails to start without them, as it does without
-layer shell. Buffers are shown at the output's logical size by a viewport (no
-`wl_surface.set_buffer_scale`), and a frame of the selection is solid rectangles on
-subsurfaces plus small images (label, handles). **Why**: moving a selection then moves
-subsurfaces instead of repainting it on the CPU (10.7 ms a move for a near-full 4K
-selection before). Every compositor with wlr-layer-shell that waysip runs on (wlroots
-0.16+, KWin, Hyprland, niri, COSMIC) has all three. **Alternatives**: keep the CPU path as
-a fallback (two ways to draw a frame to test and keep alike). **Cost**: a compositor with
-layer shell but without them can't run waysip.
-
-## 2026-12-13 waysip's fractional scale, and scenes in whole logical pixels
-
-**Decision** (mine, Next 3): the overlay binds `wp_fractional_scale_manager_v1` when the
-compositor has it and draws each canvas at the surface's preferred scale (buffer size =
-logical size x scale, rounded, shown by the viewport); without it, the output's integer
-scale. A canvas made again (new size or scale) is made at once, the old buffer destroyed
-when the compositor releases it, and `Event::Redraw` asks the caller to draw again. A
-scene's rectangles are rounded to whole logical pixels (subsurface positions and viewport
-destinations are integers), and the handles are sprites drawn over the scene, so a
-translucent border colour now shows under a handle instead of being replaced by it.
-**Why**: the plan's Next 3 item; integer scale 2 on a 1.5 output drew 78 % more pixels
-and was scaled down blurry. **Alternatives**: wait for the old buffer's release before
-making a new one (the compositor keeps an attached buffer, so that never came: the
-resize case had that bug). **Cost**: a selection edge sits on a logical pixel, so at
-scale 1.5 it moves in steps of 1.5 output pixels.
-
-## 2026-12-13 waysip's "font config key" is `-F`, which takes a path
-
-**Decision** (mine, applying the user's QA answer "config font + lazy default"): waysip
-has no config file, so the font key is its existing `-F` option (and
-`WaySip::with_font_name`): a family name as before, or a font file's path, told apart by
-a `/`. A path loads that file alone into its own font collection (no system font
-discovery); a path that isn't a file is a usage error naming it, and a file that can't
-be parsed falls back to the system's sans-serif. Without a path the system's fonts are
-found when the first label is drawn (as before: they were already lazy). **Why**: the
-plan's Next 3 item; finding the system's fonts is the slowest part of waysip's start
-(31.7 ms for the first label here, 1494 fonts; 4.9 ms from one file). **Alternatives**:
-add a config file to waysip for one key (a new file format to document and load);
-a separate `--font-file` flag (two flags for one setting). **Cost**: a family name with a
-`/` in it can't be named (none is known).
-
 ## 2026-12-13 JPEG XL: jxl-encoder against libjxl, measured; the default stays
 
 **Decision** (the user's, QA selector: measure, record, keep the default): `jxl`
@@ -487,75 +332,6 @@ effort 7) jxl-encoder's files are 2.7 times smaller and closer to the screenshot
 a screenshot against 0.2 s, and it needs no system library. libjxl is far faster at
 lossless and at low efforts. **Cost**: a lossless screenshot at effort 7 or more takes
 seconds with jxl-encoder (3 s at 7, 39 s at 9): `jxl-libjxl` is the build for that.
-
-## 2026-12-13 waysip's roundtrips: measured, none cut
-
-**Decision** (mine, Next 3): waysip's start keeps its roundtrips. **Why**: connecting
-takes three (`wl_display.sync`: the registry, the outputs, and the queue's first) and
-0.2 ms on a local sway; showing the overlay and the first frame took the rest, and that is
-what was cut (canvases start blank: 17.2 to 11.6 ms on two outputs; a font file instead of
-the system's fonts: 31.7 to 4.9 ms for the first label). **Alternatives**: binding the
-globals without the registry roundtrip (not possible: their names come from it).
-**Cost**: none.
-
-## 2026-12-13 waycast-egl loads its GL calls itself
-
-**Decision** (mine, Next 4): `waycast-egl` drops the `gl` crate and loads the twelve
-OpenGL ES 2 entry points its read-back makes through `eglGetProcAddress` into a table of
-its own (the `gl` module), with the eight constants they take. **Why**: the plan's Next 4
-("r-egl only"); the guide said one GL call, the read-back makes twelve (textures,
-framebuffers, `glReadPixels`), all as small to declare as the one. A live test on a GPU
-sway now reads a dmabuf back through EGL (there was none). **Alternatives**: keep `gl`
-(a generated binding of all of GL for twelve calls). **Cost**: the signatures are ours
-to keep right (checked by that test).
-
-## 2026-12-13 waycast-vulkan: on ash master, imports dmabufs, copies to host memory
-
-**Decision** (the user's to build it on `ash` from git; the rest mine, Next 4):
-`waycast-vulkan` depends on `ash = { version = "0.38.0", git = ash-rs/ash, branch =
-"master" }` (features `loaded`, `std`, `debug`; the version is the one master declares, so
-cargo-deny doesn't take the git dependency for a wildcard; `deny.toml` allows the source).
-`VulkanBackend` asks for Vulkan 1.2 and a device with `VK_KHR_external_memory_fd`,
-`VK_EXT_external_memory_dma_buf`, `VK_EXT_image_drm_format_modifier` and
-`VK_EXT_queue_family_foreign`; it imports a one-plane 8-bit RGB dmabuf as an image with its
-explicit modifier, takes it from the foreign queue, copies the crop into host-visible
-memory and swaps BGRA to RGBA on the CPU. `new()` takes the first such GPU;
-`for_render_node(path)` the one behind a render node (`VK_EXT_physical_device_drm`), as
-the buffers must be read on the GPU that made them (this machine has two). With both
-`egl` and `vulkan` on, waycast uses EGL. A live test reads a GPU sway's dmabuf back through
-each. **Why**: ash's last release (0.38, 2024) predates Vulkan 1.4 headers; the plan
-builds Vulkan anyway, although EGL already reads back. **Alternatives**: a GPU blit to
-RGBA (a second image and a render or blit pass, for a swap the CPU does in one loop);
-multi-plane formats (none of waycast's capture formats has two planes). **Cost**: a git
-dependency: neither `waycast-vulkan` nor anything depending on it publishes to crates.io
-until an `ash` release.
-
-## 2026-12-13 gbm from the alterization/g fork
-
-**Decision** (the user's plan, Next 5): `gbm = { version = "0.18.0", git =
-alterization/g, branch = "master" }` (gbm 0.18.0 with `drm` 0.15, its commit of
-2026-11-23); `deny.toml` allows the source. **Why**: crates.io `gbm` 0.18 depends on
-`drm` 0.14 while waycapture-wayland uses `drm` 0.15, so two `drm` versions were built;
-now `Cargo.lock` has one. Back to crates.io `gbm` once it releases on `drm` 0.15.
-**Cost**: a git dependency: waycapture-wayland (and what depends on it) can't publish to
-crates.io until then.
-
-## 2026-12-13 waycapture-kwin: blocking zbus, raw images from a pipe, a headless KWin
-
-**Decision** (mine, Next 6, within the plan's ScreenShot2 over zbus): `zbus` 5 with
-`blocking-api` and `async-io` (no tokio: the capture port is synchronous, one call a
-screenshot). Each call passes a pipe with `native-resolution` and `include-cursor`; a
-thread reads the pipe while KWin answers, as a full screen is larger than a pipe's buffer.
-KWin's 32-bit `QImage` formats (RGB32/ARGB32 = XRGB/ARGB8888, RGBX/RGBA8888 =
-XBGR/ABGR8888) map to the frame formats of the same bytes; others are an error naming the
-number. The live tests start their own `dbus-daemon` (a config without service activation)
-and `kwin_wayland --virtual` in a temp runtime dir, one per two CPUs as sway's;
-`WAYSHOT_KWIN_TESTS=1` makes a missing KWin fail (separate from `WAYSHOT_LIVE_TESTS`, as
-KWin isn't on every machine with sway). **Observed**: KWin 6.8.4 headless answered a
-caller without a `.desktop` file; the grant is shipped anyway, as the plan says (not
-tried on a real Plasma session, which the rules keep me from touching).
-**Alternatives**: the XDG screenshot portal (a dialog per capture; not the plan);
-`tokio` (a runtime for one blocking call).
 
 ## 2026-12-13 wayshot on KDE: Wayland first, KWin when its capture is missing
 
@@ -611,24 +387,6 @@ node waycast prints for an output and for a region is one of the daemon's nodes.
 verified: frames from it (the waycast-pipewire consumer test needs a format GStreamer
 negotiates; see the GStreamer finding of Next 2).
 
-## 2026-12-13 Correction: KWin's screencast frames weren't consumed
-
-The entry above ("waycast on KDE") ends with "see the GStreamer finding of Next 2", which
-this log doesn't hold. What is true: no frame was taken from KWin's node. A manual
-`gst-launch-1.0 pipewiresrc path=NODE` got none within 10 seconds, as `pipewiresrc` isn't
-linked without a session manager (waycast's own PipeWire test links ports with `pw-link`);
-that test wasn't extended to KWin.
-
-## 2026-12-13 KWin and sway live tests share one slot pool
-
-**Decision** (mine): the KWin harness takes sway's `live-slot-N` lock files instead of
-its own `kwin-slot-N`, both counting one slot per two CPUs. **Why**: with two pools, twice
-as many compositors ran at once; `scripts/stress.sh 20` then failed 15 of 860 runs, all in
-waycast's `shared_memory_frames_reach_a_pipewire_consumer` timing out waiting (10 s) for
-GStreamer's port: tests that ran 1-2 s took 90-130 s. The slot pool is the harnesses'
-load limit; it must count every compositor. Gates and stress were green before KWin tests
-existed (20 x 37 binaries).
-
 ## 2026-12-13 The audit's open questions (docs/AUDIT.md §8)
 
 **Decisions** (the user's, in a QA after the audit):
@@ -676,3 +434,20 @@ existed (20 x 37 binaries).
 (`--no-default-features --features wayshot/jxl`), in CI too. **Why**: with libjxl the
 default, the default level covers it; the extra level must now cover the encoder that is
 no longer on by default, or jxl-encoder would go untested.
+
+## 2026-12-13 Its own repository
+
+**Decisions** (the user's, in a QA): each family moved from the monorepo (wayshot's
+`experimental/monorepo`, 598cf66) to its own repository under github.com/gigas002:
+waycapture, waycast, wayfreeze and waypicker on `master`, wayshot and waysip on
+`experimental/ng`. Each starts with one import commit; the history stays in the monorepo
+branch, which is kept. The other families use waycapture as a git dependency on its
+`master` branch, pinned by `Cargo.lock`, until it is on crates.io. Each repository has its
+own copy of the tooling and agent docs, adapted to its crates; CHANGELOG, DECISIONS and
+AUDIT were split by family (an entry naming no family went to every repository), and
+older entries stay as they were written. The deploy workflows moved as they were
+(wayshot's and waycapture's) and are not fixed yet.
+
+**Decision** (mine): `scripts/check_crates.py` checks the use of crates the rules table
+names but another repository holds (the waycapture crates) like a member's, so the
+dependency rules still hold across repositories.

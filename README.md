@@ -6,12 +6,8 @@
 
 # Repository
 
-This workspace also holds [waysip](./crates/waysip), the area selector (imported from
-[waysip](https://github.com/waycrate/waysip) with its history), [waypicker](./crates/waypicker),
-the color picker, [wayfreeze](./crates/wayfreeze), which freezes the screen while a command
-runs (`wayfreeze -- sh -c 'wayshot -G "$(waysip)"'`), [waycast](./crates/waycast), which
-streams an output as raw frames or a PipeWire stream, and their library crates
-([crates/README.md](./crates/README.md)).
+wayshot takes screenshots. Its sibling tools each live in their own repository
+(below); the shell combines them: `wayshot -G "$(waysip)"`.
 
 # Some usage examples:
 
@@ -79,13 +75,11 @@ cargo build --no-default-features --features logger
 | `notifications` | Desktop notifications after each capture; configurable click action | notify-rust, libc         |
 | `kwin`          | Capture on KDE through KWin's ScreenShot2 (no window list there)     | zbus                      |
 
-KWin may answer ScreenShot2 (and waycast's screencast) only to programs whose `.desktop`
-file grants it. With a `kwin` build, install each tool's file:
+KWin may answer ScreenShot2 only to programs whose `.desktop` file grants it. With a
+`kwin` build, install wayshot's:
 
 ```bash
 install -Dm644 crates/wayshot/data/wayshot.desktop /usr/share/applications/wayshot.desktop
-# likewise crates/waypicker/data/waypicker.desktop, crates/wayfreeze/data/wayfreeze.desktop
-# and crates/waycast/data/waycast.desktop for those tools
 ```
 
 The JPEG XL encoders' speed and file sizes: [docs/AUDIT.md](docs/AUDIT.md) §3.
@@ -105,3 +99,19 @@ Alternatively, set `stdout = true` in your config file to always write to stdout
 Wayshot reads `$XDG_CONFIG_HOME/wayshot/config.toml` (falling back to `~/.config/wayshot/config.toml`), or the file given with `--config <PATH>`. Pass `--no-config` to ignore the default config file and use built-in defaults. See [`examples/config.toml`](./examples/config.toml).
 
 Exit codes: `0` on success (or `BrokenPipe` on stdout), `1` on runtime/Wayland/I/O errors, `2` on invalid CLI usage or invalid/missing configuration files.
+
+## Crates
+
+- [`wayshot-core`](crates/wayshot-core/README.md)
+- [`wayshot-app`](crates/wayshot-app/README.md)
+- `wayshot`
+
+What each owns and may depend on: [crates/README.md](crates/README.md).
+
+## Related repositories
+
+- [waycapture](https://github.com/gigas002/waycapture): Screen capture for Wayland compositors: geometry, ext-image-copy-capture, KWin.
+- [waypicker](https://github.com/gigas002/waypicker): Color picker for Wayland compositors implementing ext-image-copy-capture-v1.
+- [waycast](https://github.com/gigas002/waycast): Screencast for Wayland compositors: raw frames or a PipeWire stream.
+- [wayfreeze](https://github.com/gigas002/wayfreeze): Freezes the screen of a Wayland compositor while a command runs.
+- [waysip](https://github.com/gigas002/waysip/tree/experimental/ng): Area selector for Wayland compositors, like slurp.

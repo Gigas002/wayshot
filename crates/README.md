@@ -48,83 +48,25 @@ Arrows point from a crate to what it may depend on.
 ```mermaid
 flowchart TD
     wayshot --> wayshot_app
-    waypicker --> waypicker_app
-    waycast --> waycast_app
-    wayfreeze --> wayfreeze_app
-    waysip --> waysip_app
-
     wayshot_app --> wayshot_core
     wayshot_app --> waycapture_wayland
     wayshot_app --> waycapture_core
-    waypicker_app --> waypicker_core
-    waypicker_app --> waycapture_wayland
-    waypicker_app --> waycapture_core
-    waycast_app --> waycast_core
-    waycast_app --> waycast_wayland
-    waycast_app --> waycast_egl
-    waycast_app --> waycast_vulkan
-    waycast_app --> waycast_pipewire
-    wayfreeze_app --> wayfreeze_wayland
-    wayfreeze_app --> waycapture_wayland
-    waysip_app --> waysip_core
-    waysip_app --> waysip_gui_ui
-    waysip_app --> waysip_wayland
-
-    waycast_wayland --> waycast_core
-    waycast_wayland --> waycapture_wayland
-    waycast_egl --> waycast_core
-    waycast_vulkan --> waycast_core
-    waycast_pipewire --> waycast_core
-    waysip_gui_ui --> waysip_core
-    waysip_wayland --> waysip_core
-    waysip_wayland --> waycapture_wayland
-    waysip_core --> waycapture_core
-    wayfreeze_wayland --> waycapture_wayland
-    waycapture_wayland --> waycapture_core
-    waycapture_kwin --> waycapture_core
     wayshot_app --> waycapture_kwin
-    waypicker_app --> waycapture_kwin
-    wayfreeze_app --> waycapture_kwin
-
     wayshot_core --> waycapture_core
-    waypicker_core --> waycapture_core
-    waycast_core --> waycapture_core
 ```
 
 ## Who owns what
 
 | Crate | Owns | Never |
 | ----- | ---- | ----- |
-| `waycapture-core` | Geometry (positions, sizes, boxes, regions), output info, transforms, scale, slurp geometry parsing; the capture port; with `image`: pixel conversion from shm formats, crop, composite, resize (`image` without codecs) | IO, Wayland, codecs |
-| `waycapture-wayland` | On sctk: the connection, outputs with xdg-output, shm pools; with `capture`: toplevels, ext-image-copy-capture into shm buffers, the cursor; with `dmabuf`: dmabuf (GBM) buffers; with `testing`, a private headless sway for live tests | Encoding, GPU APIs, drawing |
-| `waycapture-kwin` | The capture port on KDE: KWin's `org.kde.KWin.ScreenShot2` over D-Bus (screens, areas, the active window), the image read from its pipe. KWin answers only installed programs whose `.desktop` file has `X-KDE-DBUS-Restricted-Interfaces=org.kde.KWin.ScreenShot2`: binaries built with `kwin` ship one | Wayland, encoding |
 | `wayshot-core` | Encoding formats and their codecs (JPEG XL: libjxl with `jxl-libjxl`, the default, or jxl-encoder with `jxl`; libjxl wins if both are on), the format from a file extension, encoder options, file name formats | IO, Wayland |
 | `wayshot-app` | A capture request → frames → image → encoded bytes → `Write` | CLI, config |
 | `wayshot` | CLI, config, listing, notifications; the region from `-G`; file and stdout (`--stdout`) outputs | Selection, freezing, the clipboard |
-| `waypicker-core` | The color type, its output formats, conversions | IO, Wayland |
-| `waypicker-app` | The color of the pixel at a point | CLI |
-| `waypicker` | Takes the point as an argument, prints the color | Selection, freezing |
-| `waycast-core` | Stream parameters (fps, region, pixel format), frame pacing, dmabuf frame descriptions, format mapping; the GPU backend and frame sink ports | IO, Wayland, GPU APIs |
-| `waycast-wayland` | The continuous capture session and damage; asks for dmabufs to pass on, or shm / linear dmabufs the CPU reads directly; with `kwin`, KWin's `zkde_screencast_unstable_v1`, whose PipeWire stream is passed on as it is | GPU APIs, PipeWire |
-| `waycast-egl` | The GPU backend port on EGL/GL, only where a frame needs a GPU: tiled or compressed dmabufs to read back, scaling, conversion, the cursor. An EGL display on the render node (GBM or surfaceless), GL entry points loaded through EGL | Wayland, Vulkan, GL bindings crates |
-| `waycast-vulkan` | The GPU backend port on Vulkan, for the same cases as `waycast-egl` | Wayland, EGL |
-| `waycast-pipewire` | The frame sink port on PipeWire: publishes a stream, passing the compositor's dmabufs through untouched | Wayland, D-Bus, GPU APIs |
-| `waycast-app` | The session loop: frames from the capture session, through a GPU backend, to a sink, through a GPU backend only when a frame needs one; `egl`, `vulkan` and `pipewire` are features, `egl` and `vulkan` off by default | CLI |
-| `waycast` | CLI; raw frames to stdout; with `pipewire`, `--pipewire` prints the stream's node id and streams until stopped | D-Bus, portals, video encoding |
-| `wayfreeze-wayland` | One layer-shell surface per output that attaches the captured `wl_buffer` it is given as it is (dmabuf or shm); removing them unfreezes | Capturing, reading or converting pixels |
-| `wayfreeze-app` | Captures every output into a `wl_buffer` (dmabuf when the compositor offers it, else shm), hands it to `wayfreeze-wayland` unconverted, runs the child, unfreezes when the child exits | CLI, `image`, pixel conversion |
-| `wayfreeze` | `wayfreeze -- cmd` runs `cmd` frozen; plain `wayfreeze` freezes until killed or stdin closes and prints `ready` on stdout once frozen | Anything but freezing |
-| `waysip-core` | Colours and the style, the selection's state machine, parsing boxes, over `waycapture-core`'s geometry | IO, Wayland, drawing |
-| `waysip-gui-ui` | The overlay's look, drawn with `vello_cpu` and `parley` from plain values | Wayland, the selection's rules |
-| `waysip-wayland` | One overlay surface per output, the cursor, input as plain events, over `waycapture-wayland`'s connection, outputs and shm pools; with `testing`, virtual-pointer input on `waycapture-wayland`'s headless sway | Drawing, the selection's rules |
-| `waysip-app` | The selector as a library (`WaySip`) over the platform's ports | Wayland protocol code, drawing |
-| `waysip` | CLI; prints the selected region | Freezing |
 
-waycast keeps GPU code to a minimum: PipeWire gets the dmabufs as they are, stdout reads
-shm or linear dmabufs, and a GPU backend is used only for what neither covers. Shared plain
-data of `waycast-egl` and `waycast-vulkan` lives in `waycast-core`. A portal
-backend drives `waycast --pipewire` from a script and passes the node id on. Each family
-moves to its own repository later; the others then use `waycapture-*` from crates.io.
+The `waycapture-*` crates live in their own repository, https://github.com/gigas002/waycapture, and come in as a git
+dependency on its `master` branch (pinned by `Cargo.lock`): the graph and the table
+name them, and the `crates` gate checks their use like a workspace crate's.
+
 
 ## Licenses
 
@@ -141,44 +83,16 @@ workspace) and shipped as `LICENSE` in its folder, so it can move to its own rep
 
 | Crate | License | From |
 | ----- | ------- | ---- |
-| `waycapture-core`, `waycapture-wayland` | BSD-2-Clause AND MIT | libwayshot and wayshot-core; waysip's shared geometry and Wayland code |
-| `waycapture-kwin` | BSD-2-Clause | new code of the family |
 | `wayshot-core`, `wayshot-app`, `wayshot` | GPL-3.0-or-later | wayshot; `jpegxl-rs` is GPL |
-| `waypicker-core` | BSD-2-Clause | wayshot-core's color formatting |
-| `waypicker-app`, `waypicker` | GPL-3.0-or-later | wayshot's color picker |
-| `waycast-*` | BSD-2-Clause | libwayshot's screencast and EGL; new crates of the family |
-| `wayfreeze-*` | BSD-2-Clause AND MIT | libwayshot's and waysip's freeze |
-| `waysip-*` | MIT | waysip |
 
 ## The rules
 
 <!-- crates:begin -->
 | Crate | Depends on | Tests also use | Restricted dependencies |
 | ----- | ---------- | -------------- | ----------------------- |
-| `waycapture-core` |  |  | `image` |
-| `waycapture-wayland` | `waycapture-core` | `waycapture-wayland` | `drm`, `gbm`, `smithay-client-toolkit`, `wayland-backend`, `wayland-client`, `wayland-protocols` |
-| `waycapture-kwin` | `waycapture-core` | `waycapture-kwin` | `zbus` |
 | `wayshot-core` | `waycapture-core` |  | `image`, `jpegxl-rs`, `jxl-encoder` |
 | `wayshot-app` | `wayshot-core`, `waycapture-core`, `waycapture-wayland`, `waycapture-kwin` |  | `image` |
 | `wayshot` | `wayshot-app` | `waycapture-wayland`, `waycapture-kwin` | `clap`, `dialoguer`, `dirs`, `notify-rust`, `serde_json`, `toml`, `tracing-subscriber` |
-| `waypicker-core` | `waycapture-core` |  |  |
-| `waypicker-app` | `waypicker-core`, `waycapture-core`, `waycapture-wayland`, `waycapture-kwin` |  |  |
-| `waypicker` | `waypicker-app` | `waycapture-wayland`, `waycapture-kwin` | `clap`, `tracing-subscriber` |
-| `waycast-core` | `waycapture-core` |  |  |
-| `waycast-wayland` | `waycast-core`, `waycapture-wayland` | `waycapture-wayland` | `smithay-client-toolkit`, `wayland-client`, `wayland-protocols`, `wayland-protocols-plasma` |
-| `waycast-egl` | `waycast-core` |  | `r-egl` |
-| `waycast-vulkan` | `waycast-core` |  | `ash` |
-| `waycast-pipewire` | `waycast-core` |  | `pipewire` |
-| `waycast-app` | `waycast-core`, `waycast-wayland`, `waycast-egl`, `waycast-vulkan`, `waycast-pipewire` |  |  |
-| `waycast` | `waycast-app` | `waycapture-wayland`, `waycapture-kwin` | `clap`, `tracing-subscriber` |
-| `wayfreeze-wayland` | `waycapture-wayland` | `waycapture-wayland` | `smithay-client-toolkit`, `wayland-client`, `wayland-protocols`, `wayland-protocols-wlr` |
-| `wayfreeze-app` | `wayfreeze-wayland`, `waycapture-wayland`, `waycapture-kwin` |  |  |
-| `wayfreeze` | `wayfreeze-app` | `waycapture-wayland`, `waycapture-kwin` | `clap`, `tracing-subscriber` |
-| `waysip-core` | `waycapture-core` |  |  |
-| `waysip-gui-ui` | `waysip-core` |  | `parley`, `vello_cpu` |
-| `waysip-wayland` | `waysip-core`, `waycapture-wayland` | `waysip-wayland`, `waycapture-wayland` | `smithay-client-toolkit`, `wayland-client`, `wayland-protocols`, `wayland-protocols-misc`, `wayland-protocols-wlr` |
-| `waysip-app` | `waysip-core`, `waysip-gui-ui`, `waysip-wayland` | `waysip-wayland` |  |
-| `waysip` | `waysip-app` | `waysip-wayland` | `clap`, `tracing-subscriber` |
 <!-- crates:end -->
 
 - **Depends on**: the workspace crates a crate may use. **Tests also use**: what its

@@ -124,7 +124,13 @@ def main():
     if run.returncode != 0:
         sys.exit(f"cargo metadata failed:\n{run.stderr.strip()}")
     meta = json.loads(run.stdout)
-    workspace = {p["name"] for p in meta["packages"]}
+    members = {p["name"] for p in meta["packages"]}
+    # Crates the table names but another repository holds (a git dependency): their use is
+    # checked like a member's.
+    external = {
+        name for r in table.values() for name in r["deps"] | r["dev"]
+    } - table.keys() - restricted
+    workspace = members | external
     errors = []
     found = set()
 
@@ -133,14 +139,14 @@ def main():
         found.add(key)
         errors.append((key, message))
 
-    for crate in sorted(workspace - table.keys()):
+    for crate in sorted(members - table.keys()):
         errors.append((None, f"`{crate}` is in the workspace but not in the table"))
-    for crate in sorted(table.keys() - workspace):
+    for crate in sorted(table.keys() - members):
         violation(("missing", crate, None), f"`{crate}` is in the table but not in the workspace")
     for crate, rule in sorted(table.items()):
         for lib in sorted(rule["restricted"] - restricted):
             errors.append((None, f"`{crate}` lists `{lib}`, which isn't a restricted library"))
-        for name in sorted(rule["dev"] - table.keys() - restricted):
+        for name in sorted(rule["dev"] - table.keys() - restricted - external):
             errors.append(
                 (None, f"`{crate}`'s tests list `{name}`: neither a crate nor a restricted library")
             )
@@ -189,7 +195,7 @@ def main():
             print(f"  {e}")
         return 1
     note = f", {len(accepted)} exception(s)" if accepted else ""
-    print(f"{len(workspace)} crates follow {where}{note}")
+    print(f"{len(members)} crates follow {where}{note}")
     return 0
 
 

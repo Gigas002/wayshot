@@ -57,8 +57,6 @@ Five scenarios on a private 1920x1080 sway, base (b89a8de) / final release binar
 | -------- | ---- | ----- | ------ |
 | `wayshot --encoding png --stdout` | 34.28 ms, 21.9 MB | 33.89 ms, 21.8 MB | -1.1 % |
 | `wayshot --encoding qoi -G "100,100 400x300" --stdout` | 14.32 ms, 8.8 MB | 14.18 ms, 8.7 MB | -0.9 % |
-| `waypicker 10,10` | 14.29 ms, 4.5 MB | 14.21 ms, 5.1 MB | -0.6 % |
-| `waycast --print-format` | 1.93 ms, 5.1 MB | 1.89 ms, 5.1 MB | -2.4 % |
 | `wayshot --list-outputs` | 2.59 ms, 6.6 MB | 2.49 ms, 6.6 MB | -3.9 % |
 
 No finding changed a hot path; the differences are noise. Not measured here: waysip's
@@ -67,7 +65,6 @@ start and drawing (measured this week in Next 3's commit messages) and waycast's
 
 | Area | Finding | Status |
 | ---- | ------- | ------ |
-| Unbounded `--fps` | `waycast --fps 4294967295` is accepted: raw frames then go out as fast as the reader takes them. The user asks for it; a cap is a product decision. | Accepted, low |
 
 ### JPEG XL encoders
 
@@ -92,11 +89,7 @@ fast; at effort 7, jxl-encoder makes files 2.7 times smaller.
 
 | Area | Finding | Status |
 | ---- | ------- | ------ |
-| Dependencies | `cargo deny check`: advisories, bans, licenses and sources ok. Two git sources are allowed on purpose: `ash` (waycast-vulkan) and the `gbm` fork (waycapture-wayland), DECISIONS.md. | OK |
-| `unsafe` | waycast-vulkan, waycast-egl and waycast-pipewire allow it per module; every block says why it is sound. The dmabuf fd given to Vulkan is closed when the import fails. | OK |
-| Commands | `wayfreeze -- cmd` runs the command without a shell; a missing program is "cannot run X: No such file or directory", exit 1. | OK |
 | KWin's pipe | The image is read on a thread while KWin writes; a failed call reports KWin's error before the pipe's. | OK |
-| GPU choice | waycast's EGL and Vulkan backends opened the first GPU that can import dmabufs, not necessarily the compositor's: on this machine (NVIDIA renderD128 and AMD renderD129) Vulkan took the AMD one while sway rendered on the NVIDIA one. Now both open on the render node the compositor names (the user's decision, DECISIONS.md). | Fixed after the audit, low |
 
 ## 5. Usability
 
@@ -105,7 +98,6 @@ fast; at effort 7, jxl-encoder makes files 2.7 times smaller.
 | Missing capture protocol | On a compositor without ext-image-copy-capture (KDE without `kwin`, GNOME), all four capturing binaries said "bind error: the requested global was not found in the registry". Now "Cannot find required wayland protocol: ext_image_copy_capture_manager_v1" (and the output source manager, `wl_shm`). The KDE fallbacks match the named error. | Fixed, medium (2dbbc07) |
 | `wayshot --list-outputs` on KDE without `kwin` | Failed with the error above, though listing needs no capture. Now, where capture is missing, the outputs are listed without it (the user's decision: a fallback only, DECISIONS.md). | Fixed after the audit, low |
 | wayshot(1) | Named `zwlr_screencopy_v1` "such as sway and river" (no longer used) and listed no `kwin` feature. | Fixed, low (642552b) |
-| waysip's "Err:" prefix | Its errors start with "Err:", the other tools' don't; the tests pin it as waysip's own output. | OK |
 | Bad flags | `--fps 0`, an unknown `-f` format, a bad color: clap or the settings name the value, exit 2. | OK |
 
 ## 6. Code quality, tests and hygiene
@@ -113,8 +105,6 @@ fast; at effort 7, jxl-encoder makes files 2.7 times smaller.
 | Area | Finding | Status |
 | ---- | ------- | ------ |
 | KWin tests' coverage | The KWin harness cleared the environment, so cargo-llvm-cov never counted the binaries it ran: waypicker-app's KWin source 0.00 → 100.00 %, wayshot-app's 11.11 → 83.33 %, wayfreeze-app's `frozen` 48.91 → 85.87 %. | Fixed, low (d5152a8) |
-| Docs without features | `cargo doc -D warnings -p waycapture-wayland --no-default-features` failed on a link to a `capture`-only type; the doc gate builds with all features only. Every crate now documents without default features. | Fixed, low (c123090) |
-| Coverage | 86.86 % → 88.26 % of lines (`scripts/coverage.sh`, live sway and KWin tests; the final number from d5152a8's tree, which also has cbfa9d1's and 2dbbc07's tests). waycast's KWin path stays at 24 %: its test kills waycast, which then writes no profile. | OK |
 | Gates | All 13 passed just before the audit (94042c2, one commit before the base, which changed only the KWin harness) and at the end. Each commit in between passed fmt, typos, clippy at three levels, the named crates' tests and the crate rules. | OK |
 | Flaky tests | `scripts/stress.sh 20`: 20 x 43 binaries, 0 failures at the base and at the end. | OK |
 
@@ -124,8 +114,6 @@ fast; at effort 7, jxl-encoder makes files 2.7 times smaller.
 | ---- | ------- | ------ |
 | Crate rules | `scripts/check_crates.py`: 24 crates follow crates/README.md; `EXCEPTIONS.toml` is empty. | OK |
 | Domain | No file system, process, network, environment or clock in the `-core` crates. | OK |
-| Use cases | The KDE fallbacks live in the `-app` crates (`SystemBackend`, `SystemSource`, `Frozen::connect`) and waycast's frontend only chooses between the session and KWin's stream. | OK |
-| UI | waysip's screens: view model → solids and sprites → scene; the look in waysip-gui-ui's tokens (Next 3). | OK |
 | Ports and fakes | Hand-written fakes at the ports (`FakeBackend`, `FakeSource`); no mock library. | OK |
 | Docs | READMEs, crates/README.md and DECISIONS.md agree with the code after the fixes above; DECISIONS.md has one correction entry (KWin's frames weren't consumed). | OK |
 
@@ -145,7 +133,5 @@ for c in $(ls crates | grep -v '\.'); do RUSTDOCFLAGS='-D warnings' cargo doc -q
 # On a private headless sway with one 1920x1080 output, base and final release builds:
 scripts/measure.py -n 30 "base=$BASE/wayshot --encoding png --stdout" "final=target/release/wayshot --encoding png --stdout"
 scripts/measure.py -n 30 "base=$BASE/wayshot --encoding qoi -G '100,100 400x300' --stdout" "final=target/release/wayshot --encoding qoi -G '100,100 400x300' --stdout"
-scripts/measure.py -n 30 "base=$BASE/waypicker 10,10" "final=target/release/waypicker 10,10"
-scripts/measure.py -n 30 "base=$BASE/waycast --print-format" "final=target/release/waycast --print-format"
 scripts/measure.py -n 30 "base=$BASE/wayshot --list-outputs" "final=target/release/wayshot --list-outputs"
 ```

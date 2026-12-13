@@ -27,8 +27,6 @@ exceptions = [
     { allow = ["GPL-3.0-only", "GPL-3.0-or-later"], crate = "wayshot" },
     { allow = ["GPL-3.0-only", "GPL-3.0-or-later"], crate = "wayshot-core" },
     { allow = ["GPL-3.0-only", "GPL-3.0-or-later"], crate = "wayshot-app" },
-    { allow = ["GPL-3.0-only", "GPL-3.0-or-later"], crate = "waypicker-app" },
-    { allow = ["GPL-3.0-only", "GPL-3.0-or-later"], crate = "waypicker" },
     { allow = ["AGPL-3.0-only", "AGPL-3.0-or-later"], crate = "jxl-encoder" },
     { allow = ["AGPL-3.0-only", "AGPL-3.0-or-later"], crate = "jxl-encoder-simd" },
     # Optional jxl-libjxl backend: jpegxl-rs and jpegxl-sys are GPL-3.0-or-later.
@@ -49,8 +47,8 @@ unknown-registry = "deny"
 unknown-git = "deny"
 allow-registry = ["https://github.com/rust-lang/crates.io-index"]
 allow-git = [
-    # `ash` until a release with Vulkan 1.4 (waycast-vulkan).
-    "https://github.com/ash-rs/ash",
     # `gbm` on `drm` 0.15 until a crates.io release (waycapture-wayland).
     "https://github.com/alterization/g",
+    # The waycapture crates, from their own repository (crates/README.md).
+    "https://github.com/gigas002/waycapture",
 ]
