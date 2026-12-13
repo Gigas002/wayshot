@@ -2,7 +2,7 @@
 //! compositor has no ext-image-copy-capture.
 
 use image::DynamicImage;
-use waycapture_core::{LogicalRegion, OutputInfo};
+use waycapture_core::{EmbeddedRegion, LogicalRegion, OutputInfo};
 use waycapture_kwin::KWin;
 
 use wayshot_core::{Backend, Target, Toplevel};
@@ -60,6 +60,24 @@ fn bounds(outputs: &[OutputInfo]) -> Result<LogicalRegion, Error> {
     waycapture_core::bounding_box(&regions).map_err(|e| waycapture_wayland::Error::from(e).into())
 }
 
+/// `region` clipped to the outputs' bounding box, as the Wayland path does: KWin would
+/// return what lies beyond every output as transparent pixels (and allocate a mistyped
+/// `60000x60000`). A region that touches no output fails as it does there.
+fn clip(region: LogicalRegion, outputs: &[OutputInfo]) -> Result<LogicalRegion, Error> {
+    let on_no_output = || Error::from(waycapture_wayland::Error::RegionOnNoOutput(region));
+    let clipped = EmbeddedRegion::new(region, bounds(outputs)?)
+        .ok_or_else(on_no_output)?
+        .logical();
+    if outputs
+        .iter()
+        .any(|output| EmbeddedRegion::new(clipped, output.logical_region).is_some())
+    {
+        Ok(clipped)
+    } else {
+        Err(on_no_output())
+    }
+}
+
 impl Backend for KWinBackend {
     type Error = Error;
 
@@ -75,7 +93,10 @@ impl Backend for KWinBackend {
     fn capture(&mut self, target: &Target, cursor: bool) -> Result<DynamicImage, Error> {
         use waycapture_kwin::Target as KWinTarget;
         match target {
-            Target::Region(region) => self.shot(&KWinTarget::Area(region.inner), *region, cursor),
+            Target::Region(region) => {
+                let region = clip(*region, &self.outputs)?;
+                self.shot(&KWinTarget::Area(region.inner), region, cursor)
+            }
             Target::Output(name) => {
                 let output = self
                     .outputs

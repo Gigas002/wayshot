@@ -113,6 +113,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- wayshot on KWin (`kwin`): a `-G` region partly off the outputs is clipped to them, and one
+  on no output fails with "is on no output", as on other compositors; KWin padded the first
+  with transparent pixels and captured the second as a transparent image.
 - CI failed in every build job since waycast's PipeWire stream (5858f14 and later): the
   images lacked `libpipewire` (`libpipewire-0.3.pc`) and `clang` (bindgen). Every workflow
   that builds installs both; `deploy_waycapture.yml` also `libjxl`, now the default.
