@@ -46,7 +46,7 @@ jobs:
 
       - name: Install build and test dependencies
         run: |
-          pacman -Syu --noconfirm base-devel egl-wayland egl-gbm mesa wayland cairo pango fontconfig libjxl ttf-dejavu sway grim
+          pacman -Syu --noconfirm base-devel egl-wayland egl-gbm mesa wayland cairo pango fontconfig libjxl ttf-dejavu sway grim libpipewire clang
           # Arch sets cap_sys_nice=ep on /usr/bin/sway, which fails execve with EPERM
           # inside unprivileged Docker containers whose bounding set lacks CAP_SYS_NICE.
           cp /usr/bin/sway /usr/bin/sway.nocap && mv /usr/bin/sway.nocap /usr/bin/sway
@@ -79,7 +79,7 @@ jobs:
   #
   #     - name: Install build and test dependencies
   #       run: |
-  #         pacman -Syu --noconfirm base-devel egl-wayland egl-gbm mesa wayland cairo pango fontconfig libjxl ttf-dejavu sway grim
+  #         pacman -Syu --noconfirm base-devel egl-wayland egl-gbm mesa wayland cairo pango fontconfig libjxl ttf-dejavu sway grim libpipewire clang
   #         # Arch sets cap_sys_nice=ep on /usr/bin/sway, which fails execve with EPERM
   #         # inside unprivileged Docker containers whose bounding set lacks CAP_SYS_NICE.
   #         cp /usr/bin/sway /usr/bin/sway.nocap && mv /usr/bin/sway.nocap /usr/bin/sway

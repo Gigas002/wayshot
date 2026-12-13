@@ -304,6 +304,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- CI failed in every build job since waycast's PipeWire stream (5858f14 and later): the
+  images lacked `libpipewire` (`libpipewire-0.3.pc`) and `clang` (bindgen). Every workflow
+  that builds installs both; `deploy_waycapture.yml` also `libjxl`, now the default.
 - waycast's GPU read-back (`egl`, `vulkan`) opened the first GPU, not necessarily the
   compositor's: on a laptop with two, Vulkan took the AMD GPU while the compositor rendered
   on the NVIDIA one. It now opens the GPU the compositor names (the first one as before
