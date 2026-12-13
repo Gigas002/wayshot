@@ -104,9 +104,14 @@ cargo build --no-default-features --features logger
 | `completions`   | `--completions <SHELL>` flag, generate shell completion scripts     | clap_complete (+ nushell) |
 | `kwin`          | Capture on KDE through KWin's ScreenShot2 (no window list there)     | zbus                      |
 
-KWin may answer ScreenShot2 only to programs whose `.desktop` file grants it:
-`make install FEATURES=kwin` installs `crates/wayshot/data/wayshot.desktop` to
-`/usr/share/applications`.
+KWin may answer ScreenShot2 (and waycast's screencast) only to programs whose `.desktop`
+file grants it. With a `kwin` build, install each tool's file:
+
+```bash
+install -Dm644 crates/wayshot/data/wayshot.desktop /usr/share/applications/wayshot.desktop
+# likewise crates/waypicker/data/waypicker.desktop, crates/wayfreeze/data/wayfreeze.desktop
+# and crates/waycast/data/waycast.desktop for those tools
+```
 
 The JPEG XL encoders' speed and file sizes: [docs/AUDIT.md](docs/AUDIT.md) §3.
 

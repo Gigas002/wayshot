@@ -255,6 +255,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Removed
 
+- The Makefile: build with cargo; the README shows how to install the `.desktop` files that
+  `kwin` builds need.
 - The man pages (`wayshot(1)`, `wayshot(5)`, `wayshot(7)`), their scdoc build script and
   the `crates/wayshot/docs` link: `wayshot --help` and `examples/config.toml` remain.
 - waysip-gui-ui: `Frame`, `Label` and `Canvas::draw_frame`, the CPU-drawn frame of the
