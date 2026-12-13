@@ -2,7 +2,6 @@ target
 result
 *.profraw
 lcov*.info
-.direnv
 *.jpg
 *.jpeg
 *.png

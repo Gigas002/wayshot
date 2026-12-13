@@ -255,6 +255,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Removed
 
+- CONTRIBUTING.md, CODE_OF_CONDUCT.md and `.envrc` (direnv for a Nix flake that is gone),
+  left from the old repository.
 - The Makefile: build with cargo; the README shows how to install the `.desktop` files that
   `kwin` builds need.
 - The man pages (`wayshot(1)`, `wayshot(5)`, `wayshot(7)`), their scdoc build script and
