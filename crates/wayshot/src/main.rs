@@ -7,8 +7,6 @@
 
 mod app;
 mod cli;
-#[cfg(feature = "completions")]
-mod completions;
 mod config;
 mod error;
 mod listing;
@@ -29,14 +27,6 @@ use crate::settings::Settings;
 
 fn main() -> ExitCode {
     let cli = cli::Cli::parse();
-
-    #[cfg(feature = "completions")]
-    if let Some(shell) = cli.completions {
-        let stdout = io::stdout();
-        let mut out = BufWriter::new(stdout.lock());
-        completions::write_completions(shell, &mut out);
-        return ExitCode::SUCCESS;
-    }
 
     let file_config = match load_config(&cli) {
         Ok(cfg) => cfg,

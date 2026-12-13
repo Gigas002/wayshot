@@ -5,8 +5,6 @@ use thiserror::Error;
 use waysip_app::{Color, SelectionType, Style};
 
 use crate::cli::Cli;
-#[cfg(feature = "completions")]
-use crate::completions::Shell;
 use crate::format;
 
 #[cfg(test)]
@@ -45,9 +43,6 @@ impl Mode {
 pub(crate) enum Command {
     /// Select, and print it.
     Select(Box<Selection>),
-    /// Print a shell's completion script.
-    #[cfg(feature = "completions")]
-    Completions(Shell),
 }
 
 /// A selection to run and how to print it.
@@ -131,15 +126,6 @@ pub(crate) fn parse_aspect_ratio(value: &str) -> Result<(f64, f64), UsageError> 
 pub(crate) fn resolve(cli: &Cli) -> Result<Settings, UsageError> {
     #[cfg(feature = "logger")]
     let log_level = cli.log_level.unwrap_or(tracing::Level::INFO);
-
-    #[cfg(feature = "completions")]
-    if let Some(shell) = cli.completions {
-        return Ok(Settings {
-            command: Command::Completions(shell),
-            #[cfg(feature = "logger")]
-            log_level,
-        });
-    }
 
     let defaults = Style::default();
     let mut style = Style {

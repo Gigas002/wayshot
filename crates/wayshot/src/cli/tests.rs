@@ -268,13 +268,9 @@ fn help_and_version_are_recognized() {
     assert!(parse(&["--version"]).is_err());
 }
 
-#[cfg(feature = "completions")]
 #[test]
-fn completions_flag_parses_shell_and_is_exclusive() {
-    let cli = parse(&["--completions", "fish"]).unwrap();
-    assert!(matches!(cli.completions, Some(super::Shell::Fish)));
-    assert!(parse(&["--completions", "fish", "--cursor"]).is_err());
-    assert!(parse(&["--completions", "not-a-shell"]).is_err());
+fn completions_are_no_flag() {
+    assert!(parse(&["--completions", "fish"]).is_err());
 }
 
 #[test]

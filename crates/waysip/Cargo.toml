@@ -18,13 +18,9 @@ default = ["logger"]
 # Initialises the tracing subscriber and exposes the `--log-level` CLI flag.
 # Disable to suppress all stderr log output entirely.
 logger = ["dep:tracing", "dep:tracing-subscriber"]
-# Adds `--completions <SHELL>` for generating shell completion scripts.
-completions = ["dep:clap_complete", "dep:clap_complete_nushell"]
 
 [dependencies]
 clap.workspace = true
-clap_complete = { workspace = true, optional = true }
-clap_complete_nushell = { workspace = true, optional = true }
 thiserror.workspace = true
 waysip-app.workspace = true
 tracing = { version = "0.1", default-features = false, features = ["std"], optional = true }

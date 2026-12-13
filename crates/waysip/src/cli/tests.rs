@@ -1,6 +1,4 @@
 use super::*;
-#[cfg(feature = "completions")]
-use crate::completions::Shell;
 use clap::Parser;
 #[cfg(feature = "logger")]
 use tracing::Level;
@@ -84,17 +82,9 @@ fn log_level_parses() {
     assert_eq!(cli.log_level, Some(Level::DEBUG));
 }
 
-#[cfg(feature = "completions")]
 #[test]
-fn completions_flag_parses_shell() {
-    let cli = parse(&["--completions", "bash"]).unwrap();
-    assert!(matches!(cli.completions, Some(Shell::Bash)));
-}
-
-#[cfg(feature = "completions")]
-#[test]
-fn completions_is_exclusive() {
-    assert!(parse(&["--completions", "bash", "-p"]).is_err());
+fn completions_are_no_flag() {
+    assert!(parse(&["--completions", "bash"]).is_err());
 }
 
 #[test]

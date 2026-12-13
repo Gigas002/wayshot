@@ -223,13 +223,3 @@ fn a_closed_stdout_is_not_an_error() {
     let result = run(&settings(&[]), no_stdin(), &mut fake, &mut Closed);
     assert!(result.is_ok());
 }
-
-#[cfg(feature = "completions")]
-#[test]
-fn completions_print_without_selecting() {
-    let mut fake = FakeCompositor::selecting(None);
-    let (result, out) = run_with(&["--completions", "bash"], no_stdin(), &mut fake);
-    result.unwrap();
-    assert!(out.contains("waysip"));
-    assert!(fake.asked.is_empty());
-}

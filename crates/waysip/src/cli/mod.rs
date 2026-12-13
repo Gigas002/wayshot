@@ -12,9 +12,6 @@ use clap::{
     },
 };
 
-#[cfg(feature = "completions")]
-use crate::completions::Shell;
-
 #[cfg(test)]
 mod tests;
 
@@ -30,13 +27,6 @@ fn get_styles() -> Styles {
 #[derive(Parser)]
 #[command(version, about, styles=get_styles())]
 pub struct Cli {
-    // ─── Shell completions ────────────────────────────────────────────────────
-    /// Generate shell completions and print to stdout.
-    /// Example: waysip --completions fish | source
-    #[cfg(feature = "completions")]
-    #[arg(long, value_name = "SHELL", exclusive = true, verbatim_doc_comment)]
-    pub completions: Option<Shell>,
-
     // ─── Colors ───────────────────────────────────────────────────────────────
     /// Set background color.
     #[arg(short = 'b', value_name = "#rrggbbaa/rrggbbaa")]

@@ -100,7 +100,7 @@ flowchart TD
 | `waycapture-kwin` | The capture port on KDE: KWin's `org.kde.KWin.ScreenShot2` over D-Bus (screens, areas, the active window), the image read from its pipe. KWin answers only installed programs whose `.desktop` file has `X-KDE-DBUS-Restricted-Interfaces=org.kde.KWin.ScreenShot2`: binaries built with `kwin` ship one | Wayland, encoding |
 | `wayshot-core` | Encoding formats and their codecs (JPEG XL: libjxl with `jxl-libjxl`, the default, or jxl-encoder with `jxl`; libjxl wins if both are on), the format from a file extension, encoder options, file name formats | IO, Wayland |
 | `wayshot-app` | A capture request → frames → image → encoded bytes → `Write` | CLI, config |
-| `wayshot` | CLI, config, listing, notifications, completions; the region from `-G`; file and stdout (`--stdout`) outputs | Selection, freezing, the clipboard |
+| `wayshot` | CLI, config, listing, notifications; the region from `-G`; file and stdout (`--stdout`) outputs | Selection, freezing, the clipboard |
 | `waypicker-core` | The color type, its output formats, conversions | IO, Wayland |
 | `waypicker-app` | The color of the pixel at a point | CLI |
 | `waypicker` | Takes the point as an argument, prints the color | Selection, freezing |
@@ -160,25 +160,25 @@ workspace) and shipped as `LICENSE` in its folder, so it can move to its own rep
 | `waycapture-kwin` | `waycapture-core` | `waycapture-kwin` | `zbus` |
 | `wayshot-core` | `waycapture-core` |  | `image`, `jpegxl-rs`, `jxl-encoder` |
 | `wayshot-app` | `wayshot-core`, `waycapture-core`, `waycapture-wayland`, `waycapture-kwin` |  | `image` |
-| `wayshot` | `wayshot-app` | `waycapture-wayland`, `waycapture-kwin` | `clap`, `clap_complete`, `clap_complete_nushell`, `dialoguer`, `dirs`, `notify-rust`, `serde_json`, `toml`, `tracing-subscriber` |
+| `wayshot` | `wayshot-app` | `waycapture-wayland`, `waycapture-kwin` | `clap`, `dialoguer`, `dirs`, `notify-rust`, `serde_json`, `toml`, `tracing-subscriber` |
 | `waypicker-core` | `waycapture-core` |  |  |
 | `waypicker-app` | `waypicker-core`, `waycapture-core`, `waycapture-wayland`, `waycapture-kwin` |  |  |
-| `waypicker` | `waypicker-app` | `waycapture-wayland`, `waycapture-kwin` | `clap`, `clap_complete`, `clap_complete_nushell`, `tracing-subscriber` |
+| `waypicker` | `waypicker-app` | `waycapture-wayland`, `waycapture-kwin` | `clap`, `tracing-subscriber` |
 | `waycast-core` | `waycapture-core` |  |  |
 | `waycast-wayland` | `waycast-core`, `waycapture-wayland` | `waycapture-wayland` | `smithay-client-toolkit`, `wayland-client`, `wayland-protocols`, `wayland-protocols-plasma` |
 | `waycast-egl` | `waycast-core` |  | `r-egl` |
 | `waycast-vulkan` | `waycast-core` |  | `ash` |
 | `waycast-pipewire` | `waycast-core` |  | `pipewire` |
 | `waycast-app` | `waycast-core`, `waycast-wayland`, `waycast-egl`, `waycast-vulkan`, `waycast-pipewire` |  |  |
-| `waycast` | `waycast-app` | `waycapture-wayland`, `waycapture-kwin` | `clap`, `clap_complete`, `clap_complete_nushell`, `tracing-subscriber` |
+| `waycast` | `waycast-app` | `waycapture-wayland`, `waycapture-kwin` | `clap`, `tracing-subscriber` |
 | `wayfreeze-wayland` | `waycapture-wayland` | `waycapture-wayland` | `smithay-client-toolkit`, `wayland-client`, `wayland-protocols`, `wayland-protocols-wlr` |
 | `wayfreeze-app` | `wayfreeze-wayland`, `waycapture-wayland`, `waycapture-kwin` |  |  |
-| `wayfreeze` | `wayfreeze-app` | `waycapture-wayland`, `waycapture-kwin` | `clap`, `clap_complete`, `clap_complete_nushell`, `tracing-subscriber` |
+| `wayfreeze` | `wayfreeze-app` | `waycapture-wayland`, `waycapture-kwin` | `clap`, `tracing-subscriber` |
 | `waysip-core` | `waycapture-core` |  |  |
 | `waysip-gui-ui` | `waysip-core` |  | `parley`, `vello_cpu` |
 | `waysip-wayland` | `waysip-core`, `waycapture-wayland` | `waysip-wayland`, `waycapture-wayland` | `smithay-client-toolkit`, `wayland-client`, `wayland-protocols`, `wayland-protocols-misc`, `wayland-protocols-wlr` |
 | `waysip-app` | `waysip-core`, `waysip-gui-ui`, `waysip-wayland` | `waysip-wayland` |  |
-| `waysip` | `waysip-app` | `waysip-wayland` | `clap`, `clap_complete`, `clap_complete_nushell`, `tracing-subscriber` |
+| `waysip` | `waysip-app` | `waysip-wayland` | `clap`, `tracing-subscriber` |
 <!-- crates:end -->
 
 - **Depends on**: the workspace crates a crate may use. **Tests also use**: what its
@@ -187,7 +187,7 @@ workspace) and shipped as `LICENSE` in its folder, so it can move to its own rep
   format or a backend; each may appear only in the crates that list it. Every other library
   is free to use by the rules of ARCHITECTURE.md §10. The restricted libraries:
   <!-- restricted:begin -->
-  `ash`, `clap`, `clap_complete`, `clap_complete_nushell`, `dialoguer`, `dirs`, `drm`, `gbm`, `gl`, `image`, `jpegxl-rs`, `jxl-encoder`, `notify-rust`, `parley`, `pipewire`, `r-egl`, `r-egl-wayland`, `serde_json`, `smithay-client-toolkit`, `toml`, `tracing-subscriber`, `vello_cpu`, `wayland-backend`, `wayland-client`, `wayland-protocols`, `wayland-protocols-misc`, `wayland-protocols-plasma`, `wayland-protocols-wlr`, `zbus`
+  `ash`, `clap`, `dialoguer`, `dirs`, `drm`, `gbm`, `gl`, `image`, `jpegxl-rs`, `jxl-encoder`, `notify-rust`, `parley`, `pipewire`, `r-egl`, `r-egl-wayland`, `serde_json`, `smithay-client-toolkit`, `toml`, `tracing-subscriber`, `vello_cpu`, `wayland-backend`, `wayland-client`, `wayland-protocols`, `wayland-protocols-misc`, `wayland-protocols-plasma`, `wayland-protocols-wlr`, `zbus`
   <!-- restricted:end -->
 - The table lists what is allowed, not what is used.
 - [EXCEPTIONS.toml](EXCEPTIONS.toml) lists where the code doesn't follow these rules yet;

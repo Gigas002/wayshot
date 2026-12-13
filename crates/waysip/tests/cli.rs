@@ -1,5 +1,5 @@
 //! The waysip binary without a compositor: exit codes and messages for bad usage, `-r`'s
-//! stdin, completions, and a missing compositor. Each run has a temp `HOME` and runtime
+//! stdin, and a missing compositor. Each run has a temp `HOME` and runtime
 //! directory and no `WAYLAND_DISPLAY`, so it can't reach a desktop.
 
 use std::io::Write as _;
@@ -146,11 +146,9 @@ fn help_and_version_exit_0() {
     assert!(text(&out.stdout).starts_with("waysip "));
 }
 
-#[cfg(feature = "completions")]
 #[test]
-fn completions_print_a_script() {
+fn completions_are_an_unknown_flag() {
     let out = waysip(&["--completions", "fish"], b"");
-    assert!(out.status.success(), "{}", text(&out.stderr));
-    assert!(text(&out.stdout).contains("complete -c waysip"));
-    assert_eq!(text(&out.stderr), "");
+    assert_eq!(out.status.code(), Some(2));
+    assert!(text(&out.stderr).contains("unexpected argument '--completions'"));
 }

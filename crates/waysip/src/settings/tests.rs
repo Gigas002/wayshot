@@ -7,11 +7,8 @@ fn resolve_args(args: &[&str]) -> Result<Settings, UsageError> {
 }
 
 fn selection(args: &[&str]) -> Selection {
-    match resolve_args(args).unwrap().command {
-        Command::Select(selection) => *selection,
-        #[cfg(feature = "completions")]
-        Command::Completions(_) => panic!("{args:?}"),
-    }
+    let Command::Select(selection) = resolve_args(args).unwrap().command;
+    *selection
 }
 
 #[test]
@@ -169,13 +166,6 @@ fn colours_are_checked_before_the_aspect_ratio() {
 fn aspect_ratios() {
     assert_eq!(parse_aspect_ratio("16:9"), Ok((16.0, 9.0)));
     assert_eq!(parse_aspect_ratio("1:2:3"), Err(UsageError::AspectFormat));
-}
-
-#[cfg(feature = "completions")]
-#[test]
-fn completions_are_a_command_of_their_own() {
-    let settings = resolve_args(&["--completions", "fish"]).unwrap();
-    assert_eq!(settings.command, Command::Completions(Shell::Fish));
 }
 
 #[cfg(feature = "logger")]

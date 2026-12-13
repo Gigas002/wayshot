@@ -1,4 +1,4 @@
-//! The application: completions, or a selection printed in its format. The compositor is
+//! The application: a selection printed in its format. The compositor is
 //! a port ([`Compositor`]), stdin and the outputs are given, so tests run it without a
 //! process or a display.
 
@@ -101,18 +101,7 @@ pub(crate) fn run<R: Read>(
     compositor: &mut impl Compositor,
     out: &mut impl Write,
 ) -> Result<(), AppError> {
-    #[cfg_attr(
-        not(feature = "completions"),
-        allow(clippy::infallible_destructuring_match)
-    )]
-    let selection = match &settings.command {
-        #[cfg(feature = "completions")]
-        Command::Completions(shell) => {
-            crate::completions::write(*shell, out);
-            return Ok(());
-        }
-        Command::Select(selection) => selection,
-    };
+    let Command::Select(selection) = &settings.command;
     let boxes = match selection.mode {
         Mode::Boxes => Some(read_boxes(stdin)?),
         _ => None,

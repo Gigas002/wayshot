@@ -64,23 +64,12 @@ Pick a hex color code, with [waypicker](./crates/waypicker):
 waysip -p | waypicker -f hex
 ```
 
-Shell completions:
-
-```bash
-wayshot --completions fish | source
-wayshot --completions zsh > ~/.zfunc/_wayshot
-wayshot --completions bash > /etc/bash_completion.d/wayshot
-wayshot --completions elvish >> ~/.config/elvish/rc.elv
-wayshot --completions pwsh >> $PROFILE
-wayshot --completions nushell | save -f ~/.config/nushell/completions/wayshot.nu
-```
-
 # Optional features
 
 The default build has `jpeg`, `webp`, `jxl-libjxl` and `logger`. Add others, or build a smaller set:
 
 ```bash
-cargo build --features avif,notifications,completions
+cargo build --features avif,notifications
 cargo build --no-default-features --features logger
 ```
 
@@ -95,7 +84,6 @@ cargo build --no-default-features --features logger
 | `jxl`           | JPEG-XL encoding through jxl-encoder (`jxl-libjxl` wins if both on) | `jxl-encoder`             |
 | `logger`        | `--log-level` flag, tracing output to stderr                        | tracing-subscriber        |
 | `notifications` | Desktop notifications after each capture; configurable click action | notify-rust, libc         |
-| `completions`   | `--completions <SHELL>` flag, generate shell completion scripts     | clap_complete (+ nushell) |
 | `kwin`          | Capture on KDE through KWin's ScreenShot2 (no window list there)     | zbus                      |
 
 KWin may answer ScreenShot2 (and waycast's screencast) only to programs whose `.desktop`

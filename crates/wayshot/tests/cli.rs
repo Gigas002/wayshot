@@ -43,12 +43,11 @@ fn help_and_version_exit_0() {
     assert!(String::from_utf8_lossy(&out.stdout).starts_with("wayshot "));
 }
 
-#[cfg(feature = "completions")]
 #[test]
-fn completions_print_without_compositor() {
+fn completions_are_an_unknown_flag() {
     let out = wayshot(&["--completions", "bash"]);
-    assert!(out.status.success());
-    assert!(String::from_utf8_lossy(&out.stdout).contains("wayshot"));
+    assert_eq!(out.status.code(), Some(2));
+    assert!(String::from_utf8_lossy(&out.stderr).contains("unexpected argument '--completions'"));
 }
 
 #[test]

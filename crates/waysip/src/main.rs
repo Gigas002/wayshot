@@ -6,8 +6,6 @@
 mod app;
 mod boxes;
 mod cli;
-#[cfg(feature = "completions")]
-mod completions;
 mod format;
 #[cfg(feature = "logger")]
 mod logger;

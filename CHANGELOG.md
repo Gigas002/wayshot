@@ -255,6 +255,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Removed
 
+- The `completions` feature (`--completions <SHELL>`) of wayshot and waysip, with
+  `clap_complete` and `clap_complete_nushell`; `--completions` is now an unknown flag (exit 2).
 - The README's packaging badge and its portal integration, installation, support and
   thanks sections.
 - CONTRIBUTING.md, CODE_OF_CONDUCT.md and `.envrc` (direnv for a Nix flake that is gone),

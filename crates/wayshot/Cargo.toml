@@ -43,9 +43,6 @@ logger = ["dep:tracing-subscriber"]
 # Pulls in: notify-rust, libc
 notifications = ["dep:notify-rust", "dep:libc"]
 
-# Adds the --completions <SHELL> CLI flag for generating shell completion scripts.
-# Pulls in: clap_complete, clap_complete_nushell
-completions = ["dep:clap_complete", "dep:clap_complete_nushell"]
 
 # Captures on KDE through KWin's ScreenShot2 when the compositor lacks ext-image-copy-capture.
 # KWin may answer only programs with a .desktop file granting it: install
@@ -60,8 +57,6 @@ tracing-subscriber = { workspace = true, optional = true }
 wayshot-app.workspace = true
 
 clap.workspace = true
-clap_complete = { workspace = true, optional = true }
-clap_complete_nushell = { workspace = true, optional = true }
 
 dialoguer.workspace = true
 jiff.workspace = true
