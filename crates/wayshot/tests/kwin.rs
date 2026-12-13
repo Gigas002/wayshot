@@ -82,3 +82,24 @@ fn without_kwin_it_names_the_protocol_kde_lacks() {
         "error: Cannot find required wayland protocol: ext_image_copy_capture_manager_v1\n"
     );
 }
+
+#[cfg(not(feature = "kwin"))]
+#[test]
+fn without_kwin_it_still_lists_the_outputs() {
+    let kwin = kwin_or_skip!();
+    let out = kwin
+        .command(env!("CARGO_BIN_EXE_wayshot"))
+        .arg("--list-outputs")
+        .output()
+        .expect("run wayshot");
+    // It failed like a capture: "Cannot find required wayland protocol: ...".
+    assert!(
+        out.status.success(),
+        "{}",
+        String::from_utf8_lossy(&out.stderr)
+    );
+    assert_eq!(
+        String::from_utf8_lossy(&out.stdout),
+        format!("{}\n", waycapture_kwin::testing::OUTPUT.0)
+    );
+}

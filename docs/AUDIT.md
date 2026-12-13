@@ -84,7 +84,7 @@ start and drawing (measured this week in Next 3's commit messages), the JPEG XL 
 | Area | Finding | Status |
 | ---- | ------- | ------ |
 | Missing capture protocol | On a compositor without ext-image-copy-capture (KDE without `kwin`, GNOME), all four capturing binaries said "bind error: the requested global was not found in the registry". Now "Cannot find required wayland protocol: ext_image_copy_capture_manager_v1" (and the output source manager, `wl_shm`). The KDE fallbacks match the named error. | Fixed, medium (2dbbc07) |
-| `wayshot --list-outputs` on KDE without `kwin` | Fails with the error above, though listing needs no capture. Built with `kwin` it lists. | Accepted, low |
+| `wayshot --list-outputs` on KDE without `kwin` | Failed with the error above, though listing needs no capture. Now, where capture is missing, the outputs are listed without it (the user's decision: a fallback only, DECISIONS.md). | Fixed after the audit, low |
 | wayshot(1) | Named `zwlr_screencopy_v1` "such as sway and river" (no longer used) and listed no `kwin` feature. | Fixed, low (642552b) |
 | waysip's "Err:" prefix | Its errors start with "Err:", the other tools' don't; the tests pin it as waysip's own output. | OK |
 | Bad flags | `--fps 0`, an unknown `-f` format, a bad color: clap or the settings name the value, exit 2. | OK |
@@ -117,9 +117,6 @@ start and drawing (measured this week in Next 3's commit messages), the JPEG XL 
   and give `EglBackend` the same (EGL_EXT_device_drm). Matters only on machines with two
   GPUs and a compositor without shared memory.
 - **A cap on `--fps`**: decided against (DECISIONS.md, 2026-12-13).
-- **Listing outputs without capture** (`wayshot --list-outputs` on a compositor without
-  ext-image-copy-capture): `list_outputs` could serve the listing commands; small, but
-  a change of the backend's shape.
 - **KWin, not tried live**: a real Plasma session (the `.desktop` grants), and frames from
   KWin's screencast node (no consumer test).
 

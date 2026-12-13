@@ -285,6 +285,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- `wayshot --list-outputs` (and `-json`, `-info`) failed on a compositor without
+  ext-image-copy-capture (GNOME, KDE without `kwin`); they now list the outputs there.
 - waycapture-wayland's docs built without `capture` had a broken link (`cargo doc` with
   `-D warnings` failed).
 - wayshot(1) named zwlr_screencopy_v1 ("such as sway and river"), which wayshot no longer

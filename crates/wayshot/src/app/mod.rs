@@ -128,8 +128,16 @@ pub(crate) fn run(
 }
 
 /// Connects to the active Wayland compositor and runs `settings` against [`WaylandBackend`].
+///
+/// Listing outputs needs no capture: where the compositor has none, the outputs are listed
+/// all the same.
 pub(crate) fn run_live(settings: &Settings, out: &mut impl Write) -> Result<(), AppError> {
-    let mut backend = WaylandBackend::connect()?;
+    let mut backend = match settings.command {
+        Command::ListOutputs | Command::ListOutputsInfo | Command::ListOutputsJson => {
+            WaylandBackend::connect_for_outputs()?
+        }
+        _ => WaylandBackend::connect()?,
+    };
     run(settings, &mut backend, out)
 }
 
@@ -143,6 +151,12 @@ impl WaylandBackend {
     pub(crate) fn connect() -> Result<Self, AppError> {
         Ok(Self {
             app: wayshot_app::SystemBackend::connect()?,
+        })
+    }
+
+    pub(crate) fn connect_for_outputs() -> Result<Self, AppError> {
+        Ok(Self {
+            app: wayshot_app::SystemBackend::connect_for_outputs()?,
         })
     }
 

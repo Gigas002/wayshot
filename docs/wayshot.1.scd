@@ -33,7 +33,8 @@ Wayshot - Screenshot tool for Wayland compositors implementing ext-image-copy-ca
 ## Query (print info, then exit — no screenshot is taken)
 
 *-l*, *--list-outputs*
-	List all connected output names.
+	List all connected output names. The three output listings work on any compositor
+	with xdg-output, even one wayshot can't capture on.
 
 *--list-outputs-json*
 	List all connected outputs with their name, description, size, and position
