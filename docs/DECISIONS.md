@@ -628,3 +628,26 @@ waycast's `shared_memory_frames_reach_a_pipewire_consumer` timing out waiting (1
 GStreamer's port: tests that ran 1-2 s took 90-130 s. The slot pool is the harnesses'
 load limit; it must count every compositor. Gates and stress were green before KWin tests
 existed (20 x 37 binaries).
+
+## 2026-12-13 The audit's open questions (docs/AUDIT.md §8)
+
+**Decisions** (the user's, in a QA after the audit):
+
+- **waycast uses the compositor's GPU.** The EGL and Vulkan backends will open the render
+  node the compositor names (linux-dmabuf feedback), exposed from `WayshotConnection`,
+  instead of the first GPU that imports dmabufs. **Why**: on a machine with two GPUs the
+  first one can be the wrong one; the user preferred correctness over a `--gpu` override
+  or a documented limitation.
+- **`-G` is clipped to the bounding box of all outputs.** A region across monitors and
+  the gaps between monitors stay as before; only the part outside every output (always
+  transparent) is cut. **Why**: a hand-typed `-G '0,0 60000x60000'` allocated ~14 GB;
+  grim clips the same way. Trade-off accepted: a region hanging off the desktop's edge
+  comes out smaller than asked.
+- **No cap on waycast's `--fps`.** **Why**: the user asks for it explicitly; high rates are
+  legitimate for testing, and nothing breaks.
+- **`--list-outputs` falls back to `list_outputs`.** Listing stays on the capture
+  connection; only when ext-image-copy-capture is missing does wayshot list through
+  `waycapture_wayland::list_outputs` (plain outputs). **Why**: the user wanted it as a
+  fallback, not a second path for every compositor.
+- **Next 8 (splitting the repository) waits** until these are done and the branch is
+  reviewed and pushed.
