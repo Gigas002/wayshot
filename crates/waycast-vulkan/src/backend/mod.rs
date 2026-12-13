@@ -9,7 +9,7 @@
 
 use std::ffi::CStr;
 use std::os::fd::{AsRawFd, BorrowedFd, IntoRawFd};
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 use ash::vk;
 use ash::vk::TaggedStructure as _;
@@ -41,18 +41,23 @@ pub struct VulkanBackend {
     pool: vk::CommandPool,
     commands: vk::CommandBuffer,
     fence: vk::Fence,
+    render_node: Option<PathBuf>,
 }
 
 impl std::fmt::Debug for VulkanBackend {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.debug_struct("VulkanBackend")
             .field("family", &self.family)
+            .field("render_node", &self.render_node)
             .finish_non_exhaustive()
     }
 }
 
-/// A render node's device number, as `(major, minor)`.
-fn device_number(node: &Path) -> Result<(i64, i64), Error> {
+/// A device number, as `(major, minor)`.
+type DeviceNumber = (i64, i64);
+
+/// A render node's device number.
+fn device_number(node: &Path) -> Result<DeviceNumber, Error> {
     use std::os::unix::fs::MetadataExt;
     let rdev = std::fs::metadata(node)
         .map_err(|e| Error::NoDevice(format!(" at {}: {e}", node.display())))?
@@ -61,6 +66,20 @@ fn device_number(node: &Path) -> Result<(i64, i64), Error> {
     let major = ((rdev >> 32) & 0xffff_f000) | ((rdev >> 8) & 0x0000_0fff);
     let minor = ((rdev >> 12) & 0xffff_ff00) | (rdev & 0x0000_00ff);
     Ok((major as i64, minor as i64))
+}
+
+/// The render node in `/dev/dri` numbered `number`.
+fn render_node_path(number: DeviceNumber) -> Option<PathBuf> {
+    std::fs::read_dir("/dev/dri")
+        .ok()?
+        .filter_map(Result::ok)
+        .map(|entry| entry.path())
+        .filter(|path| {
+            path.file_name()
+                .and_then(|name| name.to_str())
+                .is_some_and(|name| name.starts_with("renderD"))
+        })
+        .find(|path| device_number(path).is_ok_and(|n| n == number))
 }
 
 impl VulkanBackend {
@@ -83,6 +102,12 @@ impl VulkanBackend {
     /// can't import dmabufs.
     pub fn for_render_node(node: &Path) -> Result<Self, Error> {
         Self::make(Some(device_number(node)?))
+    }
+
+    /// The render node of the GPU this backend is on, when Vulkan names it
+    /// (`VK_EXT_physical_device_drm`) and it is in `/dev/dri`.
+    pub fn render_node(&self) -> Option<&Path> {
+        self.render_node.as_deref()
     }
 
     fn make(node: Option<(i64, i64)>) -> Result<Self, Error> {
@@ -110,11 +135,12 @@ impl VulkanBackend {
         }
     }
 
-    /// The physical device to use, and a queue family on it with transfers.
+    /// The physical device to use, a queue family on it with transfers, and its render
+    /// node's device number when Vulkan names it.
     fn pick(
         instance: &ash::Instance,
         node: Option<(i64, i64)>,
-    ) -> Result<(vk::PhysicalDevice, u32), Error> {
+    ) -> Result<(vk::PhysicalDevice, u32, Option<DeviceNumber>), Error> {
         // SAFETY: the instance is alive.
         let devices = unsafe { instance.enumerate_physical_devices() }
             .map_err(vulkan("vkEnumeratePhysicalDevices"))?;
@@ -133,19 +159,18 @@ impl VulkanBackend {
             if !EXTENSIONS.iter().all(|name| has(name)) {
                 continue;
             }
-            if let Some((major, minor)) = node {
-                if !has(ash::ext::physical_device_drm::NAME) {
-                    continue;
-                }
-                let mut drm = vk::PhysicalDeviceDrmPropertiesEXT::default();
-                let mut properties = vk::PhysicalDeviceProperties2::default().push(&mut drm);
-                // SAFETY: `device` came from this instance; the chain lives through the call.
-                unsafe { instance.get_physical_device_properties2(device, &mut properties) };
-                if drm.has_render == vk::FALSE
-                    || (drm.render_major, drm.render_minor) != (major, minor)
-                {
-                    continue;
-                }
+            let render = has(ash::ext::physical_device_drm::NAME)
+                .then(|| {
+                    let mut drm = vk::PhysicalDeviceDrmPropertiesEXT::default();
+                    let mut properties = vk::PhysicalDeviceProperties2::default().push(&mut drm);
+                    // SAFETY: `device` came from this instance; the chain lives through the
+                    // call.
+                    unsafe { instance.get_physical_device_properties2(device, &mut properties) };
+                    (drm.has_render != vk::FALSE).then_some((drm.render_major, drm.render_minor))
+                })
+                .flatten();
+            if node.is_some() && render != node {
+                continue;
             }
             // SAFETY: `device` came from this instance.
             let families = unsafe { instance.get_physical_device_queue_family_properties(device) };
@@ -155,7 +180,7 @@ impl VulkanBackend {
                 .iter()
                 .position(|f| f.queue_flags.intersects(transfer) && f.queue_count > 0)
             {
-                return Ok((device, family as u32));
+                return Ok((device, family as u32, render));
             }
         }
         Err(Error::NoDevice(match node {
@@ -169,7 +194,7 @@ impl VulkanBackend {
         instance: ash::Instance,
         node: Option<(i64, i64)>,
     ) -> Result<Self, Error> {
-        let (physical, family) = Self::pick(&instance, node)?;
+        let (physical, family, render) = Self::pick(&instance, node)?;
         let priorities = [1.0];
         let queues = [vk::DeviceQueueCreateInfo::default()
             .queue_family_index(family)
@@ -242,6 +267,7 @@ impl VulkanBackend {
             pool,
             commands,
             fence,
+            render_node: render.and_then(render_node_path),
         })
     }
 

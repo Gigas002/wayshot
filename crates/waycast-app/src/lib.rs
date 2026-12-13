@@ -2,10 +2,17 @@
 //! is needed, to a sink.
 
 mod error;
+mod gpu;
 mod raw;
 mod stream;
 
 pub use error::Error;
+#[cfg(feature = "dmabuf")]
+pub use gpu::compositor_render_node;
+#[cfg(feature = "egl")]
+pub use gpu::egl_backend;
+#[cfg(feature = "vulkan")]
+pub use gpu::vulkan_backend;
 pub use raw::{NoGpu, RawSink};
 pub use stream::{Request, connect, raw_stream_format, stream};
 pub use waycast_core::{

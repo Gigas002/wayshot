@@ -69,7 +69,7 @@ pub(crate) fn run(cli: &Cli, out: &mut impl Write) -> Result<(), RunError> {
         return stream(&mut capture, &request, &mut sink).map_err(boxed);
     }
     let out = BufWriter::with_capacity(RAW_BUFFER, out);
-    let ended = match gpu() {
+    let ended = match gpu(&mut capture) {
         Some(gpu) => stream(&mut capture, &request, &mut RawSink::with_gpu(out, gpu)),
         None => stream(&mut capture, &request, &mut RawSink::new(out)),
     };
@@ -99,20 +99,22 @@ fn boxed<E: std::error::Error + Send + Sync + 'static>(e: E) -> RunError {
     RunError::Stream(Box::new(e))
 }
 
-/// A GPU to read back dmabufs with, when built with `egl` and one opens.
+/// The GPU to read back dmabufs with, when built with `egl` and one opens: the
+/// compositor's.
 #[cfg(feature = "egl")]
-fn gpu() -> Option<waycast_app::EglBackend> {
-    waycast_app::EglBackend::new().ok()
+fn gpu(capture: &mut waycast_app::WayshotConnection) -> Option<waycast_app::EglBackend> {
+    waycast_app::egl_backend(waycast_app::compositor_render_node(capture).as_deref()).ok()
 }
 
-/// A GPU to read back dmabufs with, when built with `vulkan` (and not `egl`) and one opens.
+/// The GPU to read back dmabufs with, when built with `vulkan` (and not `egl`) and one
+/// opens: the compositor's.
 #[cfg(all(feature = "vulkan", not(feature = "egl")))]
-fn gpu() -> Option<waycast_app::VulkanBackend> {
-    waycast_app::VulkanBackend::new().ok()
+fn gpu(capture: &mut waycast_app::WayshotConnection) -> Option<waycast_app::VulkanBackend> {
+    waycast_app::vulkan_backend(waycast_app::compositor_render_node(capture).as_deref()).ok()
 }
 
 #[cfg(not(any(feature = "egl", feature = "vulkan")))]
-fn gpu() -> Option<waycast_app::NoGpu> {
+fn gpu(_: &mut waycast_app::WayshotConnection) -> Option<waycast_app::NoGpu> {
     None
 }
 

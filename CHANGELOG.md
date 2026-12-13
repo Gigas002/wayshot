@@ -289,6 +289,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- waycast's GPU read-back (`egl`, `vulkan`) opened the first GPU, not necessarily the
+  compositor's: on a laptop with two, Vulkan took the AMD GPU while the compositor rendered
+  on the NVIDIA one. It now opens the GPU the compositor names (the first one as before
+  when that can't be matched). `VulkanBackend::render_node` names a backend's GPU.
 - `wayshot --list-outputs` (and `-json`, `-info`) failed on a compositor without
   ext-image-copy-capture (GNOME, KDE without `kwin`); they now list the outputs there.
 - waycapture-wayland's docs built without `capture` had a broken link (`cargo doc` with

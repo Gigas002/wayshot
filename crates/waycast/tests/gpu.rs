@@ -147,3 +147,41 @@ fn a_dmabuf_is_read_back_through_vulkan() {
     };
     read_back(&sway, gpu);
 }
+
+/// The render node `sway` renders on, as the compositor names it to waycast.
+fn compositor_node(sway: &waycapture_wayland::testing::Sway) -> std::path::PathBuf {
+    let mut capture = WayshotConnection::from_connection(sway.connect()).unwrap();
+    let node = waycast_app::compositor_render_node(&mut capture).expect("a GPU sway names it");
+    assert_eq!(
+        Some(&node),
+        waycapture_wayland::testing::render_node().as_ref(),
+        "the GPU the harness started sway on"
+    );
+    node
+}
+
+#[cfg(feature = "egl")]
+#[test]
+fn egl_reads_back_on_the_compositor_s_gpu() {
+    let sway = sway_gpu_or_skip!(ONE);
+    let node = compositor_node(&sway);
+    // It took the first GPU, which on a machine with two may be another.
+    let gpu = waycast_app::egl_backend(Some(&node)).expect("an EGL display");
+    assert_eq!(gpu.render_node(), Some(node.as_path()));
+}
+
+#[cfg(feature = "vulkan")]
+#[test]
+fn vulkan_reads_back_on_the_compositor_s_gpu() {
+    let sway = sway_gpu_or_skip!(ONE);
+    let node = compositor_node(&sway);
+    // It took the first GPU, which on a machine with two may be another.
+    let gpu = match waycast_app::vulkan_backend(Some(&node)) {
+        Ok(gpu) => gpu,
+        Err(e) => {
+            eprintln!("skipped: {e}");
+            return;
+        }
+    };
+    assert_eq!(gpu.render_node(), Some(node.as_path()));
+}

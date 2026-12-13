@@ -77,7 +77,7 @@ start and drawing (measured this week in Next 3's commit messages), the JPEG XL 
 | `unsafe` | waycast-vulkan, waycast-egl and waycast-pipewire allow it per module; every block says why it is sound. The dmabuf fd given to Vulkan is closed when the import fails. | OK |
 | Commands | `wayfreeze -- cmd` runs the command without a shell; a missing program is "cannot run X: No such file or directory", exit 1. | OK |
 | KWin's pipe | The image is read on a thread while KWin writes; a failed call reports KWin's error before the pipe's. | OK |
-| GPU choice | waycast's EGL and Vulkan backends open the first GPU that can import dmabufs, not necessarily the compositor's. Reached only when the compositor offers no shared memory at all; Vulkan has `for_render_node`, but the connection doesn't expose the compositor's node yet (§8). | Accepted, low |
+| GPU choice | waycast's EGL and Vulkan backends opened the first GPU that can import dmabufs, not necessarily the compositor's: on this machine (NVIDIA renderD128 and AMD renderD129) Vulkan took the AMD one while sway rendered on the NVIDIA one. Now both open on the render node the compositor names (the user's decision, DECISIONS.md). | Fixed after the audit, low |
 
 ## 5. Usability
 
@@ -112,10 +112,6 @@ start and drawing (measured this week in Next 3's commit messages), the JPEG XL 
 
 ## 8. Left open
 
-- **The compositor's GPU for waycast.** Expose the render node the compositor names
-  (linux-dmabuf feedback) from `WayshotConnection`, pass it to `VulkanBackend::for_render_node`,
-  and give `EglBackend` the same (EGL_EXT_device_drm). Matters only on machines with two
-  GPUs and a compositor without shared memory.
 - **A cap on `--fps`**: decided against (DECISIONS.md, 2026-12-13).
 - **KWin, not tried live**: a real Plasma session (the `.desktop` grants), and frames from
   KWin's screencast node (no consumer test).
