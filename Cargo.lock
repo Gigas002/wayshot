@@ -2454,7 +2454,7 @@ dependencies = [
 
 [[package]]
 name = "wayshot"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "clap",
  "dialoguer",
@@ -2476,7 +2476,7 @@ dependencies = [
 
 [[package]]
 name = "wayshot-app"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "image",
  "thiserror",
@@ -2488,7 +2488,7 @@ dependencies = [
 
 [[package]]
 name = "wayshot-core"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "image",
  "jiff",
