@@ -62,7 +62,6 @@ clap_complete_nushell = "4.6"
 dialoguer = { version = "0.12", features = ["fuzzy-select"] }
 dirs = "7.0"
 drm = "0.15"
-flate2 = "1.1"
 # The fork on `drm` 0.15, so one `drm` is built, until crates.io `gbm` updates
 # (DECISIONS.md, 2026-12-13).
 gbm = { version = "0.18.0", git = "https://github.com/alterization/g", branch = "master" }

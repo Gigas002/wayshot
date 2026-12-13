@@ -3445,7 +3445,6 @@ dependencies = [
  "clap_complete_nushell",
  "dialoguer",
  "dirs 7.0.0",
- "flate2",
  "jiff",
  "libc",
  "notify-rust",

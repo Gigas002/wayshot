@@ -199,8 +199,8 @@ domain logic and ports with hand-written fakes.
 ## Redo guide: branch `experimental/monorepo`
 
 Everything done on this branch since `cafa476` (*chore: bump crates to 1.9.0*), in order,
-and what comes next. Each step is one commit with its tests, docs (README, `docs/wayshot.1/5/7.scd`,
-`examples/config.toml`), a CHANGELOG line under `## [Unreleased]` and a DECISIONS.md entry;
+and what comes next. Each step is one commit with its tests, docs (README, the man pages
+until they were removed, `examples/config.toml`), a CHANGELOG line under `## [Unreleased]` and a DECISIONS.md entry;
 `scripts/gates.sh` and `scripts/stress.sh 20` pass before each commit.
 
 ### Done

@@ -255,6 +255,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Removed
 
+- The man pages (`wayshot(1)`, `wayshot(5)`, `wayshot(7)`), their scdoc build script and
+  the `crates/wayshot/docs` link: `wayshot --help` and `examples/config.toml` remain.
 - waysip-gui-ui: `Frame`, `Label` and `Canvas::draw_frame`, the CPU-drawn frame of the
   selection, with `tokens::border_margin` and drawing over a canvas's earlier pixels.
 - waycapture-wayland's screencast and EGL: the `screencast` and `egl` features

@@ -52,8 +52,6 @@ completions = ["dep:clap_complete", "dep:clap_complete_nushell"]
 # data/wayshot.desktop to /usr/share/applications (make install does with FEATURES=kwin).
 kwin = ["wayshot-app/kwin"]
 
-[build-dependencies]
-flate2.workspace = true
 
 [dependencies]
 tracing.workspace = true

@@ -1,7 +1,5 @@
 target
 result
-*.gz
-*.out
 *.profraw
 lcov*.info
 .direnv

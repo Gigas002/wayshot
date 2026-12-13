@@ -28,11 +28,8 @@ streams an output as raw frames or a PipeWire stream, and their library crates
 
 # Some usage examples:
 
-NOTE: Read `man 7 wayshot` for more examples.
-
-NOTE: Read `man 5 wayshot` for [config file](./examples/config.toml) information.
-
-NOTE: Read `man wayshot` for flag information.
+NOTE: `wayshot --help` lists the flags; [examples/config.toml](./examples/config.toml) the
+config file's settings.
 
 wayshot selects nothing itself. Capture a region selected with `waysip` (or `slurp`):
 
@@ -137,7 +134,6 @@ Exit codes: `0` on success (or `BrokenPipe` on stdout), `1` on runtime/Wayland/I
 
 ## Compile time dependencies:
 
-- scdoc (If present, man-pages will be generated.)
 - rustup
 - make
 - pkg-config
