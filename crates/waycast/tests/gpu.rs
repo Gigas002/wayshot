@@ -120,10 +120,15 @@ fn a_dmabuf_is_read_back_through_egl() {
     let sway = sway_gpu_or_skip!(ONE);
     // The harness window is 0x808080 gray, tiled over the output.
     let _window = sway.window("waycast.gpu", "gray");
-    let Ok(gpu) = waycast_app::EglBackend::new() else {
-        eprintln!("skipped: no EGL display on a GPU");
-        return;
+    let node = waycapture_wayland::testing::render_node().expect("the sway's GPU");
+    let gpu = match waycast_app::EglBackend::for_render_node(&node) {
+        Ok(gpu) => gpu,
+        Err(e) => {
+            eprintln!("skipped: {e}");
+            return;
+        }
     };
+    assert_eq!(gpu.render_node(), Some(node.as_path()));
     read_back(&sway, gpu);
 }
 

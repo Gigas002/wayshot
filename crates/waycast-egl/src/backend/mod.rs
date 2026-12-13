@@ -1,7 +1,9 @@
 //! The EGL display and GL context on the GPU, and the read-back of a dmabuf through them.
 
-use std::ffi::c_void;
+use std::ffi::{CStr, c_char, c_void};
 use std::os::fd::BorrowedFd;
+use std::os::unix::fs::MetadataExt;
+use std::path::{Path, PathBuf};
 
 use r_egl as egl;
 use waycast_core::{DmabufLayout, GpuBackend, Position, Region};
@@ -9,12 +11,21 @@ use waycast_core::{DmabufLayout, GpuBackend, Position, Region};
 use crate::gl::{self, Gl};
 use crate::{Error, attribs};
 
+#[cfg(test)]
+mod tests;
+
 /// `EGL_EXT_platform_device`: a display on an EGL device (a GPU), no window system.
 const PLATFORM_DEVICE_EXT: egl::Enum = 0x313F;
 /// `EGL_MESA_platform_surfaceless`: a display on Mesa's default GPU, no window system.
 const PLATFORM_SURFACELESS_MESA: egl::Enum = 0x31DD;
 
+/// `EGL_EXT_device_drm`: the device's primary DRM node.
+const DRM_DEVICE_FILE_EXT: egl::Int = 0x3233;
+/// `EGL_EXT_device_drm_render_node`: the device's DRM render node.
+const DRM_RENDER_NODE_FILE_EXT: egl::Int = 0x3377;
+
 type QueryDevices = unsafe extern "system" fn(egl::Int, *mut *mut c_void, *mut egl::Int) -> u32;
+type QueryDeviceString = unsafe extern "system" fn(*mut c_void, egl::Int) -> *const c_char;
 
 fn egl_error(call: &'static str) -> impl Fn(egl::Error) -> Error {
     move |e| Error::Egl {
@@ -41,6 +52,7 @@ pub struct EglBackend {
     display: egl::Display,
     context: egl::Context,
     gl: Gl,
+    render_node: Option<PathBuf>,
 }
 
 impl EglBackend {
@@ -52,7 +64,33 @@ impl EglBackend {
     /// [`Error::NoDisplay`] without a GPU EGL display; [`Error::Missing`] when EGL lacks
     /// dmabuf import or a surfaceless context; [`Error::Egl`] when a call fails.
     pub fn new() -> Result<Self, Error> {
-        let display = open_display()?;
+        Self::on(open_display(None)?)
+    }
+
+    /// As [`EglBackend::new`], on the GPU behind `node` (a DRM render or primary node,
+    /// `/dev/dri/renderD128`): the one that made the buffers. Needs `EGL_EXT_device_drm`.
+    ///
+    /// # Errors
+    ///
+    /// [`Error::NoDevice`] when no EGL device is that GPU (or `node` isn't a device); as
+    /// [`EglBackend::new`] after.
+    pub fn for_render_node(node: &Path) -> Result<Self, Error> {
+        let device = std::fs::metadata(node)
+            .map_err(|e| Error::NoDevice(format!("{}: {e}", node.display())))?
+            .rdev();
+        let opened = open_display(Some(device)).map_err(|e| match e {
+            Error::NoDevice(_) => Error::NoDevice(node.display().to_string()),
+            e => e,
+        })?;
+        Self::on(opened)
+    }
+
+    /// The render node of the GPU this backend is on, when EGL names it.
+    pub fn render_node(&self) -> Option<&Path> {
+        self.render_node.as_deref()
+    }
+
+    fn on((display, render_node): (egl::Display, Option<PathBuf>)) -> Result<Self, Error> {
         let api = &egl::API;
         api.initialize(display)
             .map_err(egl_error("eglInitialize"))?;
@@ -99,33 +137,88 @@ impl EglBackend {
             display,
             context,
             gl,
+            render_node,
         })
     }
 }
 
-/// The first GPU's display: the device platform, else the surfaceless one.
-fn open_display() -> Result<egl::Display, Error> {
+/// The DRM files EGL names for `device`: its render node first, then its primary node.
+fn device_files(device: *mut c_void) -> Vec<PathBuf> {
+    let Some(query) = egl::API.get_proc_address("eglQueryDeviceStringEXT") else {
+        return Vec::new();
+    };
+    #[allow(unsafe_code)]
+    // SAFETY: `eglQueryDeviceStringEXT` (EGL_EXT_device_query) has the C signature
+    // `const char *(EGLDeviceEXT device, EGLint name)`.
+    let query = unsafe { std::mem::transmute::<extern "system" fn(), QueryDeviceString>(query) };
+    [DRM_RENDER_NODE_FILE_EXT, DRM_DEVICE_FILE_EXT]
+        .into_iter()
+        .filter_map(|name| {
+            #[allow(unsafe_code)]
+            // SAFETY: the device came from `eglQueryDevicesEXT`; an unknown name gives null.
+            let file = unsafe { query(device, name) };
+            #[allow(unsafe_code)]
+            // SAFETY: a non-null result is a NUL-terminated string EGL keeps alive.
+            (!file.is_null()).then(|| {
+                PathBuf::from(
+                    unsafe { CStr::from_ptr(file) }
+                        .to_string_lossy()
+                        .into_owned(),
+                )
+            })
+        })
+        .collect()
+}
+
+/// Whether one of `files` is the device numbered `device`.
+fn is_device(files: &[PathBuf], device: u64) -> bool {
+    files
+        .iter()
+        .any(|file| std::fs::metadata(file).is_ok_and(|m| m.rdev() == device))
+}
+
+/// A display and the render node of its GPU (when EGL names it). Without `want`, the first
+/// GPU's display (the device platform, else the surfaceless one); with it, the display of
+/// the EGL device whose DRM node is that device number, if any (`None` for the node).
+fn open_display(want: Option<u64>) -> Result<(egl::Display, Option<PathBuf>), Error> {
     let api = &egl::API;
     if let Some(query) = api.get_proc_address("eglQueryDevicesEXT") {
         #[allow(unsafe_code)]
         // SAFETY: `eglQueryDevicesEXT` (EGL_EXT_device_enumeration) has the C signature
         // `EGLBoolean (EGLint max, EGLDeviceEXT *devices, EGLint *count)`.
         let query = unsafe { std::mem::transmute::<extern "system" fn(), QueryDevices>(query) };
-        let mut devices = [std::ptr::null_mut(); 8];
+        let mut devices = [std::ptr::null_mut(); 16];
         let mut count = 0;
         #[allow(unsafe_code)]
-        // SAFETY: `devices` has room for the 8 devices asked for; `count` is written.
+        // SAFETY: `devices` has room for the 16 devices asked for; `count` is written.
         let ok = unsafe { query(devices.len() as egl::Int, devices.as_mut_ptr(), &mut count) };
-        if ok != 0 && count > 0 {
+        let found = if ok == 0 {
+            0
+        } else {
+            usize::try_from(count).unwrap_or(0)
+        };
+        let candidates = match want {
+            None => &devices[..found.min(1)],
+            Some(_) => &devices[..found.min(devices.len())],
+        };
+        for &device in candidates {
+            let files = device_files(device);
+            if want.is_some_and(|want| !is_device(&files, want)) {
+                continue;
+            }
             #[allow(unsafe_code)]
             // SAFETY: the device came from `eglQueryDevicesEXT`; the list ends in `NONE`.
             let display = unsafe {
-                api.get_platform_display(PLATFORM_DEVICE_EXT, devices[0], &[egl::ATTRIB_NONE])
+                api.get_platform_display(PLATFORM_DEVICE_EXT, device, &[egl::ATTRIB_NONE])
             };
             if let Ok(display) = display {
-                return Ok(display);
+                return Ok((display, files.into_iter().next()));
             }
         }
+    }
+    if want.is_some() {
+        // Not Mesa's default GPU: it may be another than the one asked for.
+        return Err(Error::NoDevice(String::new()));
     }
     #[allow(unsafe_code)]
     // SAFETY: the surfaceless platform takes `EGL_DEFAULT_DISPLAY` (null); the list ends in
@@ -137,6 +230,7 @@ fn open_display() -> Result<egl::Display, Error> {
             &[egl::ATTRIB_NONE],
         )
     }
+    .map(|display| (display, None))
     .map_err(|e| Error::NoDisplay(e.to_string()))
 }
 

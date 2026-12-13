@@ -6,6 +6,9 @@ pub enum Error {
     /// No EGL display could be opened on a GPU.
     #[error("no EGL display on a GPU: {0}")]
     NoDisplay(String),
+    /// No EGL device is the GPU behind this DRM node.
+    #[error("no EGL device behind {0}")]
+    NoDevice(String),
     /// The EGL implementation lacks something the backend needs.
     #[error("EGL lacks {0}")]
     Missing(&'static str),

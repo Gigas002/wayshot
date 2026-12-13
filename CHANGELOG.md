@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- waycast-egl: `EglBackend::for_render_node`, on the GPU behind a DRM node
+  (EGL_EXT_device_drm), and `render_node`, the GPU a backend is on.
 - waycapture-wayland: `WayshotConnection::dmabuf_render_node`, the render node of the GPU
   the connection's dmabufs are on (the compositor's, or the one given).
 - waycast: `kwin` feature, `--pipewire` on KDE passes on KWin's own screencast
