@@ -44,7 +44,7 @@ without default features.
 | Area | Finding | Status |
 | ---- | ------- | ------ |
 | A region or point on no output | `wayshot -G '5000,5000 10x10'` and `waypicker 5000,5000` said "no outputs supplied" (wayshot after a tracing ERROR line): neither the input nor what was wrong. `Error::RegionOnNoOutput` names the region; waypicker says "no output has the point (5000, 5000)". | Fixed, medium (cbfa9d1) |
-| Huge `-G` regions | `wayshot -G '0,0 60000x60000'` makes a canvas of the region's size (here 14 GB), still running after 20 s. Only the user's own command line asks for that (waysip and slurp give regions on the outputs); clipping to the outputs would change the size of partly off-screen captures. | Accepted, low |
+| Huge `-G` regions | `wayshot -G '0,0 60000x60000'` makes a canvas of the region's size (here 14 GB), still running after 20 s. Only the user's own command line asks for that (waysip and slurp give regions on the outputs); Now clipped to the outputs' bounding box (the user's decision, DECISIONS.md): a region hanging off the desktop comes out smaller, gaps between outputs stay. | Fixed after the audit, low |
 | KWin's image formats | `freeze_images` uploaded KWin's screenshots as XBGR8888, which KWin's `wl_shm` refuses (found by the KWin tests while writing it, before this audit; 969161a). | OK |
 | Panics on input | No `unwrap`/`expect` on outside data: the remaining ones are guarded (`compose`'s single image, `strip_opaque_alpha`'s pixel count) or in tests. | OK |
 
@@ -116,8 +116,7 @@ start and drawing (measured this week in Next 3's commit messages), the JPEG XL 
   (linux-dmabuf feedback) from `WayshotConnection`, pass it to `VulkanBackend::for_render_node`,
   and give `EglBackend` the same (EGL_EXT_device_drm). Matters only on machines with two
   GPUs and a compositor without shared memory.
-- **Clipping `-G` to the outputs**, and **a cap on `--fps`**: both change what a user gets
-  for an unusual request; the user's call.
+- **A cap on `--fps`**: decided against (DECISIONS.md, 2026-12-13).
 - **Listing outputs without capture** (`wayshot --list-outputs` on a compositor without
   ext-image-copy-capture): `list_outputs` could serve the listing commands; small, but
   a change of the backend's shape.

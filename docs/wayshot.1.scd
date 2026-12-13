@@ -54,7 +54,9 @@ Wayshot - Screenshot tool for Wayland compositors implementing ext-image-copy-ca
 *-G*, *--geometry-string* <_GEOMETRY_>
 	Capture the fixed region described by _GEOMETRY_, a string in slurp/grim format
 	"_x_,_y_ _width_x_height_" (e.g. "100,200 300x400"). Coordinates may be negative, as on
-	outputs placed left of or above the origin (e.g. "-1920,0 1920x1080").
+	outputs placed left of or above the origin (e.g. "-1920,0 1920x1080"). The region is
+	clipped to the bounding box of all outputs: a part beyond every output is left out, while
+	gaps between outputs inside that box stay, transparent.
 	Compatible with the output of *waysip*(1) and *slurp*(1). Example: *wayshot -G "$(waysip)"*
 
 *-o*, *--output <OUTPUT>*

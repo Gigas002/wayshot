@@ -570,3 +570,37 @@ fn a_region_on_no_output_is_named() {
         "the region (5000, 5000) (10x10) is on no output"
     );
 }
+
+#[test]
+fn a_region_off_the_desktop_is_clipped_to_the_outputs_bounding_box() {
+    let sway = sway_or_skip!(TWO);
+    // TWO: 1280x720 at (0, 0) and 640x360 logical at (1280, 0): a 1920x720 desktop.
+    let region = LogicalRegion {
+        inner: Region {
+            position: Position { x: 1200, y: 300 },
+            size: Size {
+                width: 2000,
+                height: 1000,
+            },
+        },
+    };
+    let shot = sway.wayshot().screenshot(region, false).expect("capture");
+    // It was the region as asked, 2000x1000, transparent beyond the desktop.
+    let clipped = LogicalRegion {
+        inner: Region {
+            position: Position { x: 1200, y: 300 },
+            size: Size {
+                width: 720,
+                height: 420,
+            },
+        },
+    };
+    assert_eq!(shot.region, clipped);
+    let image = shot.image().into_rgba8();
+    // Both outputs are in it (scale 2: twice the logical size)...
+    assert_eq!((image.width(), image.height()), (1440, 840));
+    assert_eq!(image.get_pixel(10, 10)[3], 255, "the scale-1 output");
+    assert_eq!(image.get_pixel(1000, 10)[3], 255, "the scale-2 output");
+    // ...and the gap below the scale-2 output stays transparent, as before.
+    assert_eq!(image.get_pixel(1000, 500)[3], 0, "the gap between outputs");
+}

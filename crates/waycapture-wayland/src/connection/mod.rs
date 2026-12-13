@@ -970,6 +970,20 @@ impl WayshotConnection {
         region_capturer: RegionCapturer,
         cursor_overlay: bool,
     ) -> Result<Shot> {
+        // A region is clipped to the outputs' bounding box: what lies beyond every output
+        // is empty, and a hand-typed `60000x60000` would otherwise allocate gigabytes.
+        // Gaps between outputs inside the box stay, transparent.
+        let region_capturer = match region_capturer {
+            RegionCapturer::Region(region) => RegionCapturer::Region(
+                EmbeddedRegion::new(
+                    region,
+                    region::outputs_bounding_box(self.get_all_outputs())?,
+                )
+                .map(|clipped| clipped.logical())
+                .ok_or(Error::RegionOnNoOutput(region))?,
+            ),
+            outputs => outputs,
+        };
         let outputs_capture_regions: Vec<(Output, Option<EmbeddedRegion>)> = match region_capturer {
             RegionCapturer::Outputs(ref outputs) => outputs
                 .iter()
@@ -1013,7 +1027,8 @@ impl WayshotConnection {
         })
     }
 
-    /// Take a screenshot of the given logical region across all intersecting outputs.
+    /// Take a screenshot of the given logical region across all intersecting outputs,
+    /// clipped to the outputs' bounding box ([`Shot::region`] is the clipped region).
     pub fn screenshot(&self, capture_region: LogicalRegion, cursor_overlay: bool) -> Result<Shot> {
         self.screenshot_region_capturer(RegionCapturer::Region(capture_region), cursor_overlay)
     }

@@ -94,6 +94,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- `-G` regions are clipped to the bounding box of all outputs: a part beyond every
+  output is left out (`-G '0,0 60000x60000'` allocated ~14 GB); gaps between outputs stay.
 - waycapture-wayland's `gbm` is the fork https://github.com/alterization/g (gbm 0.18 on
   `drm` 0.15): one `drm` is built instead of two.
 - waycast-egl loads its OpenGL ES calls through EGL and no longer depends on `gl`.
