@@ -53,6 +53,30 @@ fn an_output_an_area_and_everything_are_captured_through_kwin() {
     assert_eq!(png_size(&png), (OUTPUT.1, OUTPUT.2));
 }
 
+/// Regression: KWin padded a region partly off the outputs with transparent pixels and
+/// captured one wholly off them as a transparent image; the Wayland path clips or fails.
+#[cfg(feature = "kwin")]
+#[test]
+fn a_region_off_the_outputs_is_clipped_or_fails_on_kwin() {
+    let kwin = kwin_or_skip!();
+    let geometry = format!("{},{} 400x400", OUTPUT.1 - 80, OUTPUT.2 - 120);
+    let png = wayshot(&kwin, &["--encoding", "png", "-G", &geometry, "--stdout"]);
+    assert_eq!(png_size(&png), (80, 120));
+
+    let out = kwin
+        .command(env!("CARGO_BIN_EXE_wayshot"))
+        .args(["-G", "5000,5000 100x100", "--stdout"])
+        .output()
+        .expect("run wayshot");
+    assert_eq!(out.status.code(), Some(1));
+    assert!(out.stdout.is_empty(), "no image");
+    assert!(
+        String::from_utf8_lossy(&out.stderr).contains("is on no output"),
+        "{}",
+        String::from_utf8_lossy(&out.stderr)
+    );
+}
+
 #[cfg(feature = "kwin")]
 #[test]
 fn an_unknown_output_fails_on_kwin() {
