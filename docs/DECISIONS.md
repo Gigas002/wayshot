@@ -651,3 +651,28 @@ existed (20 x 37 binaries).
   fallback, not a second path for every compositor.
 - **Next 8 (splitting the repository) waits** until these are done and the branch is
   reviewed and pushed.
+
+## 2026-12-13 libjxl by default, lossy effort 3; the old repository's leftovers go
+
+**Decisions** (the user's, in a QA):
+
+- **JPEG XL defaults to libjxl** (jpegxl-rs): the default features list `jxl-libjxl`
+  instead of `jxl`, and with both on, libjxl is used. The feature names stay. This
+  supersedes "keep defaults" in the JPEG XL benchmark entry above. **Why**: in the
+  benchmark (now in docs/AUDIT.md), libjxl is several times faster at every lossy effort.
+  Cost: a default build needs the system libjxl (`pkg-config`); the deploy workflow
+  installs it.
+- **The JPEG XL default is lossy at effort 3**, distance 1.0: 188 ms and 525 KiB for three
+  1080p screenshots with libjxl, against 593 ms and 502 KiB at effort 7.
+- **The man pages go**, with scdoc and `build.rs`: no reference beyond `--help` and
+  `examples/config.toml`.
+- **The Makefile goes**; the README gives the manual install of the `.desktop` files that
+  the `kwin` builds need.
+- **CONTRIBUTING.md, CODE_OF_CONDUCT.md and `.envrc` go**, and so do the README's packaging
+  badges, portal integration, installation, support and thanks sections, and the
+  `completions` feature in wayshot and waysip.
+
+**Decision** (mine): the gates' `libjxl` level becomes `jxl-encoder`
+(`--no-default-features --features wayshot/jxl`), in CI too. **Why**: with libjxl the
+default, the default level covers it; the extra level must now cover the encoder that is
+no longer on by default, or jxl-encoder would go untested.
