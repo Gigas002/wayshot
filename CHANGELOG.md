@@ -13,6 +13,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   gone, and with it shell defaults (`${NAME:-x}`) and `~user`. An unset variable is now a
   usage error naming it (exit 2); the screenshot went into the current directory.
 - Dependency requirements name only the major version (`clap = "4"`, not `"4.6"`).
+- On waycapture 0.2, whose API names no consumer (`CaptureConnection`, …). Live tests run
+  when `WAYCAPTURE_LIVE_TESTS=1` (was `WAYSHOT_LIVE_TESTS` or `WAYSIP_LIVE_TESTS`).
 
 ## [0.1.2] - 2026-12-14
 

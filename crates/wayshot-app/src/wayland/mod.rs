@@ -2,7 +2,7 @@
 
 use image::DynamicImage;
 use waycapture_core::{Frame, OutputInfo, compose::compose};
-use waycapture_wayland::{FrameMemory, Shot, WayshotConnection};
+use waycapture_wayland::{CaptureConnection, FrameMemory, Shot};
 
 use wayshot_core::{Backend, Target, Toplevel};
 
@@ -11,19 +11,19 @@ use crate::Error;
 /// Captures from the compositor of `WAYLAND_DISPLAY` over `ext-image-copy-capture`.
 #[derive(Debug)]
 pub struct WaylandBackend {
-    conn: WayshotConnection,
+    conn: CaptureConnection,
 }
 
 impl WaylandBackend {
     /// Connects to the compositor and lists its outputs and windows.
     pub fn connect() -> Result<Self, Error> {
         Ok(Self {
-            conn: WayshotConnection::new()?,
+            conn: CaptureConnection::new()?,
         })
     }
 
     /// Captures over an existing connection (a test compositor's, for one).
-    pub fn new(conn: WayshotConnection) -> Self {
+    pub fn new(conn: CaptureConnection) -> Self {
         Self { conn }
     }
 }
