@@ -461,11 +461,15 @@ fn path_and_filename_helpers() {
     assert!(rel.is_absolute() && rel.ends_with("foo.png"));
 
     assert_eq!(
-        get_expanded_path(Path::new("/tmp/foo")),
+        get_expanded_path(Path::new("/tmp/foo"), |_| None).unwrap(),
         PathBuf::from("/tmp/foo")
     );
-    let unresolved = get_expanded_path(Path::new("$WAYSHOT_TEST_DEFINITELY_UNSET_VAR_XYZ/foo"));
-    assert_eq!(unresolved, std::env::current_dir().unwrap_or_default());
+    // Regression: an unset variable silently saved into the current directory.
+    let unset = get_expanded_path(Path::new("$UNSET_DIR/foo"), |_| None).unwrap_err();
+    assert_eq!(
+        unset.to_string(),
+        "'$UNSET_DIR/foo' names $UNSET_DIR, which is not set"
+    );
 
     assert_eq!(
         get_default_file_name("literal-name", EncodingFormat::Png).unwrap(),

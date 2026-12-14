@@ -119,3 +119,31 @@ fn capturing_to_file_with_notifications_writes_png() {
     let bytes = std::fs::read(&path).expect("screenshot written");
     assert!(bytes.starts_with(&[0x89, b'P', b'N', b'G', b'\r', b'\n', 0x1a, b'\n']));
 }
+
+/// Regression: a path naming an unset variable saved the screenshot into the current
+/// directory, under a default name, and succeeded.
+#[test]
+fn a_path_naming_an_unset_variable_is_a_usage_error() {
+    let sway = sway_or_skip!(ONE);
+    let (_home, home) = testing::temp_home();
+    let before = std::fs::read_dir(&home).unwrap().count();
+
+    let out = sway
+        .command(env!("CARGO_BIN_EXE_wayshot"), &home)
+        .current_dir(&home)
+        .env_remove("WAYSHOT_UNSET_DIR")
+        .args(["--encoding", "png", "$WAYSHOT_UNSET_DIR/shot.png"])
+        .output()
+        .expect("run wayshot");
+    assert_eq!(out.status.code(), Some(2));
+    let stderr = String::from_utf8_lossy(&out.stderr);
+    assert!(
+        stderr.contains("'$WAYSHOT_UNSET_DIR/shot.png' names $WAYSHOT_UNSET_DIR, which is not set"),
+        "{stderr}"
+    );
+    assert_eq!(
+        std::fs::read_dir(&home).unwrap().count(),
+        before,
+        "no file saved"
+    );
+}

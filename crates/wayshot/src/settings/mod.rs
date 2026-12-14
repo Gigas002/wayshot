@@ -18,6 +18,7 @@ use wayshot_app::encoding::{
     DEFAULT_PNG_LEVEL, EncodingFormat, JxlSettings, PngCompressionType, PngFilterType, PngSettings,
 };
 
+mod expand;
 #[cfg(test)]
 mod tests;
 
@@ -306,13 +307,22 @@ pub(crate) fn get_absolute_path(path: &Path) -> PathBuf {
     }
 }
 
-/// Expands `~` and environment variables in `path`, falling back to `current_dir` on error.
-pub(crate) fn get_expanded_path(path: &Path) -> PathBuf {
-    let path_str = path.to_string_lossy();
-    match shellexpand::full(&path_str) {
-        Ok(expanded) => PathBuf::from(expanded.into_owned()),
-        Err(_) => env::current_dir().unwrap_or_default(),
-    }
+/// Expands `~` and environment variables (`$NAME`, `${NAME}`) in `path`.
+///
+/// # Errors
+///
+/// [`UsageError::UnsetVariable`] naming the first variable that isn't set.
+pub(crate) fn get_expanded_path(
+    path: &Path,
+    lookup: impl Fn(&str) -> Option<String>,
+) -> Result<PathBuf, UsageError> {
+    let text = path.to_string_lossy();
+    expand::expand(&text, lookup)
+        .map(PathBuf::from)
+        .map_err(|name| UsageError::UnsetVariable {
+            path: text.into_owned(),
+            name,
+        })
 }
 
 /// Formats the default filename for a screenshot taken now (`strftime` + `.{encoding}`).
@@ -334,7 +344,7 @@ pub(crate) fn get_full_file_name(
     filename_format: &str,
     encoding: EncodingFormat,
 ) -> Result<PathBuf, UsageError> {
-    let absolute = get_absolute_path(&get_expanded_path(path));
+    let absolute = get_absolute_path(&get_expanded_path(path, |name| env::var(name).ok())?);
     Ok(if absolute.is_dir() {
         absolute.join(get_default_file_name(filename_format, encoding)?)
     } else {
