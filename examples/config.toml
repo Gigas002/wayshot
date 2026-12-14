@@ -16,7 +16,8 @@ log_level = "info"
 notifications = true
 
 [file]
-# screenshots directory (not a file!)
+# screenshots directory (not a file!); a leading `~`, `$NAME` and `${NAME}` are expanded,
+# and an unset variable is an error
 # path = "$HOME/images/screenshots"
 # screenshot file name format
 # strftime directives, see https://docs.rs/jiff/latest/jiff/fmt/strtime/index.html

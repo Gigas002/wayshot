@@ -459,3 +459,17 @@ dependency rules still hold across repositories.
 job, not a screenshot tool's. That removes the `fork()` that waited for the click, and with
 it the `libc` dependency and wayshot's only `unsafe` block. A config that still sets
 `action` fails to load and names the key, like the other removed keys.
+
+## 2026-12-14 Review fixes: wayshot expands paths itself, major-only versions, changelog
+
+**Decisions** (the user's, from their review and a QA): `shellexpand` goes; wayshot expands
+a leading `~` (alone or before `/`), `$NAME` and `${NAME}` in the screenshot path itself
+(`settings::expand`), with no shell defaults (`${NAME:-x}`). An unset variable is a usage
+error naming it (exit 2): it used to save into the current directory under a default name.
+Dependencies name only their major version (`clap = "4"`); a `0.x` version keeps its
+minor. waycapture's API names no consumer (0.2.0: `CaptureConnection`, …,
+`WAYCAPTURE_LIVE_TESTS`), and wayshot follows. The changelog keeps only wayshot's own
+releases from 0.1.0. **Why**: the user's review: one less dependency for a few lines of
+code, and a broken path that failed silently. **Cost**: `~user` and shell defaults aren't
+expanded.
+

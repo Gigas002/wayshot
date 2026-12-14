@@ -33,6 +33,7 @@ pub(crate) struct Cli {
     ///   1. A directory — default naming scheme is applied.
     ///   2. A file path — encoding is inferred from the extension.
     ///
+    /// A leading `~`, `$NAME` and `${NAME}` are expanded; an unset variable is an error.
     /// To write the image to stdout, use --stdout.
     #[arg(value_name = "FILE", verbatim_doc_comment)]
     pub(crate) file: Option<PathBuf>,
