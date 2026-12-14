@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- Dependency requirements name only the major version (`clap = "4"`, not `"4.6"`).
+
 ### Added
 
 - wayshot: `kwin` feature, capture on KDE through KWin's ScreenShot2 when the compositor
