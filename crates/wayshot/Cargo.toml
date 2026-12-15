@@ -11,7 +11,7 @@ license = "GPL-3.0-or-later"
 repository.workspace = true
 
 [features]
-# On by default: JPEG, WebP and JPEG XL encoding and the logger. Opt in to the rest, e.g.:
+# On by default: PNG and JPEG XL encoding and the logger. Opt in to the rest, e.g.:
 #
 #   cargo build --features avif,notifications
 #
@@ -19,12 +19,13 @@ repository.workspace = true
 #
 #   cargo build --no-default-features --features logger
 #
-default = ["jpeg", "webp", "jxl-libjxl", "logger"]
+default = ["png", "jxl-libjxl", "logger"]
 
-# Encoding formats, from wayshot-app (wayshot-core's; PNG is always on). AVIF pulls in rav1e, a large AV1
+# Encoding formats, from wayshot-app (wayshot-core's; PNG is always built in, `png` only names it). AVIF pulls in rav1e, a large AV1
 # encoder. JPEG XL comes from the system libjxl via jpegxl-rs (`jxl-libjxl`, the default,
 # GPL-3.0-or-later) or jxl-encoder (`jxl`, pure Rust); with both on, libjxl is used. Each adds its name to
 # --encoding; either JPEG XL feature adds the [encoding.jxl] config section.
+png = ["wayshot-app/png"]
 jpeg = ["wayshot-app/jpeg"]
 pnm = ["wayshot-app/pnm"]
 qoi = ["wayshot-app/qoi"]

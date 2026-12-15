@@ -55,7 +55,7 @@ waysip -p | waypicker -f hex
 
 # Optional features
 
-The default build has `jpeg`, `webp`, `jxl-libjxl` and `logger`. Add others, or build a smaller set:
+The default build has `png`, `jxl-libjxl` and `logger`. Add others, or build a smaller set:
 
 ```bash
 cargo build --features avif,notifications
@@ -64,6 +64,7 @@ cargo build --no-default-features --features logger
 
 | Feature         | What it adds                                                        | Extra dependency          |
 | --------------- | ------------------------------------------------------------------- | ------------------------- |
+| `png`           | PNG encoding (`--encoding` / `.png`); always built in, only a name  | via `image`               |
 | `jpeg`          | JPEG encoding (`--encoding` / `.jpg`)                               | via `image`               |
 | `pnm`           | PNM/PPM encoding (`--encoding` / `.ppm`)                            | via `image`               |
 | `qoi`           | QOI encoding (`--encoding` / `.qoi`)                                | via `image`               |

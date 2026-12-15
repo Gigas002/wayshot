@@ -11,8 +11,9 @@ keywords.workspace = true
 readme = "README.md"
 
 [features]
-# PNG is always on; each feature adds one encoding format.
-default = ["jpeg", "webp", "jxl-libjxl"]
+# Each feature adds one encoding format. PNG is always built in: `png` only names it.
+default = ["png", "jxl-libjxl"]
+png = []
 jpeg = ["image/jpeg"]
 pnm = ["image/pnm"]
 qoi = ["image/qoi"]
