@@ -68,22 +68,31 @@ start and drawing (measured this week in Next 3's commit messages) and waycast's
 
 ### JPEG XL encoders
 
-wayshot's two JPEG XL backends, measured in the plan's Next 3 (method in DECISIONS.md,
-2026-12-13): three 1920x1080 terminal screenshots encoded in a row; time, peak memory, the
-three files' size. libjxl uses every core, jxl-encoder one. At the default, lossy effort 3
-(libjxl, the default backend), both make files of the same size and libjxl is twice as
-fast; at effort 7, jxl-encoder makes files 2.7 times smaller.
+wayshot's JPEG XL backends, measured again for jxl-encoder 0.4 (2026-12-15), the same way as
+in DECISIONS.md (2026-12-13): three 1920x1080 terminal screenshots (code, a coloured git log,
+two windows; 1005 KiB as grim's PNG files, taken in a private headless sway) encoded one after
+another per run, at distance 1.0, through the calls wayshot-core makes (`scripts/measure.py`,
+10 runs, 5 at effort 9, 1 at lossless 9); time, peak memory, the three files' size. libjxl
+uses every core, jxl-encoder one. Every lossless file decodes (`djxl`) to the screenshot
+exactly. Lossy PSNR on the git log: effort 3, 33.2 dB (0.3 and 0.4) against 32.7 dB
+(libjxl); effort 7, 47.1 dB (0.3), 47.7 dB (0.4), 34.2 dB (libjxl).
 
-| Mode, effort | jxl-encoder | libjxl (jpegxl-rs) |
-| ------------ | ----------- | ------------------ |
-| lossy 1 | 303 ms, 114 MB, 852 KiB | 183 ms, 110 MB, 602 KiB |
-| lossy 3 (default) | 388 ms, 114 MB, 521 KiB | 188 ms, 110 MB, 525 KiB |
-| lossy 7 | 2.21 s, 202 MB, 186 KiB | 593 ms, 176 MB, 502 KiB |
-| lossy 9 | 5.99 s, 659 MB, 167 KiB | 7.91 s, 628 MB, 352 KiB |
-| lossless 1 | 370 ms, 112 MB, 3005 KiB | 40 ms, 22 MB, 931 KiB |
-| lossless 3 | 515 ms, 160 MB, 1307 KiB | 307 ms, 127 MB, 992 KiB |
-| lossless 7 | 9.15 s, 603 MB, 194 KiB | 608 ms, 139 MB, 644 KiB |
-| lossless 9 | 116 s, 682 MB, 176 KiB | 4.57 s, 167 MB, 550 KiB |
+Against 0.3, jxl-encoder 0.4 is 15 to 25 % faster at lossy efforts 1 to 7, with less memory,
+and makes 16 to 25 % smaller files at efforts 7 and 9. Lossless at efforts 1 and 3 is about
+3 s for the three, 6 to 8 times slower than 0.3, for files 2 to 3 times smaller; at 7 and 9
+it is 1.5 and 5 times faster, with files 15 to 20 % larger. At the
+default (libjxl, lossy 3), libjxl is still about twice as fast as either.
+
+| Mode, effort       | jxl-encoder 0.3          | jxl-encoder 0.4          | libjxl (jpegxl-rs)       |
+| ------------------ | ------------------------ | ------------------------ | ------------------------ |
+| lossy 1            | 305 ms, 117 MB, 1342 KiB | 234 ms, 100 MB, 1352 KiB | 169 ms, 130 MB, 1133 KiB |
+| lossy 3 (default)  | 414 ms, 123 MB, 1020 KiB | 308 ms, 100 MB, 1027 KiB | 174 ms, 132 MB, 1035 KiB |
+| lossy 7            | 2.24 s, 206 MB, 250 KiB  | 1.91 s, 110 MB, 211 KiB  | 588 ms, 184 MB, 1008 KiB |
+| lossy 9            | 6.28 s, 708 MB, 221 KiB  | 6.61 s, 650 MB, 166 KiB  | 8.37 s, 658 MB, 452 KiB  |
+| lossless 1         | 386 ms, 117 MB, 3745 KiB | 2.94 s, 145 MB, 1137 KiB | 38 ms, 25 MB, 1937 KiB   |
+| lossless 3         | 531 ms, 164 MB, 2421 KiB | 2.98 s, 144 MB, 1130 KiB | 292 ms, 158 MB, 2037 KiB |
+| lossless 7         | 9.44 s, 612 MB, 239 KiB  | 6.36 s, 195 MB, 291 KiB  | 749 ms, 184 MB, 1348 KiB |
+| lossless 9 (1 run) | 183 s, 729 MB, 230 KiB   | 34.9 s, 380 MB, 266 KiB  | 3.98 s, 219 MB, 1089 KiB |
 
 ## 4. Security and robustness
 
