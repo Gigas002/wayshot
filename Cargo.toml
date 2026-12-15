@@ -27,7 +27,7 @@ dirs = "7"
 image = { version = "0.25", default-features = false }
 jiff = "1"
 jpegxl-rs = { version = "0.17", default-features = false }
-jxl-encoder = "0.3"
+jxl-encoder = "0.4"
 notify-rust = "4"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
