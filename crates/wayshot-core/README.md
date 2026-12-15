@@ -13,10 +13,11 @@ with both on, libjxl is used.
 
 | Feature      | Default | Format                              |
 |--------------|---------|-------------------------------------|
-| `jpeg`       | yes     | JPEG                                |
+| `png`        | yes     | PNG (always built in; only a name)  |
+| `jpeg`       | no      | JPEG                                |
 | `pnm`        | no      | PPM                                 |
 | `qoi`        | no      | QOI                                 |
-| `webp`       | yes     | WebP (lossless)                     |
+| `webp`       | no      | WebP (lossless)                     |
 | `avif`       | no      | AVIF (pulls in rav1e)               |
 | `jxl`        | no      | JPEG XL through jxl-encoder         |
 | `jxl-libjxl` | yes     | JPEG XL through libjxl (jpegxl-rs)  |

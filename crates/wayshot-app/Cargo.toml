@@ -11,8 +11,9 @@ keywords.workspace = true
 readme = "README.md"
 
 [features]
-default = ["jpeg", "webp", "jxl-libjxl"]
+default = ["png", "jxl-libjxl"]
 # Encoding formats: wayshot-core's.
+png = ["wayshot-core/png"]
 jpeg = ["wayshot-core/jpeg"]
 pnm = ["wayshot-core/pnm"]
 qoi = ["wayshot-core/qoi"]

@@ -473,3 +473,14 @@ releases from 0.1.0. **Why**: the user's review: one less dependency for a few l
 code, and a broken path that failed silently. **Cost**: `~user` and shell defaults aren't
 expanded.
 
+
+## 2026-12-15 Default features: `png`, `jxl-libjxl`, `logger`
+
+**Decision** (the user): `jpeg` and `webp` leave the default features; a new `png` feature
+joins them, so wayshot builds `png`, `jxl-libjxl` and `logger` by default (wayshot-app and
+wayshot-core: `png`, `jxl-libjxl`). `png` is a name only (the user's choice, QA selector):
+PNG stays always built in, as the default `--encoding`. **Why**: the default build carries
+the lossless default and the JPEG XL encoder; JPEG and WebP are opt-in like the other
+formats. **Alternatives**: a real `png` feature, with a fallback format or a compile error
+without it. **Cost**: `--no-default-features --features png` builds the same as without
+`png`; users of JPEG or WebP enable them.

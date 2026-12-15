@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- `jxl`: jxl-encoder 0.4 (was 0.3).
+- Default features are `png`, `jxl-libjxl` and `logger`; `jpeg` and `webp` are opt-in.
+  `png` is new and only names PNG, which is always built in.
+
 ## [0.2.0] - 2026-12-14
 
 ### Changed
