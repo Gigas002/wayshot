@@ -105,7 +105,7 @@ Exit codes: `0` on success (or `BrokenPipe` on stdout), `1` on runtime/Wayland/I
 
 - [`wayshot-core`](crates/wayshot-core/README.md)
 - [`wayshot-app`](crates/wayshot-app/README.md)
-- `wayshot`
+- [`wayshot`](crates/wayshot/README.md)
 
 What each owns and may depend on: [crates/README.md](crates/README.md).
 
