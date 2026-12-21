@@ -59,9 +59,12 @@ the tag into a GitHub release with that version's CHANGELOG section:
 
 - `v*-wayshot` (`deploy_wayshot.yml`): `wayshot`, which needs `waycapture-wayland` on crates.io.
 
+**The crates.io job is commented out for now**: a tag makes the GitHub release only. To
+publish again, uncomment the job and point `github-release`'s `needs` back at it.
+
 ## Repository settings
 
 | Setting | Used for | Without it |
 | ------- | -------- | ---------- |
-| crates.io trusted publishing for `wayshot` | publishing (`deploy_wayshot.yml`) | the publish job fails before the GitHub release |
+| crates.io trusted publishing for `wayshot` | publishing (`deploy_wayshot.yml`, commented out for now) | the publish job fails before the GitHub release |
 | `CODECOV_TOKEN` secret | uploading coverage (`test.yml`) | the upload step fails, the job doesn't |
