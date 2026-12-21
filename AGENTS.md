@@ -22,6 +22,7 @@ the links it gives for the task at hand.
 
 ```sh
 scripts/gates.sh                 # all quality gates (fmt, typos, crates, deny, clippy x4, test x4, doc)
+scripts/gates.sh quick           # fmt, clippy and test at the default level only
 scripts/gates.sh test full       # one gate at one level: minimal | default | full | jxl-encoder
 scripts/stress.sh 20             # every test binary 20x in parallel: catches flaky tests
 scripts/coverage.sh              # coverage summary (cargo-llvm-cov)
