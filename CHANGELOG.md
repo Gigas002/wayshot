@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Tags no longer publish to crates.io for now: a release is on GitHub only.
 - `jxl`: jxl-encoder 0.4 (was 0.3).
 - Default features are `png`, `jxl-libjxl` and `logger`; `jpeg` and `webp` are opt-in.
   `png` is new and only names PNG, which is always built in.
