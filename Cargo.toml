@@ -12,15 +12,15 @@ homepage = "https://waycrate.github.io"
 description = "Screenshot tool for Wayland compositors implementing ext-image-copy-capture-v1."
 keywords = ["screenshot", "wayland", "wlroots", "wayshot"]
 repository = "https://github.com/gigas002/wayshot"
-version = "0.2.0"
+version = "0.3.0"
 edition = "2024"
 
 [workspace.dependencies]
 waycapture-core = { version = "0.2", git = "https://github.com/gigas002/waycapture", branch = "master" }
 waycapture-kwin = { version = "0.2", git = "https://github.com/gigas002/waycapture", branch = "master" }
 waycapture-wayland = { version = "0.2", git = "https://github.com/gigas002/waycapture", branch = "master", default-features = false }
-wayshot-app = { version = "0.2", path = "./crates/wayshot-app", default-features = false }
-wayshot-core = { version = "0.2", path = "./crates/wayshot-core", default-features = false }
+wayshot-app = { version = "0.3", path = "./crates/wayshot-app", default-features = false }
+wayshot-core = { version = "0.3", path = "./crates/wayshot-core", default-features = false }
 clap = { version = "4", features = ["derive"] }
 dialoguer = { version = "0.12", features = ["fuzzy-select"] }
 dirs = "7"
