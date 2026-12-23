@@ -68,31 +68,39 @@ start and drawing (measured this week in Next 3's commit messages) and waycast's
 
 ### JPEG XL encoders
 
-wayshot's JPEG XL backends, measured again for jxl-encoder 0.4 (2026-12-15), the same way as
+wayshot's JPEG XL backends, measured again for jxl-encoder 0.4.1 (2026-12-23), the same way as
 in DECISIONS.md (2026-12-13): three 1920x1080 terminal screenshots (code, a coloured git log,
-two windows; 1005 KiB as grim's PNG files, taken in a private headless sway) encoded one after
+two windows; 596 KiB as grim's PNG files, taken in a private headless sway) encoded one after
 another per run, at distance 1.0, through the calls wayshot-core makes (`scripts/measure.py`,
-10 runs, 5 at effort 9, 1 at lossless 9); time, peak memory, the three files' size. libjxl
-uses every core, jxl-encoder one. Every lossless file decodes (`djxl`) to the screenshot
-exactly. Lossy PSNR on the git log: effort 3, 33.2 dB (0.3 and 0.4) against 32.7 dB
-(libjxl); effort 7, 47.1 dB (0.3), 47.7 dB (0.4), 34.2 dB (libjxl).
+10 runs, 5 at lossy 9, 1 at lossless 9, on a 12-thread CPU); median time, peak memory, and
+the three files' total size. libjxl (0.13.0 via jpegxl-rs 0.17) and jxl-encoder 0.4.1
+(whose default features now enable `parallel` and `parallel-tree-learning` via rayon) use
+every core; jxl-encoder 0.4.0 uses one. Every lossless file (36 of 36) decodes (`djxl`) to
+the screenshot with 0 differing pixels. Lossy PSNR on the git log: effort 3, 44.8 dB (0.4.0
+and 0.4.1) against 44.2 dB (libjxl); effort 7, 54.6 dB (0.4.0 and 0.4.1) against 46.8 dB
+(libjxl); effort 9, 51.8 dB (0.4.0 and 0.4.1) against 52.4 dB (libjxl).
 
-Against 0.3, jxl-encoder 0.4 is 15 to 25 % faster at lossy efforts 1 to 7, with less memory,
-and makes 16 to 25 % smaller files at efforts 7 and 9. Lossless at efforts 1 and 3 is about
-3 s for the three, 6 to 8 times slower than 0.3, for files 2 to 3 times smaller; at 7 and 9
-it is 1.5 and 5 times faster, with files 15 to 20 % larger. At the
-default (libjxl, lossy 3), libjxl is still about twice as fast as either.
+Against 0.4.0, jxl-encoder 0.4.1 is 24 to 62 % faster at lossy efforts with byte-identical
+output (180 vs 274 ms at effort 3; 620 ms vs 1.63 s at effort 7; 5.09 vs 7.86 s at effort 9)
+and 2.0 to 2.6 times faster at lossless efforts, with higher peak memory (up to 2× at
+lossless 9) and 8 to 25 % larger lossless files at efforts 1 to 7 (per-group trees in
+multicore mode; unchanged at effort 9). Against libjxl, jxl-encoder 0.4.1 now trails by 12 %
+at the default (lossy 3: 180 ms, 106 MB, 699 KiB vs 160 ms, 127 MB, 705 KiB) and 10 % at
+lossy 7 (620 vs 564 ms, for files 4.2 times smaller at +7.8 dB PSNR), and is 36 % faster at
+lossy 9 (5.09 vs 7.90 s, files 2.3 times smaller). At lossless, libjxl stays faster (1.45× at
+efforts 3 and 7, 2.7× at 9, 10.6× at 1) while jxl-encoder 0.4.1 makes files 1.4 to 3.9 times
+smaller.
 
-| Mode, effort       | jxl-encoder 0.3          | jxl-encoder 0.4          | libjxl (jpegxl-rs)       |
+| Mode, effort       | jxl-encoder 0.4.0        | jxl-encoder 0.4.1        | libjxl (jpegxl-rs)       |
 | ------------------ | ------------------------ | ------------------------ | ------------------------ |
-| lossy 1            | 305 ms, 117 MB, 1342 KiB | 234 ms, 100 MB, 1352 KiB | 169 ms, 130 MB, 1133 KiB |
-| lossy 3 (default)  | 414 ms, 123 MB, 1020 KiB | 308 ms, 100 MB, 1027 KiB | 174 ms, 132 MB, 1035 KiB |
-| lossy 7            | 2.24 s, 206 MB, 250 KiB  | 1.91 s, 110 MB, 211 KiB  | 588 ms, 184 MB, 1008 KiB |
-| lossy 9            | 6.28 s, 708 MB, 221 KiB  | 6.61 s, 650 MB, 166 KiB  | 8.37 s, 658 MB, 452 KiB  |
-| lossless 1         | 386 ms, 117 MB, 3745 KiB | 2.94 s, 145 MB, 1137 KiB | 38 ms, 25 MB, 1937 KiB   |
-| lossless 3         | 531 ms, 164 MB, 2421 KiB | 2.98 s, 144 MB, 1130 KiB | 292 ms, 158 MB, 2037 KiB |
-| lossless 7         | 9.44 s, 612 MB, 239 KiB  | 6.36 s, 195 MB, 291 KiB  | 749 ms, 184 MB, 1348 KiB |
-| lossless 9 (1 run) | 183 s, 729 MB, 230 KiB   | 34.9 s, 380 MB, 266 KiB  | 3.98 s, 219 MB, 1089 KiB |
+| lossy 1            | 213 ms, 97 MB, 1044 KiB  | 163 ms, 106 MB, 1044 KiB | 156 ms, 121 MB, 785 KiB  |
+| lossy 3 (default)  | 274 ms, 94 MB, 699 KiB   | 180 ms, 106 MB, 699 KiB  | 160 ms, 127 MB, 705 KiB  |
+| lossy 7            | 1.63 s, 124 MB, 142 KiB  | 620 ms, 187 MB, 142 KiB  | 564 ms, 174 MB, 603 KiB  |
+| lossy 9            | 7.86 s, 652 MB, 115 KiB  | 5.09 s, 654 MB, 115 KiB  | 7.90 s, 650 MB, 264 KiB  |
+| lossless 1         | 1.05 s, 93 MB, 319 KiB   | 402 ms, 116 MB, 400 KiB  | 38 ms, 21 MB, 556 KiB    |
+| lossless 3         | 1.06 s, 92 MB, 319 KiB   | 405 ms, 115 MB, 400 KiB  | 279 ms, 156 MB, 679 KiB  |
+| lossless 7         | 1.69 s, 102 MB, 99 KiB   | 668 ms, 141 MB, 107 KiB  | 450 ms, 157 MB, 415 KiB  |
+| lossless 9 (1 run) | 7.08 s, 136 MB, 100 KiB  | 3.45 s, 279 MB, 100 KiB  | 1.28 s, 173 MB, 376 KiB  |
 
 ## 4. Security and robustness
 
